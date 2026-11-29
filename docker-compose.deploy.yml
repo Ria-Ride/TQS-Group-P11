@@ -1,0 +1,12 @@
+# Deployment overlay (KAN-730, D4). Used on top of docker-compose.yml by deploy/deploy.sh:
+#   docker compose -f docker-compose.yml -f docker-compose.deploy.yml ...
+# It replaces the local builds with the images the Deploy workflow pushed to GHCR for one commit,
+# so the deployed stack is exactly the build that passed CI. IMAGE_OWNER and IMAGE_TAG are set by
+# the workflow (the owner in lower case, as GHCR requires; the tag is the commit SHA).
+services:
+  payment-gateway:
+    image: ghcr.io/${IMAGE_OWNER:?set by the Deploy workflow}/ria-ride-payment-gateway:${IMAGE_TAG:?set by the Deploy workflow}
+  backend:
+    image: ghcr.io/${IMAGE_OWNER:?set by the Deploy workflow}/ria-ride-backend:${IMAGE_TAG:?set by the Deploy workflow}
+  frontend:
+    image: ghcr.io/${IMAGE_OWNER:?set by the Deploy workflow}/ria-ride-frontend:${IMAGE_TAG:?set by the Deploy workflow}

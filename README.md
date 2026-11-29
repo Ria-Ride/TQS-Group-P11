@@ -37,7 +37,7 @@ Roles: Team Coordinator, Product Owner, QA Engineer, DevOps Master. Every member
 | API documentation (OpenAPI/Swagger)   | [TBD] |
 | Static analysis dashboard (SonarQube) | [Click here](https://sonarcloud.io/project/overview?id=Ad-Qualquer-Coisa_TQS-Group-P11) |
 | Observability dashboard (Grafana)     | [TBD] |
-| Deployed application                  | [TBD] |
+| Deployed application                  | [TBD], how it is deployed: [docs/deployment.md](docs/deployment.md) |
 | Product Specification report          | [docs/](docs/) |
 | QA Manual                             | [docs/](docs/) |
 
