@@ -34,4 +34,39 @@ updates:
       actions-minor-and-patch:
         update-types: [minor, patch]
     commit-message:
-      prefix: ci
+      prefix: build
+
+  # Base images of our Dockerfiles (Q6, KAN-732). Major versions (Java, Node, nginx) are a team
+  # decision, not an automatic update, so only minor and patch updates are proposed.
+  - package-ecosystem: docker
+    directories:
+      - /proj/backend
+      - /proj/frontend
+      - /proj/payment-gateway
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Lisbon
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+    groups:
+      docker-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: build
+
+  # Images pulled by Docker Compose. A PostgreSQL major version needs a data migration, so majors
+  # are left out here too. The simulator image is set through SIMULATOR_VERSION, which Dependabot
+  # does not read; its releases are announced by its maintainers.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Lisbon
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+    commit-message:
+      prefix: build
