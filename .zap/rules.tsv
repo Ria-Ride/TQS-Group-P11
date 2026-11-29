@@ -1,0 +1,6 @@
+# ZAP rules accepted by the team (Q6, KAN-732), read by .github/workflows/dast.yml.
+# One rule per line, the three columns separated by TABS (not spaces):
+#   rule id <TAB> IGNORE <TAB> reason and review date
+# Example:
+#   10049	IGNORE	(Storable and Cacheable Content) API responses are never cached by nginx; review 2027-03-31
+# Every IGNORE needs the reason and a review date. Lines starting with # are comments.
