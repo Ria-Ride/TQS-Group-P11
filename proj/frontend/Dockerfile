@@ -12,7 +12,7 @@ RUN npm run build
 # - no "user" directive (only meaningful when the master process starts as root)
 # - pid file in /tmp, and the cache directory (temporary files) owned by nginx
 # A non-root user cannot listen on ports below 1024, so nginx.conf listens on 8080.
-FROM nginx:1.30-alpine
+FROM nginx:1.31-alpine
 RUN apk upgrade --no-cache \
   && sed -i -e '/^user /d' -e 's,^pid .*;,pid /tmp/nginx.pid;,' /etc/nginx/nginx.conf \
   && chown -R nginx:nginx /var/cache/nginx
