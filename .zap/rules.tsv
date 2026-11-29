@@ -2,4 +2,6 @@
 # One rule per line, the three columns separated by TABS (not spaces):
 #   rule id <TAB> IGNORE <TAB> reason and review date
 # Every IGNORE needs the reason and a review date. Lines starting with # are comments.
-100001	IGNORE	(Unexpected Content-Type) Only web UI pages and nginx error pages return text/html: the API scan also reaches the UI, which shares the origin. API endpoints answer application/json or application/problem+json. Review 2027-03-31
+100001	IGNORE	(Unexpected Content-Type) Web UI pages and nginx error pages are HTML by design (the API scan reaches the UI, same origin). API error responses (400/404/405) are still HTML pages until KAN-AAA. Review 2026-12-14
+40014	IGNORE	(XSS in JSON response) Stored text comes back only as application/json with nosniff; the CSP allows no inline scripts and React escapes text (no dangerouslySetInnerHTML). Review 2027-03-31
+10106	IGNORE	(HTTP Only Site) The CI stack is HTTP only; HTTPS comes with the deployment environment (KAN-730). Review 2026-12-14
