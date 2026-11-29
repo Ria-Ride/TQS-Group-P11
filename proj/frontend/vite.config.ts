@@ -20,5 +20,15 @@ export default defineConfig({
     restoreMocks: true,
     // Mocked API functions start every test with no programmed answer.
     mockReset: true,
+    coverage: {
+      provider: "v8",
+      include: ["src/**"],
+      // main.tsx only mounts the app; test helpers and type files hold no logic.
+      exclude: ["src/main.tsx", "src/test/**", "**/*.test.{ts,tsx}", "**/*.d.ts"],
+      // lcov.info is what SonarCloud reads; text prints the table in the CI log.
+      reporter: ["text", "lcov"],
+      // Fails the run below these floors. Branches start lower and are raised as tests are added.
+      thresholds: { lines: 90, statements: 90, functions: 90, branches: 80 },
+    },
   },
 });

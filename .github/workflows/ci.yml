@@ -1,5 +1,4 @@
 # Build and test on every push and pull request.
-# A part that has no code yet is skipped with a notice, so a green run says nothing about it.
 # Backend also runs mutation testing (pull requests) and SonarCloud analysis with the quality gate
 # (pull requests from this repository, and main). The backend job is a required check on main, so a
 # pull request that fails the gate cannot be merged. The simulator has its own repository and CI.
@@ -31,12 +30,7 @@ jobs:
         with:
           fetch-depth: 0 # SonarCloud needs the full history to find new code and blame
 
-      - name: No backend yet
-        if: hashFiles('proj/backend/pom.xml') == ''
-        run: echo "::notice::proj/backend has no pom.xml yet, backend not built or tested"
-
       - uses: actions/setup-java@v6
-        if: hashFiles('proj/backend/pom.xml') != ''
         with:
           distribution: temurin
           java-version: '21'
@@ -45,33 +39,32 @@ jobs:
 
       # verify runs the unit and integration tests; Testcontainers uses the runner's Docker
       - name: Build and test
-        if: hashFiles('proj/backend/pom.xml') != ''
         working-directory: proj/backend
         run: ./mvnw -B verify
 
       # Mutation testing is slow, so it runs on pull requests only (and on request with -Pmutation)
       - name: Mutation testing
-        if: hashFiles('proj/backend/pom.xml') != '' && github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request'
         working-directory: proj/backend
         run: ./mvnw -B test-compile pitest:mutationCoverage
 
       # Without the token the gate would be skipped and the job would pass, so a missing secret
       # fails the build instead of silently turning the gate off.
       - name: SonarCloud token missing
-        if: hashFiles('proj/backend/pom.xml') != '' && env.RUNS_SONAR == 'true' && env.SONAR_TOKEN == ''
+        if: env.RUNS_SONAR == 'true' && env.SONAR_TOKEN == ''
         run: |
           echo "::error::SONAR_TOKEN is not set (Actions secret, or Dependabot secret for Dependabot pull requests), so the quality gate cannot run"
           exit 1
 
       - name: Pull request from a fork
         if: >-
-          hashFiles('proj/backend/pom.xml') != '' && github.event_name == 'pull_request' &&
+          github.event_name == 'pull_request' &&
           env.RUNS_SONAR != 'true'
         run: echo "::notice::Pull request from a fork has no access to SONAR_TOKEN, SonarCloud analysis skipped"
 
       # Reads the JaCoCo report written by verify. Fails the build when the quality gate fails.
       - name: SonarCloud analysis and quality gate
-        if: hashFiles('proj/backend/pom.xml') != '' && env.RUNS_SONAR == 'true'
+        if: env.RUNS_SONAR == 'true'
         working-directory: proj/backend
         run: ./mvnw -B sonar:sonar -Dsonar.qualitygate.wait=true
 
@@ -80,19 +73,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: No frontend yet
-        if: hashFiles('proj/frontend/package.json') == ''
-        run: echo "::notice::proj/frontend has no package.json yet, frontend not built or tested"
-
       - uses: actions/setup-node@v7
-        if: hashFiles('proj/frontend/package.json') != ''
         with:
           node-version: '24'
           cache: npm
           cache-dependency-path: proj/frontend/package-lock.json
 
       - name: Build and test
-        if: hashFiles('proj/frontend/package.json') != ''
         working-directory: proj/frontend
         run: |
           npm ci
@@ -100,14 +87,8 @@ jobs:
           npm test --if-present
           npm run build
 
-      # Switches on by itself once package.json has a test:coverage script (Vitest with coverage,
-      # writing coverage/lcov.info). Sending it to SonarCloud is planned, see docs/sqa-tools.md.
+      # Vitest with coverage: fails below the thresholds in vite.config.ts and writes
+      # coverage/lcov.info. Sending it to SonarCloud is planned, see docs/sqa-tools.md.
       - name: Coverage
-        if: hashFiles('proj/frontend/package.json') != ''
         working-directory: proj/frontend
-        run: |
-          if [ "$(npm pkg get 'scripts.test:coverage')" = "{}" ]; then
-            echo "::notice::proj/frontend has no test:coverage script yet, frontend coverage not measured"
-          else
-            npm run test:coverage
-          fi
+        run: npm run test:coverage
