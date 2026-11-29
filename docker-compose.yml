@@ -23,7 +23,7 @@ services:
   # tests. The image ships this no-authentication configuration; the broker is internal to the
   # Compose network (no published port), so it is not reachable from outside.
   broker:
-    image: eclipse-mosquitto:2.0.22
+    image: eclipse-mosquitto:2.0.23
     command: ["mosquitto", "-c", "/mosquitto-no-auth.conf"]
     healthcheck:
       test: ["CMD-SHELL", "mosquitto_sub -h localhost -t '$$SYS/#' -C 1 -i healthcheck -W 3"]
