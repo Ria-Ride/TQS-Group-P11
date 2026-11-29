@@ -276,3 +276,43 @@ Limitation: inside a pull request, the review sees changes to direct Maven depen
 in `pom.xml`. A vulnerable transitive dependency that comes in indirectly (for example,
 with a Spring Boot upgrade) is reported by Dependabot alerts after the merge.
 The frontend's `package-lock.json` lists every package, so npm has no such gap.
+
+### Container image scanning and DAST
+
+Images, Dockerfiles and the running application are scanned for security problems (Q6):
+
+- **Container images** ([Container scan](.github/workflows/container-scan.yml)), with
+  [Trivy](https://trivy.dev/), on every pull request, on `main` and every Monday:
+  - our images (backend, frontend, payment gateway) are built without being pushed and scanned;
+  - the third-party images of `docker-compose.yml` (database, broker, simulator) are scanned at
+    the versions pinned there;
+  - every Dockerfile is checked for misconfigurations (for example, running as root).
+
+  A **fixable CRITICAL or HIGH** vulnerability, or a CRITICAL/HIGH misconfiguration, fails the
+  `container-scan` check, which is required on `main`. Every finding, of any severity, appears in
+  the repository's *Security* tab. The scan of one image is the reusable action
+  [`.github/actions/trivy-image`](.github/actions/trivy-image/action.yml), which the delivery
+  pipeline runs between building an image and pushing it.
+- **Running application** ([DAST](.github/workflows/dast.yml)), with [ZAP](https://www.zaproxy.org/),
+  on `main`, every Monday, on request, and on pull requests that change the DAST setup or
+  `nginx.conf`. The whole stack is started with Docker Compose; ZAP runs a passive scan of the web UI
+  and an active, authenticated scan of every endpoint in the OpenAPI description. A **High** risk
+  alert fails the job; every alert is listed in the run summary and the HTML/JSON reports are kept
+  for 14 days.
+
+**Accepted findings.** A finding that cannot be fixed yet, or does not apply, is accepted with a
+written reason and a review date: Trivy in [`.trivyignore.yaml`](.trivyignore.yaml), ZAP in
+[`.zap/rules.tsv`](.zap/rules.tsv) (columns separated by tabs). After its review date a Trivy entry
+stops applying and the finding fails the scan again.
+
+**Base images** are updated by Dependabot (minor and patch versions; major versions are a team
+decision). The runtime images also run `apk upgrade` when they are built, so Alpine fixes arrive
+before the base image is rebuilt.
+
+Run the image scan locally (Trivy installed):
+
+```bash
+docker compose build
+trivy image --severity HIGH,CRITICAL --ignore-unfixed --ignorefile .trivyignore.yaml tqs-group-p11-backend
+trivy config --severity HIGH,CRITICAL proj/
+```
