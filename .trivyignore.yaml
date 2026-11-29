@@ -1,0 +1,12 @@
+# Accepted Trivy findings (Q6, KAN-732), read by .github/actions/trivy-image.
+# Every entry needs:
+#   statement   why it is accepted (for example: no fixed release of the base image yet, and the
+#               affected package is not used at runtime)
+#   expired_at  review date; after it the finding counts again and fails the scan until reviewed
+# Example:
+# vulnerabilities:
+#   - id: CVE-2026-12345
+#     statement: No fixed eclipse-mosquitto release yet; the affected library is not used by the broker
+#     expired_at: 2027-01-15
+vulnerabilities: []
+misconfigurations: []

@@ -1,0 +1,125 @@
+# Container image scanning with Trivy (Q6, KAN-732).
+#   own-images          builds the backend, frontend and payment-gateway images (not pushed) and
+#                       scans them
+#   third-party-images  scans the images Docker Compose pulls (database, broker, simulator), at the
+#                       versions pinned in docker-compose.yml, so there is no second list to update
+#   container-scan      one result for branch protection: fails when any scan above failed
+# Runs on pull requests, on main, and every Monday, because new vulnerabilities are published for
+# images that did not change. The scan itself is in .github/actions/trivy-image.
+name: Container scan
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 5 * * 1' # Mondays, 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Pull requests from forks and from Dependabot get a read-only token, so they cannot upload to
+  # code scanning. They still run the gate.
+  UPLOAD_SARIF: >-
+    ${{ github.event_name != 'pull_request' ||
+    (github.event.pull_request.head.repo.full_name == github.repository &&
+    github.actor != 'dependabot[bot]') }}
+
+jobs:
+  own-images:
+    name: Own image (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # upload the SARIF report
+    strategy:
+      fail-fast: false # scan every image even when one fails
+      matrix:
+        image: [backend, frontend, payment-gateway]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # load: true keeps the image in the runner's Docker for the scan; nothing is pushed here.
+      - name: Build (not pushed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: proj/${{ matrix.image }}
+          load: true
+          push: false
+          tags: ria-ride/${{ matrix.image }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+      - name: Scan
+        uses: ./.github/actions/trivy-image
+        with:
+          image: ria-ride/${{ matrix.image }}:${{ github.sha }}
+          category: trivy-image-${{ matrix.image }}
+          upload-sarif: ${{ env.UPLOAD_SARIF }}
+
+  list-third-party-images:
+    runs-on: ubuntu-latest
+    outputs:
+      images: ${{ steps.list.outputs.images }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # docker compose config needs the variables of .env; ci-env.sh creates throwaway ones.
+      # Services with a build section are our own images, scanned above.
+      - name: Images pulled by Docker Compose
+        id: list
+        run: |
+          scripts/ci-env.sh
+          images="$(docker compose config --format json | jq -c '[.services[] | select(.build == null) | .image]')"
+          echo "Third-party images: $images"
+          echo "images=$images" >> "$GITHUB_OUTPUT"
+
+  third-party-images:
+    name: Third-party image (${{ matrix.image }})
+    needs: list-third-party-images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.list-third-party-images.outputs.images) }}
+    steps:
+      - uses: actions/checkout@v7 # for the scan action and .trivyignore.yaml
+
+      # Category without the tag (postgres:18-alpine -> trivy-image-postgres), so a version bump
+      # replaces the old results instead of leaving them open.
+      - name: Code scanning category
+        id: category
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          name="${IMAGE%%:*}"
+          echo "name=trivy-image-${name//\//-}" >> "$GITHUB_OUTPUT"
+
+      - name: Scan
+        uses: ./.github/actions/trivy-image
+        with:
+          image: ${{ matrix.image }}
+          category: ${{ steps.category.outputs.name }}
+          upload-sarif: ${{ env.UPLOAD_SARIF }}
+
+  container-scan:
+    if: always()
+    needs: [own-images, list-third-party-images, third-party-images]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every scan passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          if [[ "$RESULTS" != "success success success" ]]; then
+            echo "::error::At least one image scan failed or did not run, see the jobs above"
+            exit 1
+          fi

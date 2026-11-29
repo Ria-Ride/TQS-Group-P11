@@ -1,0 +1,55 @@
+# Scans one container image with Trivy (Q6, KAN-732).
+#   1. Report: every severity, as SARIF, uploaded to GitHub code scanning (Security tab). Never fails.
+#   2. Gate: fails when the image has a CRITICAL or HIGH vulnerability that has a fix available.
+# Accepted findings are listed, with a reason and a review date, in .trivyignore.yaml at the
+# repository root.
+# Used by container-scan.yml. The delivery workflow (KAN-730) calls it between building an image
+# (load: true) and pushing it, so the image pushed is the image scanned.
+# The image must exist locally (built with load: true) or be pullable from a registry.
+name: Trivy image scan
+description: Report every vulnerability of an image to code scanning, and fail on fixable CRITICAL or HIGH ones
+
+inputs:
+  image:
+    description: Image reference to scan
+    required: true
+  category:
+    description: Code scanning category, one per image so their results do not replace each other
+    required: true
+  upload-sarif:
+    description: "'true' to upload the report to code scanning (the job needs security-events: write)"
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    # Third-party actions are pinned by commit, not by tag: in March 2026 an attacker rewrote the
+    # version tags of trivy-action to point to credential-stealing code. Dependabot updates the pins.
+    - name: Report (all severities, SARIF)
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      with:
+        version: v0.76.2
+        image-ref: ${{ inputs.image }}
+        format: sarif
+        output: trivy-${{ inputs.category }}.sarif
+        exit-code: '0'
+        trivyignores: .trivyignore.yaml
+
+    - name: Upload to code scanning
+      if: inputs.upload-sarif == 'true'
+      uses: github/codeql-action/upload-sarif@v4
+      with:
+        sarif_file: trivy-${{ inputs.category }}.sarif
+        category: ${{ inputs.category }}
+
+    - name: Gate (fixable CRITICAL and HIGH)
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      with:
+        version: v0.76.2
+        skip-setup-trivy: 'true' # installed by the report step
+        image-ref: ${{ inputs.image }}
+        severity: HIGH,CRITICAL
+        ignore-unfixed: 'true'
+        exit-code: '1'
+        format: table
+        trivyignores: .trivyignore.yaml
