@@ -1,4 +1,4 @@
-# Accepted Trivy findings (Q6, KAN-732), read by .github/actions/trivy-image.
+# Accepted Trivy findings (Q6, KAN-732), read by .github/actions/trivy-image and the Dockerfiles job.
 # Every entry needs:
 #   statement   why it is accepted (for example: no fixed release of the base image yet, and the
 #               affected package is not used at runtime)
@@ -6,7 +6,7 @@
 # Scope each entry as narrowly as possible:
 #   purls  OS or library package, with the exact installed version: when the image is rebuilt with
 #          another version, the entry stops matching and the finding is judged again
-#   paths  file inside the image (for example a Go binary)
+#   paths  file inside the image (for example a Go binary), or file in the repository (Dockerfiles)
 # Anchors (&name) and aliases (*name) only avoid repeating the same reason; each id is listed.
 
 vulnerabilities:
@@ -67,4 +67,13 @@ vulnerabilities:
       in its repository). The simulator runs headless and opens no font files.
     expired_at: 2026-12-14
 
-misconfigurations: []
+misconfigurations:
+  # LOW, reported for the three Dockerfiles. Docker Compose defines the health check of each
+  # service (docker-compose.yml), where the start-up order of the stack depends on it; a second one
+  # in the Dockerfile would only duplicate it.
+  - id: DS-0026
+    paths: ["proj/*/Dockerfile"]
+    statement: >-
+      Health checks are defined per service in docker-compose.yml, which controls the start-up
+      order (depends_on: service_healthy); a HEALTHCHECK in the Dockerfile would duplicate them.
+    expired_at: 2027-06-30
