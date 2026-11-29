@@ -3,9 +3,10 @@
 #                       scans them
 #   third-party-images  scans the images Docker Compose pulls (database, broker, simulator), at the
 #                       versions pinned in docker-compose.yml, so there is no second list to update
-#   container-scan      one result for branch protection: fails when any scan above failed
+#   dockerfiles         checks the configuration of every Dockerfile (for example, running as root)
+#   container-scan      one result for branch protection: fails when any job above failed
 # Runs on pull requests, on main, and every Monday, because new vulnerabilities are published for
-# images that did not change. The scan itself is in .github/actions/trivy-image.
+# images that did not change. The image scan itself is in .github/actions/trivy-image.
 name: Container scan
 
 on:
@@ -113,9 +114,51 @@ jobs:
           category: ${{ steps.category.outputs.name }}
           upload-sarif: ${{ env.UPLOAD_SARIF }}
 
+  # Misconfiguration checks on every Dockerfile in the repository (Trivy does not check Compose
+  # files). Same policy as the images: everything reported, CRITICAL and HIGH fail the job.
+  dockerfiles:
+    name: Dockerfiles (configuration)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+
+      # Third-party actions are pinned by commit, see .github/actions/trivy-image.
+      - name: Report (all severities, SARIF)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          scan-type: config
+          scan-ref: .
+          format: sarif
+          output: trivy-config.sarif
+          exit-code: '0'
+          trivyignores: .trivyignore.yaml
+
+      - name: Upload to code scanning
+        if: env.UPLOAD_SARIF == 'true'
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-config.sarif
+          category: trivy-config
+
+      - name: Gate (CRITICAL and HIGH)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          skip-setup-trivy: 'true' # installed by the report step
+          scan-type: config
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          format: table
+          trivyignores: .trivyignore.yaml
+
   container-scan:
     if: always()
-    needs: [own-images, list-third-party-images, third-party-images]
+    needs: [own-images, list-third-party-images, third-party-images, dockerfiles]
     runs-on: ubuntu-latest
     steps:
       - name: Every scan passed
@@ -123,7 +166,9 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "Results: $RESULTS"
-          if [[ "$RESULTS" != "success success success" ]]; then
-            echo "::error::At least one image scan failed or did not run, see the jobs above"
-            exit 1
-          fi
+          for result in $RESULTS; do
+            if [[ "$result" != "success" ]]; then
+              echo "::error::At least one scan failed or did not run, see the jobs above"
+              exit 1
+            fi
+          done
