@@ -59,14 +59,6 @@ vulnerabilities:
   - {id: CVE-2026-78669, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
   - {id: CVE-2026-97031, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
 
-  # tqs-telemetry-simulator:1.0.0: libfontenc comes with the JRE's font packages.
-  - id: CVE-2026-109908
-    purls: ["pkg:apk/alpine/libfontenc@1.1.9-r0"]
-    statement: >-
-      Fixed in Alpine; the simulator image needs a rebuild with apk upgrade (release 1.0.1, asked
-      in its repository). The simulator runs headless and opens no font files.
-    expired_at: 2026-12-14
-
 misconfigurations:
   # LOW, reported for the three Dockerfiles. Docker Compose defines the health check of each
   # service (docker-compose.yml), where the start-up order of the stack depends on it; a second one
