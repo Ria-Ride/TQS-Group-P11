@@ -34,8 +34,9 @@ services:
 
   # Fleet telemetry simulator (separate repository, public image, pinned release). It publishes the
   # readings of the 20 vehicles of its default scenario (fleet-01) on the broker, as in contract 1.0.0.
+  # 1.0.1: same behaviour as 1.0.0, with the Alpine security fixes in the image (KAN-732).
   simulator:
-    image: ghcr.io/o-reis/tqs-telemetry-simulator:${SIMULATOR_VERSION:-1.0.0}
+    image: ghcr.io/o-reis/tqs-telemetry-simulator:${SIMULATOR_VERSION:-1.0.1}
     environment:
       SIMULATOR_MQTT_HOST: broker
       SIMULATOR_SCENARIO_FILE: ${SIMULATOR_SCENARIO_FILE:-classpath:scenarios/ria-ride.yml}
@@ -94,7 +95,8 @@ services:
   frontend:
     build: ./proj/frontend
     ports:
-      - "${FRONTEND_PORT:-80}:80"
+      # nginx runs as a non-root user and listens on 8080 inside the container (KAN-732).
+      - "${FRONTEND_PORT:-80}:8080"
     depends_on:
       backend:
         condition: service_healthy

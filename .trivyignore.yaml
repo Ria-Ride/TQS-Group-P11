@@ -1,0 +1,71 @@
+# Accepted Trivy findings (Q6, KAN-732), read by .github/actions/trivy-image and the Dockerfiles job.
+# Every entry needs:
+#   statement   why it is accepted (for example: no fixed release of the base image yet, and the
+#               affected package is not used at runtime)
+#   expired_at  review date; after it the finding counts again and fails the scan until reviewed
+# Scope each entry as narrowly as possible:
+#   purls  OS or library package, with the exact installed version: when the image is rebuilt with
+#          another version, the entry stops matching and the finding is judged again
+#   paths  file inside the image (for example a Go binary), or file in the repository (Dockerfiles)
+# Anchors (&name) and aliases (*name) only avoid repeating the same reason; each id is listed.
+
+vulnerabilities:
+  # postgres:18-alpine: libxml2 fixed in Alpine (2.13.9-r3 to r5) but the official image is not
+  # rebuilt yet. Also the database is internal to the Compose network and we use no XML functions.
+  - id: CVE-2026-11979
+    purls: &pg-libxml2 ["pkg:apk/alpine/libxml2@2.13.9-r2"]
+    statement: &pg-libxml2-reason >-
+      Fixed in Alpine but postgres:18-alpine not rebuilt yet; the database has no published port
+      and the platform uses no XML functions. Remove when the image is rebuilt.
+    expired_at: &pg-libxml2-review 2026-12-14
+  - {id: CVE-2026-86138, purls: *pg-libxml2, statement: *pg-libxml2-reason, expired_at: *pg-libxml2-review}
+  - {id: CVE-2026-86139, purls: *pg-libxml2, statement: *pg-libxml2-reason, expired_at: *pg-libxml2-review}
+  - {id: CVE-2026-86140, purls: *pg-libxml2, statement: *pg-libxml2-reason, expired_at: *pg-libxml2-review}
+  - {id: CVE-2026-86142, purls: *pg-libxml2, statement: *pg-libxml2-reason, expired_at: *pg-libxml2-review}
+  - {id: CVE-2026-86143, purls: *pg-libxml2, statement: *pg-libxml2-reason, expired_at: *pg-libxml2-review}
+  - {id: CVE-2026-86144, purls: *pg-libxml2, statement: *pg-libxml2-reason, expired_at: *pg-libxml2-review}
+
+  # postgres:18-alpine: Go standard library CVEs in the gosu binary (built with Go 1.24.6).
+  - id: CVE-2025-68121
+    paths: &gosu ["usr/local/bin/gosu"]
+    statement: &gosu-reason >-
+      gosu only runs when the container starts: it switches from root to the postgres user and
+      replaces itself with PostgreSQL (exec). It does no TLS, HTTP, URL, MIME, mail, XML or ASN.1
+      processing, where these Go standard library flaws are, so they cannot be reached.
+    expired_at: &gosu-review 2027-01-31
+  - {id: CVE-2025-61726, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2025-61729, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-111943, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-25679, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-27145, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-32280, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-32281, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-32283, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-33811, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-33814, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-33818, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-39820, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-39821, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-39822, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-39836, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-42499, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-42504, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-56853, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-56858, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-56859, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-56860, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-56862, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-78667, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-78669, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+  - {id: CVE-2026-97031, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
+
+misconfigurations:
+  # LOW, reported for the three Dockerfiles. Docker Compose defines the health check of each
+  # service (docker-compose.yml), where the start-up order of the stack depends on it; a second one
+  # in the Dockerfile would only duplicate it.
+  - id: DS-0026
+    paths: ["proj/*/Dockerfile"]
+    statement: >-
+      Health checks are defined per service in docker-compose.yml, which controls the start-up
+      order (depends_on: service_healthy); a HEALTHCHECK in the Dockerfile would duplicate them.
+    expired_at: 2027-06-30

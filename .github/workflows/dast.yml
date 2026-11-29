@@ -1,0 +1,119 @@
+# Dynamic application security testing with ZAP (Q6, KAN-732), against the whole stack started with
+# Docker Compose and throwaway values (scripts/ci-env.sh).
+#   baseline  passive scan of the web UI: headers, cookies, information leaks; attacks nothing
+#   api       active scan of every endpoint in the OpenAPI description, logged in as the admin
+#   gate      fails when either report has a High risk alert not accepted in .zap/rules.tsv
+# Runs on main, every Monday, on request, and on pull requests that change the DAST setup or the
+# nginx configuration. Not on every pull request: it needs the whole stack and takes minutes.
+# Reports (HTML and JSON) are kept as an artifact of the run; every alert is listed in its summary.
+name: DAST
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - .github/workflows/dast.yml
+      - .zap/**
+      - proj/frontend/nginx.conf
+  schedule:
+    - cron: '43 5 * * 1' # Mondays, 05:43 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Pinned release, so results only change when the team changes the version.
+  ZAP_IMAGE: zaproxy/zap-stable:2.17.0
+
+jobs:
+  zap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      # Throwaway values for this run only; also exports E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD.
+      - name: Create .env
+        run: scripts/ci-env.sh
+
+      - name: Start the stack
+        run: docker compose up --build --detach --wait
+
+      # The token is masked in the log and given to ZAP only for requests to localhost.
+      - name: Log in as the admin
+        run: |
+          body="$(jq -n --arg email "$E2E_ADMIN_EMAIL" --arg password "$E2E_ADMIN_PASSWORD" \
+            '{email: $email, password: $password}')"
+          token="$(curl -sf -X POST http://localhost/api/auth/login \
+            -H 'Content-Type: application/json' -d "$body" | jq -r .accessToken)"
+          if [[ -z "$token" || "$token" == "null" ]]; then
+            echo "::error::Could not log in as the admin, the API scan cannot run authenticated"
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          echo "ZAP_AUTH_HEADER_VALUE=Bearer $token" >> "$GITHUB_ENV"
+
+      # ZAP runs as its own user inside the container and writes its reports to /zap/wrk.
+      - name: Prepare the work folder
+        run: |
+          mkdir -p zap
+          cp .zap/rules.tsv zap/rules.tsv
+          chmod -R 777 zap
+
+      # Exit codes of the ZAP scripts: 0 no alert, 1 FAIL rule, 2 warnings, 3 the scan itself failed.
+      # Only 3 stops here; the gate step judges the alerts.
+      - name: Baseline scan of the web UI (passive)
+        run: |
+          status=0
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" "$ZAP_IMAGE" \
+            zap-baseline.py -t http://localhost -c rules.tsv -I \
+            -r baseline-report.html -J baseline-report.json || status=$?
+          if [[ $status -gt 2 ]]; then exit "$status"; fi
+
+      - name: API scan (active, authenticated)
+        run: |
+          status=0
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" \
+            -e ZAP_AUTH_HEADER_VALUE -e ZAP_AUTH_HEADER_SITE=localhost "$ZAP_IMAGE" \
+            zap-api-scan.py -t http://localhost/api/v3/api-docs -f openapi -c rules.tsv -I \
+            -z "-config scanner.maxScanDurationInMins=20" \
+            -r api-report.html -J api-report.json || status=$?
+          if [[ $status -gt 2 ]]; then exit "$status"; fi
+
+      # Every alert in the run summary; High risk alerts not accepted in .zap/rules.tsv fail the job.
+      - name: Gate (High risk alerts)
+        run: |
+          ignored="$(awk -F'\t' '$2 == "IGNORE" { print $1 }' .zap/rules.tsv | jq -R . | jq -s .)"
+          {
+            echo "## ZAP alerts"
+            echo
+            echo "| Risk | Alert | Rule | Instances |"
+            echo "| --- | --- | --- | --- |"
+            jq -r -s '[.[].site[].alerts[]] | sort_by(.riskcode | tonumber) | reverse | .[]
+              | "| \(.riskdesc) | \(.name) | \(.pluginid) | \(.count) |"' zap/*-report.json
+          } >> "$GITHUB_STEP_SUMMARY"
+          high="$(jq -r -s --argjson ignored "$ignored" '[.[].site[].alerts[]
+            | select(.riskcode == "3" and (.pluginid as $id | $ignored | index($id) | not))]
+            | map("\(.name) (rule \(.pluginid), \(.count) instances)") | .[]' zap/*-report.json)"
+          if [[ -n "$high" ]]; then
+            echo "::error::High risk alerts found:"
+            echo "$high"
+            exit 1
+          fi
+          echo "No High risk alerts"
+
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: zap-reports
+          path: |
+            zap/*-report.html
+            zap/*-report.json
+          retention-days: 14
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down --volumes

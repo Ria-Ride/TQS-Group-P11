@@ -17,9 +17,11 @@ Tools chosen for the project's software quality assurance, and why. It feeds sec
 | Test management | Jira with Xray | planned | Required (PM5): tests linked to stories, CI results imported |
 | Load testing | k6 | planned | Thresholds on a critical flow, checked against the SLOs (T5) |
 | End-to-end tests | Playwright | planned | Web UI journeys, run on demand and not on every build (T4). Pairs with the React frontend |
-| Dependency vulnerabilities | Dependabot | planned | Zero setup on GitHub, runs on every dependency (Q3) |
+| Dependency vulnerabilities | Dependabot and Dependency Review | adopted | Zero setup on GitHub (Q3). Dependency Review blocks pull requests that add a high or critical vulnerability; Dependabot alerts on `main` and proposes updates of Maven, npm, GitHub Actions and Docker base images |
+| Container image scanning | Trivy | adopted | Q6. Scans our images before they can be pushed, the third-party images pinned in Compose, and the Dockerfiles' configuration; fails on fixable CRITICAL/HIGH; findings in the GitHub Security tab (SARIF). One reusable action, also used by the delivery pipeline. Pinned by commit SHA after the March 2026 compromise of the action's tags |
+| Dynamic security testing (DAST) | ZAP | adopted | Q6. Tests the running stack from outside: passive scan of the web UI and active, authenticated scan of the API from its OpenAPI description; fails on High risk alerts. Finds what static tools cannot: missing security headers, server errors on hostile input, wrong error formats |
 
-Not adopted for now: SpotBugs (SonarCloud already reports the same bug patterns, so it would add a plugin and build time without new findings), container image scanning (Trivy, valued practice, revisited when images are built), accessibility checks (axe or Lighthouse, valued practice).
+Not adopted for now: SpotBugs (SonarCloud already reports the same bug patterns, so it would add a plugin and build time without new findings), accessibility checks (axe or Lighthouse, valued practice).
 
 ## Quality gate
 
@@ -37,7 +39,7 @@ The project uses a custom gate:
 How the gate blocks a merge:
 
 1. The CI `backend` job runs `./mvnw verify` (tests and JaCoCo report), then `./mvnw sonar:sonar -Dsonar.qualitygate.wait=true`. That step waits for SonarCloud's verdict and fails when the gate fails.
-2. The `protect-main` ruleset requires the `backend`, `frontend` and `dependency-review` checks to pass before a pull request can be merged, so a failed gate blocks the merge.
+2. The `protect-main` ruleset requires the `backend`, `frontend`, `dependency-review` and `container-scan` checks to pass before a pull request can be merged, so a failed gate or a fixable CRITICAL/HIGH image vulnerability blocks the merge.
 3. When the gate has to run but `SONAR_TOKEN` is missing, the job fails instead of skipping the analysis, so the gate cannot be switched off by losing the secret. Dependabot pull requests read the token from the Dependabot secrets, so both secrets must hold it. Pull requests from forks get no secrets: they skip the analysis with a notice and are judged again on `main` after the merge.
 
 Failure notifications: GitHub e-mails the person who triggered a failed run (the pusher, or whoever merged into `main`). Each member enables it under GitHub *Settings → Notifications → Actions* ("Only notify for failed workflows"). SonarCloud also posts the gate result on each pull request.
@@ -46,6 +48,7 @@ Not covered yet:
 
 - **Frontend analysis.** SonarCloud analyses only the backend (the Maven scanner sees `proj/backend`). CI already runs the frontend's `test:coverage` script once it exists. Planned: one SonarCloud project for both parts, with the generic scanner (`SonarSource/sonarqube-scan-action`) run from the repository root in place of the Maven scanner, reading the JaCoCo and the Vitest (lcov) reports.
 - **E2E and load tests** are in `.github/workflows/extended-tests.yml`, outside the gate: Playwright (`proj/e2e`) on `main` and manual runs, k6 (`proj/load`) on manual runs. Each job is skipped with a notice until its folder has code.
+- **DAST** (`.github/workflows/dast.yml`) is outside the gate too: it needs the whole stack, so it runs on `main`, weekly, on request and on pull requests that change the DAST setup or `nginx.conf`.
 
 ## Running the tools
 
@@ -56,4 +59,4 @@ cd proj/backend
 ./mvnw verify -Pmutation       # also run mutation testing (target/pit-reports/index.html)
 ```
 
-The JaCoCo report is `target/site/jacoco/index.html`. In CI, `verify` runs on every push and pull request, mutation testing on pull requests, and the SonarCloud analysis on pull requests from this repository and on `main`. The E2E and load jobs start the whole stack with Docker Compose and a throwaway `.env` made by `scripts/ci-env.sh`.
+The JaCoCo report is `target/site/jacoco/index.html`. In CI, `verify` runs on every push and pull request, mutation testing on pull requests, and the SonarCloud analysis on pull requests from this repository and on `main`. The E2E, load and DAST jobs start the whole stack with Docker Compose and a throwaway `.env` made by `scripts/ci-env.sh`. Container scanning and DAST are described in the README (section *Container image scanning and DAST*).
