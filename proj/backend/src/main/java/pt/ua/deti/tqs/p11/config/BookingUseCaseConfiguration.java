@@ -15,6 +15,7 @@ import pt.ua.deti.tqs.p11.application.booking.FaultReservationCancellation;
 import pt.ua.deti.tqs.p11.application.booking.ManageBookingUseCase;
 import pt.ua.deti.tqs.p11.application.booking.PassCoverages;
 import pt.ua.deti.tqs.p11.application.booking.StartUseUseCase;
+import pt.ua.deti.tqs.p11.application.booking.TouristDashboardUseCase;
 import pt.ua.deti.tqs.p11.application.fleet.HubRepository;
 import pt.ua.deti.tqs.p11.application.fleet.VehicleCommandPort;
 import pt.ua.deti.tqs.p11.application.fleet.VehicleLifecycleUseCase;
@@ -96,6 +97,17 @@ class BookingUseCaseConfiguration {
       Clock clock) {
     return new EndUseUseCase(
         fleet, bookings, hubs, vehicles, commands, deposits, transactions, clock);
+  }
+
+  /** US07: the tourist's dashboard, read only. */
+  @Bean
+  TouristDashboardUseCase touristDashboardUseCase(
+      BookingRepository bookings,
+      PaymentRepository payments,
+      HubRepository hubs,
+      VehicleRepository vehicles,
+      Clock clock) {
+    return new TouristDashboardUseCase(bookings, payments, hubs, vehicles, clock);
   }
 
   /** BR18: maintenance calls it when a Reserved vehicle reports a fault (US10). */

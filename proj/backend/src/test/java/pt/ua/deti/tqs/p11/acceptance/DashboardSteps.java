@@ -113,15 +113,14 @@ public class DashboardSteps {
 
   @Then("the active ride is {string} of type {string} from hub {string}")
   public void theActiveRideIs(String vehicle, String type, String hub) {
-    eventually(
-        dashboard -> {
-          List<Map<String, Object>> active = inState(ongoing(dashboard), "ACTIVE");
-          assertThat(active).hasSize(1);
-          current = active.getFirst();
-          assertThat(nested(current, "vehicle", "code")).isEqualTo(vehicle);
-          assertThat(nested(current, "vehicle", "type")).isEqualTo(type);
-          assertThat(nested(current, "startHub", "code")).isEqualTo(hub);
-        });
+    eventually(dashboard -> {
+      List<Map<String, Object>> active = inState(ongoing(dashboard), "ACTIVE");
+      assertThat(active).hasSize(1);
+      current = active.getFirst();
+      assertThat(nested(current, "vehicle", "code")).isEqualTo(vehicle);
+      assertThat(nested(current, "vehicle", "type")).isEqualTo(type);
+      assertThat(nested(current, "startHub", "code")).isEqualTo(hub);
+    });
   }
 
   @Then("its elapsed time is {int} minutes")
@@ -136,16 +135,15 @@ public class DashboardSteps {
 
   @Then("the upcoming booking is {string} at hub {string} from minute {int} to minute {int}")
   public void theUpcomingBookingIs(String vehicle, String hub, int from, int to) {
-    eventually(
-        dashboard -> {
-          List<Map<String, Object>> reserved = inState(ongoing(dashboard), "RESERVED");
-          assertThat(reserved).hasSize(1);
-          Map<String, Object> booking = reserved.getFirst();
-          assertThat(nested(booking, "vehicle", "code")).isEqualTo(vehicle);
-          assertThat(nested(booking, "startHub", "code")).isEqualTo(hub);
-          assertThat(instant(booking, "plannedStart")).isEqualTo(minute(from));
-          assertThat(instant(booking, "plannedEnd")).isEqualTo(minute(to));
-        });
+    eventually(dashboard -> {
+      List<Map<String, Object>> reserved = inState(ongoing(dashboard), "RESERVED");
+      assertThat(reserved).hasSize(1);
+      Map<String, Object> booking = reserved.getFirst();
+      assertThat(nested(booking, "vehicle", "code")).isEqualTo(vehicle);
+      assertThat(nested(booking, "startHub", "code")).isEqualTo(hub);
+      assertThat(instant(booking, "plannedStart")).isEqualTo(minute(from));
+      assertThat(instant(booking, "plannedEnd")).isEqualTo(minute(to));
+    });
   }
 
   @Then("there is no upcoming booking")
@@ -157,24 +155,22 @@ public class DashboardSteps {
 
   @Then("there are no past uses")
   public void thereAreNoPastUses() {
-    eventually(
-        dashboard -> {
-          assertThat(pastUses(dashboard)).isEmpty();
-          assertThat(past(dashboard)).containsEntry("totalItems", 0);
-        });
+    eventually(dashboard -> {
+      assertThat(pastUses(dashboard)).isEmpty();
+      assertThat(past(dashboard)).containsEntry("totalItems", 0);
+    });
   }
 
   @Then("the past use is {string} from hub {string} to hub {string}")
   public void thePastUseIs(String vehicle, String startHub, String endHub) {
-    eventually(
-        dashboard -> {
-          List<Map<String, Object>> completed = inState(pastUses(dashboard), "COMPLETED");
-          assertThat(completed).hasSize(1);
-          current = completed.getFirst();
-          assertThat(nested(current, "vehicle", "code")).isEqualTo(vehicle);
-          assertThat(nested(current, "startHub", "code")).isEqualTo(startHub);
-          assertThat(nested(current, "endHub", "code")).isEqualTo(endHub);
-        });
+    eventually(dashboard -> {
+      List<Map<String, Object>> completed = inState(pastUses(dashboard), "COMPLETED");
+      assertThat(completed).hasSize(1);
+      current = completed.getFirst();
+      assertThat(nested(current, "vehicle", "code")).isEqualTo(vehicle);
+      assertThat(nested(current, "startHub", "code")).isEqualTo(startHub);
+      assertThat(nested(current, "endHub", "code")).isEqualTo(endHub);
+    });
   }
 
   @Then("it ran from minute {int} to minute {int}")
@@ -198,15 +194,14 @@ public class DashboardSteps {
 
   @Then("the past use of {string} at hub {string} is {string} with reason {string}")
   public void thePastUseIsWithReason(String vehicle, String hub, String state, String reason) {
-    eventually(
-        dashboard -> {
-          List<Map<String, Object>> found = inState(pastUses(dashboard), state);
-          assertThat(found).hasSize(1);
-          current = found.getFirst();
-          assertThat(nested(current, "vehicle", "code")).isEqualTo(vehicle);
-          assertThat(nested(current, "startHub", "code")).isEqualTo(hub);
-          assertThat(current.get("cancelReason")).isEqualTo(reason);
-        });
+    eventually(dashboard -> {
+      List<Map<String, Object>> found = inState(pastUses(dashboard), state);
+      assertThat(found).hasSize(1);
+      current = found.getFirst();
+      assertThat(nested(current, "vehicle", "code")).isEqualTo(vehicle);
+      assertThat(nested(current, "startHub", "code")).isEqualTo(hub);
+      assertThat(current.get("cancelReason")).isEqualTo(reason);
+    });
   }
 
   @Then("its planned period was from minute {int} to minute {int}")

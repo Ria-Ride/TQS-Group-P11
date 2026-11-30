@@ -120,7 +120,8 @@ class SecurityConfiguration {
                     "/pass-types/{id}/price",
                     "/passes",
                     "/bookings",
-                    "/bookings/{id}")
+                    "/bookings/{id}",
+                    "/users/me/bookings")
                 .hasAnyRole(END_USER, ADMIN)
                 .requestMatchers(
                     HttpMethod.POST,
