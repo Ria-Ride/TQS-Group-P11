@@ -69,4 +69,27 @@ Feature: Follow my active and past uses and their charges on a dashboard (US07)
     Examples: Grace 10 min, block 15 min, 2.00 EUR per block, deposit 30.00 EUR
       | late | ended | charge | captured | released | total |
       | 0    | 5     | 0.00   | 0.00     | 30.00    | 0.00  |
-      | 26   | 31    | 4.00   | 4.00
+      | 26   | 31    | 4.00   | 4.00     | 26.00    | 4.00  |
+      | 251  | 256   | 34.00  | 30.00    | 0.00     | 30.00 |
+
+  @BR18 @TEST_KAN-2057 @wip
+  Scenario: A Booking cancelled by a vehicle fault shows the reason and the released deposit
+    Given "Ana" has booked "bike-0001" from minute 60 to minute 120
+    And the simulator has reported fault "BRAKE_WEAR" for "bike-0001" at "2026-11-20T10:00:00Z"
+    When "Ana" opens the dashboard
+    Then there is no upcoming booking
+    And the past use of "bike-0001" at hub "hub-03" is "CANCELLED" with reason "VEHICLE_FAULT"
+    And its planned period was from minute 60 to minute 120
+    And its deposit of 30.00 EUR was released in full and nothing was charged
+
+  # ---------------------------------------------------------------- own data only
+
+  @BR23 @TEST_KAN-2059 @wip
+  Scenario: A tourist sees only their own uses
+    Given "Ana" has started using "bike-0001" for 5 minutes
+    And it is 26 minutes late
+    And "Ana" ends the ride at hub "hub-05"
+    And tourist "Bruno" is logged in
+    When "Bruno" opens the dashboard
+    Then there is no active ride
+    And there are no past uses
