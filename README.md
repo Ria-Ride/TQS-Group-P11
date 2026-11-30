@@ -158,6 +158,11 @@ not support is `405` (with an `Allow` header) and a body in a media type it does
 A path that is not in the access matrix is `403` (see Access control below); under `/admin/`, an
 admin gets `404` for a path that does not exist.
 
+Text with a NUL character (U+0000), which PostgreSQL cannot store, is refused before it reaches the
+database (KAN-735): `400` on the field that held it, with the message "must not contain the NUL
+character". In a JSON body the field is its JSON path (e.g. `email`, or `stops[1].name` inside a
+list); in a query parameter, path variable or header, its name.
+
 ### Authentication
 
 | Endpoint | Body | Success | Errors |
