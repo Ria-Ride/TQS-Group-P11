@@ -12,6 +12,7 @@ Feature: Field technicians see their tickets and close them (US11)
   # and one clearly late.
 
   Background:
+    #@PRECOND_KAN-845
     Given an operator is logged in
     And a vehicle "bike-0009" in state "Available"
     And a vehicle "bike-0010" in state "Available"
@@ -20,7 +21,7 @@ Feature: Field technicians see their tickets and close them (US11)
 
   # ---------------------------------------------------------------- The technician's list
 
-  @BR19
+  @BR19 @TEST_KAN-838
   Scenario: A technician sees only their tickets, nearest deadline first, with where to find the vehicle
     Given the simulator has reported fault "BRAKE_WEAR" for "bike-0009" at "2026-11-10T10:00:00Z"
     And the simulator has reported fault "FLAT_TIRE" for "bike-0010" at "2026-11-10T10:00:00Z"
@@ -35,7 +36,7 @@ Feature: Field technicians see their tickets and close them (US11)
       | bike-0010 | FLAT_TIRE  | hub-03   | no       |
       | bike-0009 | BRAKE_WEAR | hub-03   | no       |
 
-  @BR19
+  @BR19 @TEST_KAN-841
   Scenario: A ticket past its deadline is highlighted
     Given the simulator has reported fault "BRAKE_WEAR" for "bike-0009" at "2026-11-10T10:00:00Z"
     And the simulator has reported fault "FLAT_TIRE" for "bike-0010" at "2026-11-10T10:00:00Z"
@@ -50,13 +51,14 @@ Feature: Field technicians see their tickets and close them (US11)
 
   # ---------------------------------------------------------------- Starting and closing
 
+  @TEST_KAN-842
   Scenario: The technician starts the work on an assigned ticket
     Given the simulator has reported fault "BRAKE_WEAR" for "bike-0009" at "2026-11-10T10:00:00Z"
     And the ticket for fault "BRAKE_WEAR" of vehicle "bike-0009" is assigned to "tiago.lopes@example.com"
     When "tiago.lopes@example.com" starts the ticket for fault "BRAKE_WEAR" of vehicle "bike-0009"
     Then the ticket for fault "BRAKE_WEAR" of vehicle "bike-0009" is "InProgress"
 
-  @BR20
+  @BR20 @TEST_KAN-837
   Scenario Outline: An InProgress ticket is closed only with a record of the work done
     Given the simulator has reported fault "BRAKE_WEAR" for "bike-0009" at "2026-11-10T10:00:00Z"
     And the ticket for fault "BRAKE_WEAR" of vehicle "bike-0009" is assigned to "tiago.lopes@example.com"
@@ -70,7 +72,7 @@ Feature: Field technicians see their tickets and close them (US11)
       | Replaced brake pads | accepted                               | Closed     |
       |                     | refused because the work done is empty | InProgress |
 
-  @BR20
+  @BR20 @TEST_KAN-839
   Scenario: A ticket whose work has not started cannot be closed
     Given the simulator has reported fault "BRAKE_WEAR" for "bike-0009" at "2026-11-10T10:00:00Z"
     And the ticket for fault "BRAKE_WEAR" of vehicle "bike-0009" is assigned to "tiago.lopes@example.com"
@@ -78,7 +80,7 @@ Feature: Field technicians see their tickets and close them (US11)
     Then the closing is refused because the work has not started
     And the ticket for fault "BRAKE_WEAR" of vehicle "bike-0009" is "Assigned"
 
-  @BR20
+  @BR20 @TEST_KAN-840
   Scenario: Only the assigned technician can start or close the ticket
     Given the simulator has reported fault "BRAKE_WEAR" for "bike-0009" at "2026-11-10T10:00:00Z"
     And the ticket for fault "BRAKE_WEAR" of vehicle "bike-0009" is assigned to "tiago.lopes@example.com"
@@ -91,7 +93,7 @@ Feature: Field technicians see their tickets and close them (US11)
 
   # ---------------------------------------------------------------- Back to service
 
-  @BR20
+  @BR20 @TEST_KAN-836
   Scenario: A vehicle with no other open ticket returns to service
     Given the simulator has reported fault "BRAKE_WEAR" for "bike-0009" at "2026-11-10T10:00:00Z"
     And the ticket for fault "BRAKE_WEAR" of vehicle "bike-0009" is assigned to "tiago.lopes@example.com"
@@ -100,7 +102,7 @@ Feature: Field technicians see their tickets and close them (US11)
     When "tiago.lopes@example.com" closes the ticket for fault "BRAKE_WEAR" of vehicle "bike-0009" recording "Replaced brake pads"
     Then vehicle "bike-0009" is "Available"
 
-  @BR20
+  @BR20 @TEST_KAN-843
   Scenario: A vehicle with another open ticket stays in maintenance
     Given the simulator has reported fault "BRAKE_WEAR" for "bike-0009" at "2026-11-10T10:00:00Z"
     And the simulator has reported fault "FLAT_TIRE" for "bike-0009" at "2026-11-10T10:00:10Z"
@@ -114,7 +116,7 @@ Feature: Field technicians see their tickets and close them (US11)
 
   # ---------------------------------------------------------------- SLA and time to repair
 
-  @BR19
+  @BR19 @TEST_KAN-844
   Scenario Outline: Closing records the time to repair and whether the SLA deadline was met
     Given the simulator has reported fault "BRAKE_WEAR" for "bike-0009" at "2026-11-10T10:00:00Z"
     And the ticket for fault "BRAKE_WEAR" of vehicle "bike-0009" is assigned to "tiago.lopes@example.com"

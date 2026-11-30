@@ -9,6 +9,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      xray_features:
+        description: Also create or update the Xray Tests from the .feature files
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,6 +30,7 @@ jobs:
         (github.event_name == 'pull_request' &&
         github.event.pull_request.head.repo.full_name == github.repository) }}
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -41,6 +47,32 @@ jobs:
       - name: Build and test
         working-directory: proj/backend
         run: ./mvnw -B verify
+
+      # Creates or updates the Xray Tests from the .feature files, linked to the story in @REQ_KAN-xx.
+      # Manual runs only, when asked. A scenario without a @TEST_KAN-xx tag becomes a new Test, so
+      # after a run the new Test keys must be added to the scenarios as tags, or the next run
+      # creates them again.
+      - name: Import feature files into Xray
+        if: >-
+          !cancelled() && github.event_name == 'workflow_dispatch' && inputs.xray_features &&
+          env.XRAY_CLIENT_ID != ''
+        env:
+          XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+        run: scripts/xray-import.sh features proj/backend/src/test/resources/features
+
+      # Sends the test results to Xray, so each story in Jira shows its tests and their status (PM5).
+      # Runs even when tests fail, so failures reach Jira too. Only on main and on manual runs, so
+      # Jira gets one Test Execution per merge and not one per pull request push.
+      - name: Import test results into Xray
+        if: >-
+          !cancelled() && hashFiles('proj/backend/pom.xml') != '' && env.XRAY_CLIENT_ID != '' &&
+          ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+          github.event_name == 'workflow_dispatch')
+        env:
+          XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+          XRAY_TEST_PLAN_KEY: ${{ vars.XRAY_TEST_PLAN_KEY }}
+          XRAY_EXECUTION_SUMMARY: CI run ${{ github.run_number }} on ${{ github.ref_name }}
+        run: scripts/xray-import.sh results proj/backend/target
 
       # Mutation testing is slow, so it runs on pull requests only (and on request with -Pmutation)
       - name: Mutation testing

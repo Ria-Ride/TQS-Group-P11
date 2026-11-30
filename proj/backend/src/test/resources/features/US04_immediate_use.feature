@@ -16,6 +16,7 @@ Feature: Start an immediate use of an available vehicle (US04)
   # Battery levels and vehicle states are written to the database as a telemetry update would.
 
   Background:
+    #@PRECOND_KAN-790
     Given the rules of use in force are those of the booking tests
     And tourist "Ana" is logged in
     And hub "hub-03" exists
@@ -25,7 +26,7 @@ Feature: Start an immediate use of an available vehicle (US04)
       | bike-0002    | E_BIKE    | 100     |
       | scooter-0001 | E_SCOOTER | 100     |
 
-  @BR1 @BR2 @BR4 @BR11
+  @BR1 @BR2 @BR4 @BR11 @TEST_KAN-780
   Scenario Outline: A valid start makes the Booking Active, the vehicle InUse and holds the deposit
     Given "Ana" has a valid "DAY" pass
     When "Ana" starts using "<vehicle>" for 60 minutes
@@ -39,12 +40,13 @@ Feature: Start an immediate use of an available vehicle (US04)
       | bike-0001    | 30.00   |
       | scooter-0001 | 50.00   |
 
+  @TEST_KAN-779
   Scenario: The vehicle receives the unlock command
     Given "Ana" has a valid "DAY" pass
     When "Ana" starts using "bike-0001" for 60 minutes
     Then vehicle "bike-0001" receives an unlock command
 
-  @BR4
+  @BR4 @TEST_KAN-786
   Scenario: A Pass that does not allow the vehicle type refuses the start
     Given "Ana" has a valid pass that allows only "E_BIKE"
     When "Ana" starts using "scooter-0001" for 60 minutes
@@ -52,13 +54,13 @@ Feature: Start an immediate use of an available vehicle (US04)
     And no deposit is authorized for "Ana"
     And vehicle "scooter-0001" is "Available"
 
-  @BR4
+  @BR4 @TEST_KAN-781
   Scenario: A tourist with no valid Pass cannot start
     When "Ana" starts using "bike-0001" for 60 minutes
     Then the start is refused because there is no valid pass
     And vehicle "bike-0001" is "Available"
 
-  @BR4
+  @BR4 @TEST_KAN-783
   Scenario Outline: The ride must end before the Pass does
     Given "Ana" has a valid "DAY" pass that ends in 60 minutes
     When "Ana" starts using "bike-0001" for <minutes> minutes
@@ -69,7 +71,7 @@ Feature: Start an immediate use of an available vehicle (US04)
       | 60      | accepted                                      |
       | 61      | refused because the ride ends after the pass  |
 
-  @BR2
+  @BR2 @TEST_KAN-784
   Scenario Outline: A vehicle that is not Available cannot be started
     Given "Ana" has a valid "DAY" pass
     And hub "hub-03" holds vehicle "bike-0009" in state "<state>" with a battery of 100%
@@ -83,7 +85,7 @@ Feature: Start an immediate use of an available vehicle (US04)
       | Reserved    |
       | Maintenance |
 
-  @BR1
+  @BR1 @TEST_KAN-782
   Scenario Outline: The vehicle needs enough battery for the planned ride
     Given "Ana" has a valid "DAY" pass
     And hub "hub-03" holds these available vehicles:
@@ -97,7 +99,7 @@ Feature: Start an immediate use of an available vehicle (US04)
       | 29      | refused because the battery is not enough    |
       | 30      | accepted                                     |
 
-  @BR5
+  @BR5 @TEST_KAN-787
   Scenario Outline: The planned duration must be above 0 and at most maxBookingDuration
     Given "Ana" has a valid "MULTI_DAY" pass
     When "Ana" starts using "bike-0001" for <minutes> minutes
@@ -110,7 +112,7 @@ Feature: Start an immediate use of an available vehicle (US04)
       | 240     | accepted                                        |
       | 241     | refused because the duration is not allowed     |
 
-  @BR6
+  @BR6 @TEST_KAN-788
   Scenario: A tourist with an ongoing Booking cannot start another one
     Given "Ana" has a valid "DAY" pass
     And "Ana" has started using "bike-0002" for 60 minutes
@@ -118,7 +120,7 @@ Feature: Start an immediate use of an available vehicle (US04)
     Then the start is refused because "Ana" already has a booking in that period
     And vehicle "bike-0001" is "Available"
 
-  @BR11
+  @BR11 @TEST_KAN-789
   Scenario Outline: A deposit that is not authorized creates no Booking and changes no vehicle
     Given "Ana" has a valid "DAY" pass
     When "Ana" starts using "bike-0001" for 60 minutes and the deposit is <outcome>
@@ -131,7 +133,7 @@ Feature: Start an immediate use of an available vehicle (US04)
       | declined  |
       | timed out |
 
-  @BR3 @BR11
+  @BR3 @BR11 @TEST_KAN-785
   Scenario Outline: Only one of several simultaneous starts for the same vehicle succeeds
     Given <tourists> tourists with a valid "DAY" pass
     When they all start using "bike-0001" for 60 minutes at the same time

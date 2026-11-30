@@ -12,11 +12,12 @@ Feature: The client manager defines the rules of use, deposits, hub capacities, 
   # CUKE), so the seeded ones stay the only ones for the next scenario.
 
   Background:
+    #@PRECOND_KAN-863
     Given a client manager is logged in
 
   # ---------------------------------------------------------------- BR21: rules of use
 
-  @BR21
+  @BR21 @TEST_KAN-857
   Scenario: Valid rules of use are saved as a new version
     When the client manager sets the rules of use:
       | maxBookingMinutes | minBatteryPercent | startWindowMinutes | repositioningWindowMinutes | overtimeGraceMinutes | overtimeBlockMinutes | overtimeRatePerBlock | bikePercentPer30Minutes | scooterPercentPer30Minutes |
@@ -24,7 +25,7 @@ Feature: The client manager defines the rules of use, deposits, hub capacities, 
     Then the rules of use are at version 2
     And the longest booking is 240 minutes and the minimum battery is 25%
 
-  @BR21
+  @BR21 @TEST_KAN-861
   Scenario Outline: A value outside its limits is refused and the rules stay as they were
     When the client manager sets the rules of use with <field> at <value>
     Then the rules of use are refused because of <field>
@@ -40,7 +41,7 @@ Feature: The client manager defines the rules of use, deposits, hub capacities, 
       | minBatteryPercent | -1    |
       | minBatteryPercent | 101   |
 
-  @BR21
+  @BR21 @TEST_KAN-846
   Scenario Outline: The limits themselves are accepted
     When the client manager sets the rules of use with <field> at <value>
     Then the rules of use are at version 2
@@ -52,7 +53,7 @@ Feature: The client manager defines the rules of use, deposits, hub capacities, 
       | minBatteryPercent | 0     |
       | minBatteryPercent | 100   |
 
-  @BR21
+  @BR21 @TEST_KAN-847
   Scenario: A change keeps the earlier version as it was
     Given the client manager has set the rules of use with maxBookingMinutes at 240
     When the client manager sets the rules of use with maxBookingMinutes at 120
@@ -62,13 +63,13 @@ Feature: The client manager defines the rules of use, deposits, hub capacities, 
 
   # ---------------------------------------------------------------- BR4: deposits
 
-  @BR4
+  @BR4 @TEST_KAN-860
   Scenario: The client manager sets the deposit of a vehicle type
     When the client manager sets the deposit of "E_SCOOTER" to "45.00"
     Then the deposit of "E_SCOOTER" is "45.00"
     And the deposit of "E_BIKE" is "20.00"
 
-  @BR4
+  @BR4 @TEST_KAN-850
   Scenario Outline: An invalid deposit is refused
     When the client manager sets the deposit of "E_BIKE" to "<deposit>"
     Then the deposit is refused as invalid
@@ -81,13 +82,13 @@ Feature: The client manager defines the rules of use, deposits, hub capacities, 
 
   # ---------------------------------------------------------------- BR14: hub capacity
 
-  @BR14
+  @BR14 @TEST_KAN-853
   Scenario: The client manager changes the capacity of a hub
     Given an operator has registered hub "hub-03" with capacity 10 and 3 vehicles
     When the client manager changes the capacity of hub "hub-03" to 20
     Then hub "hub-03" has capacity 20 for the client manager
 
-  @BR14
+  @BR14 @TEST_KAN-852
   Scenario Outline: A capacity below the vehicles the hub holds is refused
     Given an operator has registered hub "hub-03" with capacity 10 and 3 vehicles
     When the client manager changes the capacity of hub "hub-03" to <capacity>
@@ -100,23 +101,23 @@ Feature: The client manager defines the rules of use, deposits, hub capacities, 
 
   # ---------------------------------------------------------------- BR8: pass types
 
-  @BR8
+  @BR8 @TEST_KAN-862
   Scenario: The client manager creates a pass type
     When the client manager creates pass type "CUKE_WEEK" named "Week pass" valid 7 days at "40.00" for "E_BIKE"
     Then pass type "CUKE_WEEK" is valid 7 days and costs "40.00"
 
-  @BR8
+  @BR8 @TEST_KAN-855
   Scenario: The client manager changes the price of a pass type
     Given the client manager has created pass type "CUKE_WEEK" named "Week pass" valid 7 days at "40.00" for "E_BIKE"
     When the client manager changes the price of pass type "CUKE_WEEK" to "45.50"
     Then pass type "CUKE_WEEK" is valid 7 days and costs "45.50"
 
-  @BR8
+  @BR8 @TEST_KAN-859
   Scenario: A pass type code that is already in use is refused
     When the client manager creates pass type "DAY" named "Another day pass" valid 1 days at "5.00" for "E_BIKE"
     Then the pass type is refused because the code is already in use
 
-  @BR8
+  @BR8 @TEST_KAN-849
   Scenario Outline: An invalid pass type is refused
     When the client manager creates pass type "CUKE_BAD" named "Bad pass" valid <days> days at "<price>" for "E_BIKE"
     Then the pass type is refused as invalid
@@ -129,25 +130,25 @@ Feature: The client manager defines the rules of use, deposits, hub capacities, 
 
   # ---------------------------------------------------------------- BR9: stay codes
 
-  @BR9
+  @BR9 @TEST_KAN-851
   Scenario: The client manager issues a stay code with check-in, check-out and discount
     Given the client manager has registered hotel "CUKE Hotel Laguna" with a discount of 20%
     When the client manager issues a stay code for hotel "CUKE Hotel Laguna" from "yesterday" to "tomorrow"
     Then a stay code is issued with check-in "yesterday", check-out "tomorrow" and a discount of 20%
 
-  @BR9
+  @BR9 @TEST_KAN-854
   Scenario: A tourist with the issued code gets the discount of the hotel
     Given the client manager has registered hotel "CUKE Hotel Laguna" with a discount of 20%
     And the client manager has issued a stay code for hotel "CUKE Hotel Laguna" from "yesterday" to "tomorrow"
     Then a tourist quoted the "DAY" pass with that code pays "8.00"
 
-  @BR9
+  @BR9 @TEST_KAN-858
   Scenario: A stay code is not issued when check-out is before check-in
     Given the client manager has registered hotel "CUKE Hotel Laguna" with a discount of 20%
     When the client manager issues a stay code for hotel "CUKE Hotel Laguna" from "tomorrow" to "yesterday"
     Then the stay code is refused because of checkOut
 
-  @BR9
+  @BR9 @TEST_KAN-848
   Scenario: A hotel name that is already in use is refused
     Given the client manager has registered hotel "CUKE Hotel Laguna" with a discount of 20%
     When the client manager registers hotel "CUKE Hotel Laguna" with a discount of 5%
@@ -155,7 +156,7 @@ Feature: The client manager defines the rules of use, deposits, hub capacities, 
 
   # ---------------------------------------------------------------- BR21, BR23: other roles
 
-  @BR21 @BR23
+  @BR21 @BR23 @TEST_KAN-856
   Scenario Outline: Another role cannot edit what the client manager edits
     When the <role> tries to edit <what>
     Then the edit is refused as forbidden

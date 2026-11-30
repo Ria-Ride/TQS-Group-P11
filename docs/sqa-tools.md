@@ -14,7 +14,7 @@ Tools chosen for the project's software quality assurance, and why. It feeds sec
 | Unit and integration tests | JUnit 5, AssertJ, Mockito (Spring Boot test starter), Surefire and Failsafe | adopted | Unit tests (`*Test`) and integration tests (`*IT`) run in separate Maven phases (T2, T3) |
 | Integration with real services | Testcontainers | planned | Real PostgreSQL, MQTT broker and simulated payment gateway in tests (T3). Added with the first persistence story |
 | Acceptance tests (BDD) | Cucumber | planned | Gherkin scenarios for core stories, tagged with business rule IDs (T1) |
-| Test management | Jira with Xray | planned | Required (PM5): tests linked to stories, CI results imported |
+| Test management | Jira with Xray | adopted | Required (PM5): tests linked to stories, CI results imported. Each feature carries its story as `@REQ_KAN-xx` and each scenario its Xray Test as `@TEST_KAN-xx`. CI imports the Cucumber and JUnit results on `main` and on manual runs (`scripts/xray-import.sh`) |
 | Load testing | k6 | planned | Thresholds on a critical flow, checked against the SLOs (T5) |
 | End-to-end tests | Playwright | planned | Web UI journeys, run on demand and not on every build (T4). Pairs with the React frontend |
 | Dependency vulnerabilities | Dependabot and Dependency Review | adopted | Zero setup on GitHub (Q3). Dependency Review blocks pull requests that add a high or critical vulnerability; Dependabot alerts on `main` and proposes updates of Maven, npm, GitHub Actions and Docker base images |

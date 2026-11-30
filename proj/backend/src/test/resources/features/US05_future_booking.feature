@@ -13,6 +13,7 @@ Feature: Book a vehicle for a future period, start it at the hub or cancel it (U
   # clock to the start window book from minute 10: access tokens last one hour on the same clock.
 
   Background:
+    #@PRECOND_KAN-805
     Given the rules of use in force are those of the booking tests
     And the platform clock is fixed
     And tourist "Ana" is logged in
@@ -25,7 +26,7 @@ Feature: Book a vehicle for a future period, start it at the hub or cancel it (U
 
   # ---------------------------------------------------------------- booking (KAN-705)
 
-  @BR2 @BR4 @BR11
+  @BR2 @BR4 @BR11 @TEST_KAN-793
   Scenario Outline: A free period within the Pass makes the Booking and the vehicle Reserved
     Given "Ana" has a valid "DAY" pass
     When "Ana" books "<vehicle>" from minute 60 to minute 120
@@ -39,7 +40,7 @@ Feature: Book a vehicle for a future period, start it at the hub or cancel it (U
       | bike-0001    | 30.00   |
       | scooter-0001 | 50.00   |
 
-  @BR4
+  @BR4 @TEST_KAN-791
   Scenario Outline: The booking must end before the Pass does
     Given "Ana" has a valid "DAY" pass that ends in 180 minutes
     When "Ana" books "bike-0001" from minute 120 to minute <end>
@@ -52,7 +53,7 @@ Feature: Book a vehicle for a future period, start it at the hub or cancel it (U
       | 180 | accepted                                     |
       | 181 | refused because the ride ends after the pass |
 
-  @BR4
+  @BR4 @TEST_KAN-795
   Scenario: A Pass that is not valid yet when the booking starts refuses it
     Given "Ana" has a "DAY" pass valid from minute 120 to minute 1560
     When "Ana" books "bike-0001" from minute 60 to minute 90
@@ -60,7 +61,7 @@ Feature: Book a vehicle for a future period, start it at the hub or cancel it (U
     And no deposit is authorized for "Ana"
     And vehicle "bike-0001" is "Available"
 
-  @BR6
+  @BR6 @TEST_KAN-800
   Scenario Outline: A booking may not overlap another of the tourist's bookings
     Given "Ana" has a valid "DAY" pass
     And "Ana" has booked "bike-0002" from minute 60 to minute 120
@@ -74,7 +75,7 @@ Feature: Book a vehicle for a future period, start it at the hub or cancel it (U
       | 119   | 150 | refused because "Ana" already has a booking in that period |
       | 120   | 180 | accepted                                                 |
 
-  @BR2 @BR3
+  @BR2 @BR3 @TEST_KAN-797
   Scenario: A Reserved vehicle cannot be booked by another tourist
     Given "Ana" has a valid "DAY" pass
     And "Ana" has booked "bike-0001" from minute 60 to minute 120
@@ -84,7 +85,7 @@ Feature: Book a vehicle for a future period, start it at the hub or cancel it (U
     Then the booking is refused because the vehicle is not available
     And no deposit is authorized for "Bruno"
 
-  @BR11
+  @BR11 @TEST_KAN-801
   Scenario: A declined deposit creates no Booking and leaves the vehicle Available
     Given "Ana" has a valid "DAY" pass
     When "Ana" books "bike-0001" from minute 60 to minute 120 and the deposit is declined
@@ -94,7 +95,7 @@ Feature: Book a vehicle for a future period, start it at the hub or cancel it (U
 
   # ---------------------------------------------------------------- start window (KAN-706)
 
-  @BR7
+  @BR7 @TEST_KAN-796
   Scenario Outline: A Reserved Booking can be started from its planned start up to 15 minutes later
     Given "Ana" has a valid "DAY" pass
     And "Ana" has booked "bike-0001" from minute 10 to minute 70
@@ -109,7 +110,7 @@ Feature: Book a vehicle for a future period, start it at the hub or cancel it (U
       | 15 minutes         | accepted                                      |
       | 15 minutes 1 second | refused because the start window has passed  |
 
-  @BR7
+  @BR7 @TEST_KAN-794
   Scenario: Starting a Reserved Booking makes it Active and the vehicle InUse, and unlocks it
     Given "Ana" has a valid "DAY" pass
     And "Ana" has booked "bike-0001" from minute 10 to minute 70
@@ -120,7 +121,7 @@ Feature: Book a vehicle for a future period, start it at the hub or cancel it (U
     And vehicle "bike-0001" receives an unlock command
     And the deposit of the booking is still authorized
 
-  @BR7 @BR13
+  @BR7 @BR13 @TEST_KAN-799
   Scenario Outline: A Reserved Booking not started in its window expires and gives everything back
     Given "Ana" has a valid "DAY" pass
     And "Ana" has booked "bike-0001" from minute 10 to minute 70
@@ -135,7 +136,7 @@ Feature: Book a vehicle for a future period, start it at the hub or cancel it (U
       | 15 minutes          | RESERVED | Reserved      | still authorized |
       | 15 minutes 1 second | EXPIRED  | Available     | released         |
 
-  @BR7
+  @BR7 @TEST_KAN-803
   Scenario: The expiry of reservations can run twice without changing anything the second time
     Given "Ana" has a valid "DAY" pass
     And "Ana" has booked "bike-0001" from minute 10 to minute 70
@@ -147,7 +148,7 @@ Feature: Book a vehicle for a future period, start it at the hub or cancel it (U
 
   # ---------------------------------------------------------------- cancellation (KAN-707)
 
-  @BR13
+  @BR13 @TEST_KAN-792
   Scenario: Cancelling a Reserved Booking frees the vehicle and releases the whole deposit
     Given "Ana" has a valid "DAY" pass
     And "Ana" has booked "bike-0001" from minute 60 to minute 120
@@ -157,7 +158,7 @@ Feature: Book a vehicle for a future period, start it at the hub or cancel it (U
     And the deposit of the booking is released
     And the state history of "bike-0001" records the change from Reserved to Available
 
-  @BR13
+  @BR13 @TEST_KAN-804
   Scenario: An Active Booking cannot be cancelled
     Given "Ana" has a valid "DAY" pass
     And "Ana" has booked "bike-0001" from minute 10 to minute 70
@@ -167,7 +168,7 @@ Feature: Book a vehicle for a future period, start it at the hub or cancel it (U
     Then the cancellation is refused because the booking is not Reserved
     And the booking is "ACTIVE"
 
-  @BR23
+  @BR23 @TEST_KAN-802
   Scenario: A tourist cannot cancel or start another tourist's Booking
     Given "Ana" has a valid "DAY" pass
     And "Ana" has booked "bike-0001" from minute 60 to minute 120
@@ -176,7 +177,7 @@ Feature: Book a vehicle for a future period, start it at the hub or cancel it (U
     Then access to the booking is denied
     And the booking is "RESERVED"
 
-  @BR18
+  @BR18 @TEST_KAN-798
   Scenario: A fault of a Reserved vehicle cancels its Booking and releases the deposit
     Given "Ana" has a valid "DAY" pass
     And "Ana" has booked "bike-0001" from minute 60 to minute 120
