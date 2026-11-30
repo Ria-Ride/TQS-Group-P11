@@ -1,5 +1,6 @@
 package pt.ua.deti.tqs.p11.application.fleet;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,4 +30,7 @@ public interface HubRepository {
 
   /** Every hub, ordered by code. */
   List<Hub> findAll();
+
+  /** US07: the hubs with these ids, in one read; ids of no hub are left out. */
+  List<Hub> findAllById(Collection<UUID> ids);
 }

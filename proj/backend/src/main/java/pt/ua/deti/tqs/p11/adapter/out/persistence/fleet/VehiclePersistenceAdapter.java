@@ -1,5 +1,6 @@
 package pt.ua.deti.tqs.p11.adapter.out.persistence.fleet;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -72,5 +73,14 @@ class VehiclePersistenceAdapter implements VehicleRepository {
   @Override
   public List<Vehicle> findAll() {
     return repository.findAll(Sort.by("code")).stream().map(VehicleJpaEntity::toDomain).toList();
+  }
+
+  /** No query for no ids. */
+  @Override
+  public List<Vehicle> findAllById(Collection<UUID> ids) {
+    if (ids.isEmpty()) {
+      return List.of();
+    }
+    return repository.findAllById(ids).stream().map(VehicleJpaEntity::toDomain).toList();
   }
 }

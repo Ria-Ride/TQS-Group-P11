@@ -1,5 +1,7 @@
 package pt.ua.deti.tqs.p11.adapter.out.persistence.billing;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -27,5 +29,16 @@ class PaymentPersistenceAdapter implements PaymentRepository {
     return repository
         .findByBookingIdAndKind(bookingId, PaymentKind.DEPOSIT)
         .map(PaymentJpaEntity::toDomain);
+  }
+
+  /** No query for no bookings. */
+  @Override
+  public List<Payment> findDepositsOfBookings(Collection<UUID> bookingIds) {
+    if (bookingIds.isEmpty()) {
+      return List.of();
+    }
+    return repository.findByBookingIdInAndKind(bookingIds, PaymentKind.DEPOSIT).stream()
+        .map(PaymentJpaEntity::toDomain)
+        .toList();
   }
 }

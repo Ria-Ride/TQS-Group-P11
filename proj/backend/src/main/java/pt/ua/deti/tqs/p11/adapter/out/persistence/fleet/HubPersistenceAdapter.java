@@ -1,5 +1,6 @@
 package pt.ua.deti.tqs.p11.adapter.out.persistence.fleet;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -55,5 +56,14 @@ class HubPersistenceAdapter implements HubRepository {
   @Override
   public List<Hub> findAll() {
     return repository.findAll(Sort.by("code")).stream().map(HubJpaEntity::toDomain).toList();
+  }
+
+  /** No query for no ids. */
+  @Override
+  public List<Hub> findAllById(Collection<UUID> ids) {
+    if (ids.isEmpty()) {
+      return List.of();
+    }
+    return repository.findAllById(ids).stream().map(HubJpaEntity::toDomain).toList();
   }
 }

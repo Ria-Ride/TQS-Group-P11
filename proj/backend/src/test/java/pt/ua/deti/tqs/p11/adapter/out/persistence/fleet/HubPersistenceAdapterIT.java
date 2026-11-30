@@ -115,8 +115,7 @@ class HubPersistenceAdapterIT {
     hubs.save(HUB_03);
     hubs.save(HUB_05);
 
-    assertThat(hubs.findAllById(List.of(HUB_05_ID, UUID.randomUUID())))
-        .containsExactly(HUB_05);
+    assertThat(hubs.findAllById(List.of(HUB_05_ID, UUID.randomUUID()))).containsExactly(HUB_05);
     assertThat(hubs.findAllById(List.of())).isEmpty();
   }
 

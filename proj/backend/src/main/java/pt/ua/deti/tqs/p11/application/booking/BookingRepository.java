@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import pt.ua.deti.tqs.p11.application.ResultPage;
 import pt.ua.deti.tqs.p11.domain.booking.Booking;
 
 /** Port: where bookings are kept, with the rules each one keeps (BR21). */
@@ -25,4 +26,13 @@ public interface BookingRepository {
 
   /** The account's bookings, latest planned start first. */
   List<Booking> findByAccount(UUID accountId);
+
+  /**
+   * US07: one page of the account's bookings that are over (Completed, Cancelled, Expired), latest
+   * planned start first.
+   *
+   * @param page the page, from 0
+   * @param size how many bookings a page has, at least 1
+   */
+  ResultPage<Booking> findPastByAccount(UUID accountId, int page, int size);
 }

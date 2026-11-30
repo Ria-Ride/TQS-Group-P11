@@ -6,7 +6,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
+import pt.ua.deti.tqs.p11.application.ResultPage;
 import pt.ua.deti.tqs.p11.application.booking.BookingRepository;
 import pt.ua.deti.tqs.p11.domain.booking.Booking;
 import pt.ua.deti.tqs.p11.domain.booking.BookingRefusal;
@@ -28,6 +32,14 @@ class BookingPersistenceAdapter implements BookingRepository {
   /** The states that hold a vehicle and a period, as BookingState says. */
   private static final List<BookingState> ONGOING =
       Arrays.stream(BookingState.values()).filter(BookingState::isOngoing).toList();
+
+  /** US07: the states of a booking that is over, the rest of BookingState. */
+  private static final List<BookingState> PAST =
+      Arrays.stream(BookingState.values()).filter(state -> !state.isOngoing()).toList();
+
+  /** Latest planned start first; the id breaks ties, so pages never repeat or skip a booking. */
+  private static final Sort LATEST_FIRST =
+      Sort.by(Sort.Direction.DESC, "plannedStart").and(Sort.by(Sort.Direction.DESC, "id"));
 
   BookingPersistenceAdapter(SpringDataBookingRepository repository) {
     this.repository = repository;
@@ -86,5 +98,17 @@ class BookingPersistenceAdapter implements BookingRepository {
     return repository.findByAccountIdOrderByPlannedStartDesc(accountId).stream()
         .map(BookingJpaEntity::toDomain)
         .toList();
+  }
+
+  @Override
+  public ResultPage<Booking> findPastByAccount(UUID accountId, int page, int size) {
+    Page<BookingJpaEntity> found =
+        repository.findByAccountIdAndStateIn(
+            accountId, PAST, PageRequest.of(page, size, LATEST_FIRST));
+    return new ResultPage<>(
+        found.getContent().stream().map(BookingJpaEntity::toDomain).toList(),
+        page,
+        size,
+        found.getTotalElements());
   }
 }
