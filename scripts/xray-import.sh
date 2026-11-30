@@ -87,7 +87,9 @@ import_results() {
   fi
 
   # Surefire and Failsafe write one XML file per test class; Xray takes one file per request,
-  # so the suites are wrapped in a single <testsuites> element.
+  # so the suites are wrapped in a single <testsuites> element. The captured logs (system-out,
+  # system-err) and the JVM properties are dropped: Xray only needs the test cases and their
+  # failures, and with the logs the request is about 17 times larger and times out (HTTP 504).
   shopt -s nullglob
   local reports=() report
   for report in "$dir"/surefire-reports/TEST-*.xml "$dir"/failsafe-reports/TEST-*.xml; do
@@ -102,7 +104,8 @@ import_results() {
     echo '<?xml version="1.0" encoding="UTF-8"?>'
     echo '<testsuites>'
     for report in "${reports[@]}"; do
-      sed '1{/^<?xml/d;}' "$report"
+      perl -0pe 's/\A<\?xml[^>]*\?>\s*//; s#<system-(out|err)>.*?</system-\1>##gs;
+        s#<properties>.*?</properties>##gs' "$report"
     done
     echo '</testsuites>'
   } >"$tmp/junit.xml"
