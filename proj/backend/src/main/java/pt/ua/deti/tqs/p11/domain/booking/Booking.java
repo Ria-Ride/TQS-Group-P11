@@ -149,13 +149,34 @@ public record Booking(
   }
 
   /**
-   * BR12, BR13: the overtime charge of an ended ride, from its planned end to {@link
-   * #chargedUntil()}, and how the deposit pays it. Empty until the booking is Completed.
+   * BR12, US07: how late an ended ride is charged for, from its planned end to {@link
+   * #chargedUntil()}; zero when it ended in time. Empty until the booking is Completed.
    */
-  public Optional<Settlement> settlement() {
+  public Optional<Duration> lateBy() {
     return chargedUntil()
         .map(until -> Duration.between(terms.plannedEnd(), until))
-        .map(late -> Settlement.of(Overtime.charge(rules, late), rules.deposit()));
+        .map(late -> late.isNegative() ? Duration.ZERO : late);
+  }
+
+  /**
+   * BR12, BR13: the overtime charge of an ended ride, for {@link #lateBy()}, and how the deposit
+   * pays it. Empty until the booking is Completed.
+   */
+  public Optional<Settlement> settlement() {
+    return lateBy().map(late -> Settlement.of(Overtime.charge(rules, late), rules.deposit()));
+  }
+
+  /**
+   * US07: how long an Active ride has been going at this moment, never negative (a moment just
+   * before the start, from a clock slightly behind, is zero). Empty for any other state.
+   */
+  public Optional<Duration> elapsedAt(Instant at) {
+    Objects.requireNonNull(at, "at");
+    if (state != BookingState.ACTIVE) {
+      return Optional.empty();
+    }
+    Duration elapsed = Duration.between(startedAt, at);
+    return Optional.of(elapsed.isNegative() ? Duration.ZERO : elapsed);
   }
 
   public Booking cancel(CancelReason reason) {
