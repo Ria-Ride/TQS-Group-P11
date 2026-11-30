@@ -652,7 +652,7 @@ describe("booking a vehicle for later (US05)", () => {
     );
     expect(startRide).not.toHaveBeenCalled();
     expect(await screen.findByRole("heading", { name: "Your vehicle is reserved" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "My bookings" })).toHaveAttribute("href", "/bookings");
+    expect(screen.getByRole("link", { name: "My rides" })).toHaveAttribute("href", "/bookings");
   });
 
   /** BR4: the latest start is the end of the tourist's last pass minus the ride. */

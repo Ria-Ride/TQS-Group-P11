@@ -228,6 +228,21 @@ describe("home page", () => {
     },
   );
 
+  /** US07: the tourist's dashboard of rides and charges. */
+  it("offers the tourist their rides", async () => {
+    saveSession(session);
+    vi.mocked(getProfile).mockResolvedValue({
+      id: session.userId,
+      name: "Ana Sousa",
+      email: "ana.sousa@example.com",
+      role: "END_USER",
+    });
+    renderApp("/");
+
+    await screen.findByRole("heading", { name: "Hello, Ana Sousa" });
+    expect(screen.getByRole("link", { name: "My rides" })).toHaveAttribute("href", "/bookings");
+  });
+
   it.each(["CLIENT_MANAGER", "ADMIN"])("offers client management to a %s", async (role) => {
     saveSession(session);
     vi.mocked(getProfile).mockResolvedValue({
