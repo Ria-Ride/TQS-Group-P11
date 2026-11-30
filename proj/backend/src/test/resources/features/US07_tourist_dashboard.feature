@@ -13,8 +13,6 @@ Feature: Follow my active and past uses and their charges on a dashboard (US07)
   # their past ones (Completed, Cancelled, Expired), newest first. A cancellation reason is a stable
   # code, translated by the frontend (US16).
   # The amounts captured and released are those recorded in the payments table, not recomputed.
-  #
-  # @wip: the steps and the endpoint come in KAN-737, which removes the tag.
 
   Background:
     #@PRECOND_KAN-2061
@@ -33,7 +31,7 @@ Feature: Follow my active and past uses and their charges on a dashboard (US07)
 
   # ---------------------------------------------------------------- ongoing uses
 
-  @TEST_KAN-2058 @wip
+  @TEST_KAN-2058
   Scenario: An Active Booking shows its vehicle, start hub and elapsed time
     Given "Ana" has started using "bike-0001" for 30 minutes
     And 12 minutes have passed
@@ -42,7 +40,7 @@ Feature: Follow my active and past uses and their charges on a dashboard (US07)
     And its elapsed time is 12 minutes
     And there are no past uses
 
-  @TEST_KAN-2060 @wip
+  @TEST_KAN-2060
   Scenario: A Booking for later is shown as upcoming, not as a past use
     Given "Ana" has booked "bike-0001" from minute 60 to minute 120
     When "Ana" opens the dashboard
@@ -52,7 +50,7 @@ Feature: Follow my active and past uses and their charges on a dashboard (US07)
 
   # ---------------------------------------------------------------- past uses and charges
 
-  @BR12 @BR13 @TEST_KAN-2056 @wip
+  @BR12 @BR13 @TEST_KAN-2056
   Scenario Outline: A past use shows its period, hubs, deposit, overtime breakdown and total
     Given "Ana" has started using "bike-0001" for 5 minutes
     And it is <late> minutes late
@@ -72,7 +70,7 @@ Feature: Follow my active and past uses and their charges on a dashboard (US07)
       | 26   | 31    | 4.00   | 4.00     | 26.00    | 4.00  |
       | 251  | 256   | 34.00  | 30.00    | 0.00     | 30.00 |
 
-  @BR18 @TEST_KAN-2057 @wip
+  @BR18 @TEST_KAN-2057
   Scenario: A Booking cancelled by a vehicle fault shows the reason and the released deposit
     Given "Ana" has booked "bike-0001" from minute 60 to minute 120
     And the simulator has reported fault "BRAKE_WEAR" for "bike-0001" at "2026-11-20T10:00:00Z"
@@ -84,7 +82,7 @@ Feature: Follow my active and past uses and their charges on a dashboard (US07)
 
   # ---------------------------------------------------------------- own data only
 
-  @BR23 @TEST_KAN-2059 @wip
+  @BR23 @TEST_KAN-2059
   Scenario: A tourist sees only their own uses
     Given "Ana" has started using "bike-0001" for 5 minutes
     And it is 26 minutes late
