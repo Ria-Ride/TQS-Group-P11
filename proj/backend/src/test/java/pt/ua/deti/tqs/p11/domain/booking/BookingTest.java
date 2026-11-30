@@ -14,6 +14,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import pt.ua.deti.tqs.p11.domain.billing.Money;
 
@@ -148,7 +149,7 @@ class BookingTest {
     Instant muchLater = PLANNED_START.plus(Duration.ofDays(1));
 
     assertThat(active().isOverdue(muchLater)).isFalse();
-    assertThat(reserved().cancel("plans changed").isOverdue(muchLater)).isFalse();
+    assertThat(reserved().cancel(CancelReason.TOURIST).isOverdue(muchLater)).isFalse();
   }
 
   // ------------------------------------------------------------- US06: ending and charging
@@ -270,20 +271,21 @@ class BookingTest {
         .isInstanceOf(IllegalArgumentException.class);
   }
 
-  @Test
-  void cancel_reservedBooking_keepsTheReason() {
-    Booking cancelled = reserved().cancel("vehicle fault");
+  /** US07, US16: the reason is a stable code, which the frontend translates. */
+  @ParameterizedTest
+  @EnumSource(CancelReason.class)
+  void cancel_reservedBooking_keepsTheReason(CancelReason reason) {
+    Booking cancelled = reserved().cancel(reason);
 
     assertThat(cancelled.state()).isEqualTo(CANCELLED);
-    assertThat(cancelled.cancelReason()).isEqualTo("vehicle fault");
+    assertThat(cancelled.cancelReason()).isEqualTo(reason);
   }
 
-  @ParameterizedTest(name = "reason \"{0}\"")
-  @ValueSource(strings = {"", "   "})
-  void cancel_withoutAReason_isRefused(String reason) {
+  @Test
+  void cancel_withoutAReason_isRefused() {
     Booking booking = reserved();
 
-    assertThatThrownBy(() -> booking.cancel(reason)).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> booking.cancel(null)).isInstanceOf(NullPointerException.class);
   }
 
   @Test
@@ -321,7 +323,7 @@ class BookingTest {
   void cancel_activeBooking_isRefused() {
     Booking booking = active();
 
-    assertRefused(() -> booking.cancel("changed my mind"), ACTIVE, BookingAction.CANCEL);
+    assertRefused(() -> booking.cancel(CancelReason.TOURIST), ACTIVE, BookingAction.CANCEL);
   }
 
   @Test

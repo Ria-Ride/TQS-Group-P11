@@ -43,6 +43,7 @@ import pt.ua.deti.tqs.p11.domain.booking.BookingRules;
 import pt.ua.deti.tqs.p11.domain.booking.BookingState;
 import pt.ua.deti.tqs.p11.domain.booking.BookingTerms;
 import pt.ua.deti.tqs.p11.domain.booking.BookingTransitionNotAllowedException;
+import pt.ua.deti.tqs.p11.domain.booking.CancelReason;
 import pt.ua.deti.tqs.p11.domain.fleet.BatteryLevel;
 import pt.ua.deti.tqs.p11.domain.fleet.FleetCode;
 import pt.ua.deti.tqs.p11.domain.fleet.Vehicle;
@@ -244,7 +245,7 @@ class ManageBookingUseCaseTest {
     Booking cancelled = at(now).cancel(BOOKING_ID, ana());
 
     assertThat(cancelled.state()).isEqualTo(BookingState.CANCELLED);
-    assertThat(cancelled.cancelReason()).isEqualTo(ManageBookingUseCase.CANCELLED_BY_TOURIST);
+    assertThat(cancelled.cancelReason()).isEqualTo(CancelReason.TOURIST);
     verify(history)
         .save(new VehicleStateChange(BIKE_ID, VehicleState.RESERVED, VehicleState.AVAILABLE, now));
   }

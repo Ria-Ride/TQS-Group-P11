@@ -455,7 +455,7 @@ class BookingApiIT {
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     assertThat(response.getBody())
         .containsEntry("state", "CANCELLED")
-        .containsEntry("cancelReason", "cancelled by the tourist");
+        .containsEntry("cancelReason", "TOURIST");
   }
 
   @Test

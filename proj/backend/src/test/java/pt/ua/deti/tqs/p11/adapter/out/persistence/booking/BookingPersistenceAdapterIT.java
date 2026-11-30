@@ -24,6 +24,7 @@ import pt.ua.deti.tqs.p11.domain.booking.BookingRefusedException;
 import pt.ua.deti.tqs.p11.domain.booking.BookingRules;
 import pt.ua.deti.tqs.p11.domain.booking.BookingState;
 import pt.ua.deti.tqs.p11.domain.booking.BookingTerms;
+import pt.ua.deti.tqs.p11.domain.booking.CancelReason;
 
 /** Bookings and the rules they keep (BR21), against a real PostgreSQL. */
 @SpringBootTest
@@ -147,12 +148,29 @@ class BookingPersistenceAdapterIT {
             "au_2");
     bookings.save(reserved);
 
-    bookings.save(reserved.cancel("vehicle fault"));
+    bookings.save(reserved.cancel(CancelReason.VEHICLE_FAULT));
 
     assertThat(bookings.findById(reserved.id()))
         .get()
         .extracting(Booking::state, Booking::cancelReason)
-        .containsExactly(BookingState.CANCELLED, "vehicle fault");
+        .containsExactly(BookingState.CANCELLED, CancelReason.VEHICLE_FAULT);
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT cancel_reason FROM bookings WHERE id = ?", String.class, reserved.id()))
+        .isEqualTo("VEHICLE_FAULT");
+  }
+
+  /** US07, US16: only the codes of CancelReason are kept, so the frontend can translate them. */
+  @Test
+  void database_refusesACancelReasonThatIsNotACode() {
+    Booking reserved = reserved(NOW.plus(Duration.ofHours(1)), "au_3");
+    bookings.save(reserved);
+    bookings.save(reserved.cancel(CancelReason.TOURIST));
+
+    assertThatThrownBy(() ->
+            jdbc.update(
+                "UPDATE bookings SET cancel_reason = 'vehicle fault' WHERE id = ?", reserved.id()))
+        .isInstanceOf(DataIntegrityViolationException.class);
   }
 
   @Test
@@ -222,7 +240,7 @@ class BookingPersistenceAdapterIT {
   void findReservedStartingBefore_leavesOutBookingsThatAreNotReserved() {
     Booking cancelled = reserved(NOW.plus(Duration.ofHours(1)), "au_1");
     bookings.save(cancelled);
-    bookings.save(cancelled.cancel("plans changed"));
+    bookings.save(cancelled.cancel(CancelReason.TOURIST));
     bookings.save(active(NOW, "au_2"));
 
     assertThat(bookings.findReservedStartingBefore(NOW.plus(Duration.ofDays(1)))).isEmpty();
