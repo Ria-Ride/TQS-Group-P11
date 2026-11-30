@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,6 +17,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import pt.ua.deti.tqs.p11.TestcontainersConfiguration;
+import pt.ua.deti.tqs.p11.application.ResultPage;
 import pt.ua.deti.tqs.p11.application.booking.BookingRepository;
 import pt.ua.deti.tqs.p11.domain.billing.Money;
 import pt.ua.deti.tqs.p11.domain.booking.Booking;
@@ -357,5 +359,51 @@ class BookingPersistenceAdapterIT {
                 Timestamp.from(NOW),
                 reserved.id()))
         .isInstanceOf(DataIntegrityViolationException.class);
+  }
+
+  // ------------------------------------------------------------- US07: the tourist's history
+
+  /** US07: Completed, Cancelled and Expired bookings, latest planned start first. */
+  @Test
+  void findPastByAccount_returnsOnlyBookingsThatAreOverLatestFirst() {
+    Booking completed = active(NOW, "au_1").complete(otherHub, NOW.plus(Duration.ofMinutes(70)));
+    Booking cancelled =
+        reserved(NOW.plus(Duration.ofHours(2)), "au_2").cancel(CancelReason.TOURIST);
+    Booking expired = reserved(NOW.plus(Duration.ofHours(4)), "au_3").expire();
+    Booking ongoing = reserved(NOW.plus(Duration.ofHours(6)), "au_4");
+    for (Booking booking : List.of(completed, cancelled, expired, ongoing)) {
+      bookings.save(booking);
+    }
+
+    ResultPage<Booking> past = bookings.findPastByAccount(ana, 0, 10);
+
+    assertThat(past.items()).containsExactly(expired, cancelled, completed);
+    assertThat(past.totalItems()).isEqualTo(3);
+  }
+
+  @Test
+  void findPastByAccount_splitsTheHistoryInPages() {
+    Booking first = reserved(NOW.plus(Duration.ofHours(1)), "au_1").expire();
+    Booking second = reserved(NOW.plus(Duration.ofHours(2)), "au_2").expire();
+    Booking third = reserved(NOW.plus(Duration.ofHours(3)), "au_3").expire();
+    for (Booking booking : List.of(first, second, third)) {
+      bookings.save(booking);
+    }
+
+    assertThat(bookings.findPastByAccount(ana, 0, 2))
+        .isEqualTo(new ResultPage<>(List.of(third, second), 0, 2, 3));
+    assertThat(bookings.findPastByAccount(ana, 1, 2))
+        .isEqualTo(new ResultPage<>(List.of(first), 1, 2, 3));
+    assertThat(bookings.findPastByAccount(ana, 2, 2))
+        .isEqualTo(new ResultPage<>(List.of(), 2, 2, 3));
+  }
+
+  /** BR23: another account's history is never part of it. */
+  @Test
+  void findPastByAccount_otherAccount_isEmpty() {
+    bookings.save(reserved(NOW.plus(Duration.ofHours(1)), "au_1").expire());
+
+    assertThat(bookings.findPastByAccount(UUID.randomUUID(), 0, 10))
+        .isEqualTo(new ResultPage<>(List.of(), 0, 10, 0));
   }
 }

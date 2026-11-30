@@ -3,6 +3,7 @@ package pt.ua.deti.tqs.p11.adapter.out.persistence.fleet;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -106,6 +107,17 @@ class HubPersistenceAdapterIT {
 
     assertThat(hubs.existsByCode(FleetCode.of("hub-03"))).isTrue();
     assertThat(hubs.existsByCode(FleetCode.of("hub-05"))).isFalse();
+  }
+
+  /** US07: the hubs of a page of bookings in one query; unknown ids are left out. */
+  @Test
+  void findAllById_returnsTheHubsWithThoseIds() {
+    hubs.save(HUB_03);
+    hubs.save(HUB_05);
+
+    assertThat(hubs.findAllById(List.of(HUB_05_ID, UUID.randomUUID())))
+        .containsExactly(HUB_05);
+    assertThat(hubs.findAllById(List.of())).isEmpty();
   }
 
   @Test
