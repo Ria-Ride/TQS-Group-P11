@@ -1,7 +1,14 @@
-# ZAP rules accepted by the team (Q6, KAN-732), read by .github/workflows/dast.yml.
+# ZAP rules for the DAST workflow (Q6, KAN-732), read by .github/workflows/dast.yml.
 # One rule per line, the three columns separated by TABS (not spaces):
-#   rule id <TAB> IGNORE <TAB> reason and review date
+#   rule id <TAB> IGNORE <TAB> reason and review date   accepted: never fails the gate
+#   rule id <TAB> FAIL <TAB> reason                     fails the gate when the rule is raised
+#   rule id <TAB> OUTOFSCOPE <TAB> URL regex            the rule is not applied to those URLs
 # Every IGNORE needs the reason and a review date. Lines starting with # are comments.
-100001	IGNORE	(Unexpected Content-Type) Web UI pages and nginx error pages are HTML by design (the API scan reaches the UI, same origin). API error responses (400/404/405) are still HTML pages until KAN-AAA. Review 2026-12-14
+#
+# KAN-734: every API response is JSON, errors included (problem details), never an HTML page.
+# The web UI pages and Swagger UI are HTML by design, so the rule is not applied to them.
+100001	FAIL	(Unexpected Content-Type) API responses must be JSON or problem details (KAN-734)
+100001	OUTOFSCOPE	^http://localhost(?!/api/)
+100001	OUTOFSCOPE	^http://localhost/api/swagger-ui
 40014	IGNORE	(XSS in JSON response) Stored text comes back only as application/json with nosniff; the CSP allows no inline scripts and React escapes text (no dangerouslySetInnerHTML). Review 2027-03-31
 10106	IGNORE	(HTTP Only Site) The CI stack is HTTP only; HTTPS comes with the deployment environment (KAN-730). Review 2026-12-14

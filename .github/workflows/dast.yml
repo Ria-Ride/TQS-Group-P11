@@ -2,7 +2,8 @@
 # Docker Compose and throwaway values (scripts/ci-env.sh).
 #   baseline  passive scan of the web UI: headers, cookies, information leaks; attacks nothing
 #   api       active scan of every endpoint in the OpenAPI description, logged in as the admin
-#   gate      fails when either report has a High risk alert not accepted in .zap/rules.tsv
+#   gate      fails when either report has a High risk alert not accepted in .zap/rules.tsv, or
+#             when a scan raised a rule marked FAIL there (e.g. an API error as HTML, KAN-734)
 # Runs on main, every Monday, on request, and on pull requests that change the DAST setup or the
 # nginx configuration. Not on every pull request: it needs the whole stack and takes minutes.
 # Reports (HTML and JSON) are kept as an artifact of the run; every alert is listed in its summary.
@@ -62,17 +63,20 @@ jobs:
           cp .zap/rules.tsv zap/rules.tsv
           chmod -R 777 zap
 
-      # Exit codes of the ZAP scripts: 0 no alert, 1 FAIL rule, 2 warnings, 3 the scan itself failed.
-      # Only 3 stops here; the gate step judges the alerts.
+      # Exit codes of the ZAP scripts: 0 no alert, 1 a FAIL rule raised on a URL in its scope,
+      # 2 warnings only, 3 the scan itself failed. Only 3 stops here; the gate step judges the rest.
       - name: Baseline scan of the web UI (passive)
+        id: baseline
         run: |
           status=0
           docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" "$ZAP_IMAGE" \
             zap-baseline.py -t http://localhost -c rules.tsv -I \
             -r baseline-report.html -J baseline-report.json || status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
           if [[ $status -gt 2 ]]; then exit "$status"; fi
 
       - name: API scan (active, authenticated)
+        id: api
         run: |
           status=0
           docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" \
@@ -80,10 +84,15 @@ jobs:
             zap-api-scan.py -t http://localhost/api/v3/api-docs -f openapi -c rules.tsv -I \
             -z "-config scanner.maxScanDurationInMins=20" \
             -r api-report.html -J api-report.json || status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
           if [[ $status -gt 2 ]]; then exit "$status"; fi
 
-      # Every alert in the run summary; High risk alerts not accepted in .zap/rules.tsv fail the job.
-      - name: Gate (High risk alerts)
+      # Every alert in the run summary. The job fails on a High risk alert not accepted in
+      # .zap/rules.tsv, and on a rule marked FAIL there (its scan's log lists the URLs).
+      - name: Gate (High risk alerts and FAIL rules)
+        env:
+          BASELINE_STATUS: ${{ steps.baseline.outputs.status }}
+          API_STATUS: ${{ steps.api.outputs.status }}
         run: |
           ignored="$(awk -F'\t' '$2 == "IGNORE" { print $1 }' .zap/rules.tsv | jq -R . | jq -s .)"
           {
@@ -97,12 +106,24 @@ jobs:
           high="$(jq -r -s --argjson ignored "$ignored" '[.[].site[].alerts[]
             | select(.riskcode == "3" and (.pluginid as $id | $ignored | index($id) | not))]
             | map("\(.name) (rule \(.pluginid), \(.count) instances)") | .[]' zap/*-report.json)"
+          failed_scans=""
+          if [[ "$BASELINE_STATUS" == "1" ]]; then failed_scans+=" baseline"; fi
+          if [[ "$API_STATUS" == "1" ]]; then failed_scans+=" API"; fi
+
+          result=0
           if [[ -n "$high" ]]; then
             echo "::error::High risk alerts found:"
             echo "$high"
-            exit 1
+            result=1
           fi
-          echo "No High risk alerts"
+          if [[ -n "$failed_scans" ]]; then
+            echo "::error::A rule marked FAIL in .zap/rules.tsv was raised by the${failed_scans} scan; its log lists the rule and the URLs"
+            result=1
+          fi
+          if [[ $result -eq 0 ]]; then
+            echo "No High risk alerts and no FAIL rule raised"
+          fi
+          exit "$result"
 
       - name: Keep the reports
         if: always()

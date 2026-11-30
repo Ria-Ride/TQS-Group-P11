@@ -145,6 +145,19 @@ is in [`docs/testing/pairwise-access-matrix.md`](docs/testing/pairwise-access-ma
 
 ## API
 
+### Errors
+
+Every error is a [problem details](https://www.rfc-editor.org/rfc/rfc9457) body
+(`application/problem+json`, also when the client asks for HTML) with `status`, `detail` and an
+`errors` map of field → message, empty when no field is at fault. The `detail` never echoes the
+values sent or names server internals.
+
+This includes the errors Spring MVC raises around a controller (KAN-734): an id or parameter of the
+wrong type is `400` on that field, a body that cannot be read is `400`, a method the endpoint does
+not support is `405` (with an `Allow` header) and a body in a media type it does not read is `415`.
+A path that is not in the access matrix is `403` (see Access control below); under `/admin/`, an
+admin gets `404` for a path that does not exist.
+
 ### Authentication
 
 | Endpoint | Body | Success | Errors |
@@ -152,8 +165,8 @@ is in [`docs/testing/pairwise-access-matrix.md`](docs/testing/pairwise-access-ma
 | `POST /auth/guest` | `name`, `email`, `password` | `201` | `400` invalid field, `409` e-mail in use |
 | `POST /auth/login` | `email`, `password` | `200` | `400` missing field, `401` invalid credentials |
 
-Both return `{ "userId", "accessToken", "tokenType": "Bearer" }`. Errors are
-[problem details](https://www.rfc-editor.org/rfc/rfc9457) with an `errors` map of field → message.
+Both return `{ "userId", "accessToken", "tokenType": "Bearer" }`. Errors are problem details
+(see Errors above).
 
 **Access token**: JWT signed with HS256. Claims: `sub` (user id, UUID), `role`
 (`END_USER`, `OPERATOR`, `CLIENT_MANAGER`, `ADMIN`), `iat`, `exp`. Valid for
@@ -297,13 +310,16 @@ Images, Dockerfiles and the running application are scanned for security problem
   on `main`, every Monday, on request, and on pull requests that change the DAST setup or
   `nginx.conf`. The whole stack is started with Docker Compose; ZAP runs a passive scan of the web UI
   and an active, authenticated scan of every endpoint in the OpenAPI description. A **High** risk
-  alert fails the job; every alert is listed in the run summary and the HTML/JSON reports are kept
-  for 14 days.
+  alert fails the job, and so does a rule marked `FAIL` in `.zap/rules.tsv`: for example an API
+  response that is not JSON (rule 100001, KAN-734). Every alert is listed in the run summary and
+  the HTML/JSON reports are kept for 14 days.
 
 **Accepted findings.** A finding that cannot be fixed yet, or does not apply, is accepted with a
 written reason and a review date: Trivy in [`.trivyignore.yaml`](.trivyignore.yaml), ZAP in
 [`.zap/rules.tsv`](.zap/rules.tsv) (columns separated by tabs). After its review date a Trivy entry
-stops applying and the finding fails the scan again.
+stops applying and the finding fails the scan again. In `.zap/rules.tsv` a rule can also be made
+stricter: `FAIL` fails the job when the rule is raised, and `OUTOFSCOPE` (a URL regex in the third
+column) keeps a rule off some URLs, such as the web UI pages, which are HTML by design.
 
 **Base images** are updated by Dependabot (minor and patch versions; major versions are a team
 decision). The runtime images also run `apk upgrade` when they are built, so Alpine fixes arrive
