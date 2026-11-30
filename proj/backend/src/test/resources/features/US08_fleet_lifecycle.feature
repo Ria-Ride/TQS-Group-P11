@@ -1,4 +1,4 @@
-@KAN-60
+@REQ_KAN-60
 Feature: Hubs, vehicles and vehicle lifecycle (US08)
   As a service operator
   I want to register hubs and vehicles and manage the vehicle lifecycle (activate, deactivate, relocate, retire)
@@ -14,14 +14,17 @@ Feature: Hubs, vehicles and vehicle lifecycle (US08)
   # below illustrate it, as US13 does for the access matrix.
 
   Background:
+    #@PRECOND_KAN-125
     Given an operator is logged in
 
   # ---------------------------------------------------------------- Hubs
 
+  @TEST_KAN-110
   Scenario: The operator registers a hub
     When the operator registers hub "hub-03" named "Canal Central" at 40.6405, -8.6538 with capacity 10
     Then hub "hub-03" exists with capacity 10 and holds 0 vehicles
 
+  @TEST_KAN-121
   Scenario Outline: A hub with invalid data is refused
     When the operator registers hub "hub-03" named "<name>" at <latitude>, <longitude> with capacity <capacity>
     Then the hub is refused as invalid
@@ -40,12 +43,13 @@ Feature: Hubs, vehicles and vehicle lifecycle (US08)
       | Canal Central | 90.0001  | -8.6538   | 10       |
       | Canal Central | 40.6405  | -180.0001 | 10       |
 
+  @TEST_KAN-118
   Scenario: A hub code can only be used once
     Given hub "hub-03" with capacity 10 exists
     When the operator registers hub "hub-03" named "Fórum Aveiro" at 40.6412, -8.6501 with capacity 5
     Then the hub is refused because the code is already in use
 
-  @BR14
+  @BR14 @TEST_KAN-119
   Scenario Outline: Capacity cannot be lowered below the vehicles held
     Given hub "hub-03" with capacity 10 holds <held> vehicles
     When the operator changes the capacity of hub "hub-03" to 9
@@ -59,21 +63,21 @@ Feature: Hubs, vehicles and vehicle lifecycle (US08)
 
   # ---------------------------------------------------------------- Registering vehicles
 
-  @BR14 @BR16
+  @BR14 @BR16 @TEST_KAN-113
   Scenario: The operator registers a vehicle in a hub with a free slot
     Given hub "hub-03" with capacity 10 holds 9 vehicles
     When the operator registers vehicle "bike-0009" of type "E_BIKE" at hub "hub-03"
     Then vehicle "bike-0009" is "Deactivated" at hub "hub-03"
     And hub "hub-03" holds 10 vehicles
 
-  @BR14
+  @BR14 @TEST_KAN-109
   Scenario: A vehicle cannot be registered in a full hub
     Given hub "hub-03" with capacity 10 holds 10 vehicles
     When the operator registers vehicle "bike-0009" of type "E_BIKE" at hub "hub-03"
     Then the vehicle registration is refused because the hub is full
     And vehicle "bike-0009" does not exist
 
-  @BR14
+  @BR14 @TEST_KAN-112
   Scenario Outline: Only vehicles physically at a hub take a slot
     Given hub "hub-03" has capacity 1 and its only vehicle "bike-0010" is "<state>"
     When the operator registers vehicle "bike-0009" of type "E_BIKE" at hub "hub-03"
@@ -89,6 +93,7 @@ Feature: Hubs, vehicles and vehicle lifecycle (US08)
       | InTransit   | accepted |
       | Retired     | accepted |
 
+  @TEST_KAN-116
   Scenario: A vehicle code can only be used once
     Given a vehicle "bike-0009" in state "Deactivated"
     When the operator registers vehicle "bike-0009" of type "E_SCOOTER" at hub "hub-03"
@@ -96,13 +101,13 @@ Feature: Hubs, vehicles and vehicle lifecycle (US08)
 
   # ---------------------------------------------------------------- Activation and deactivation
 
-  @BR16
+  @BR16 @TEST_KAN-114
   Scenario: Activating a vehicle with no open ticket makes it Available
     Given a vehicle "bike-0009" in state "Deactivated"
     When the operator activates vehicle "bike-0009"
     Then vehicle "bike-0009" is "Available" at hub "hub-03"
 
-  @BR16
+  @BR16 @TEST_KAN-123
   Scenario Outline: A vehicle cannot be deactivated while Reserved or InUse
     Given a vehicle "bike-0009" in state "<state>"
     When the operator deactivates vehicle "bike-0009"
@@ -117,6 +122,7 @@ Feature: Hubs, vehicles and vehicle lifecycle (US08)
 
   # ---------------------------------------------------------------- Relocation
 
+  @TEST_KAN-115
   Scenario: The operator moves a vehicle to another hub
     Given a vehicle "bike-0009" in state "Available"
     And hub "hub-05" with capacity 10 holds 9 vehicles
@@ -127,7 +133,7 @@ Feature: Hubs, vehicles and vehicle lifecycle (US08)
     Then vehicle "bike-0009" is "Available" at hub "hub-05"
     And hub "hub-05" holds 10 vehicles
 
-  @BR14
+  @BR14 @TEST_KAN-124
   Scenario: Arrival at a full hub is refused
     Given a vehicle "bike-0009" in state "InTransit"
     And hub "hub-05" with capacity 10 holds 10 vehicles
@@ -135,7 +141,7 @@ Feature: Hubs, vehicles and vehicle lifecycle (US08)
     Then the transition is refused because the hub is full
     And vehicle "bike-0009" is "InTransit" and belongs to no hub
 
-  @BR16
+  @BR16 @TEST_KAN-111
   Scenario Outline: Only an Available vehicle can be moved
     Given a vehicle "bike-0009" in state "<state>"
     When the operator starts moving vehicle "bike-0009"
@@ -151,7 +157,7 @@ Feature: Hubs, vehicles and vehicle lifecycle (US08)
 
   # ---------------------------------------------------------------- Retirement
 
-  @BR16
+  @BR16 @TEST_KAN-117
   Scenario Outline: A vehicle can be retired only when it has no active booking
     Given a vehicle "bike-0009" in state "<state>"
     When the operator retires vehicle "bike-0009"
@@ -167,7 +173,7 @@ Feature: Hubs, vehicles and vehicle lifecycle (US08)
       | InUse       | refused  | InUse       |
       | InTransit   | refused  | InTransit   |
 
-  @BR16
+  @BR16 @TEST_KAN-122
   Scenario Outline: No transition out of Retired is allowed
     Given a vehicle "bike-0009" in state "Retired"
     When the operator asks to <action> vehicle "bike-0009"
@@ -183,7 +189,7 @@ Feature: Hubs, vehicles and vehicle lifecycle (US08)
 
   # ---------------------------------------------------------------- State history
 
-  @BR16
+  @BR16 @TEST_KAN-120
   Scenario: Every allowed transition is recorded in the state history, refused ones are not
     Given hub "hub-03" with capacity 10 exists
     And hub "hub-05" with capacity 10 exists

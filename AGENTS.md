@@ -165,7 +165,7 @@ Test rules:
 - Unit tests: no network, DB, clock or randomness (inject `Clock`, seeds). Fast and deterministic.
 - Mock **only** boundaries (ports: telemetry, payment, repositories in unit tests). Never mock value objects or the unit under test.
 - Integration tests: real DB via Testcontainers; adapters tested against the simulator/sandbox or a contract/stub; API tested through HTTP.
-- Acceptance criteria of core stories → Gherkin (`.feature`) automated with Cucumber; tag with rule IDs (`@BR1`) and the Jira/Xray key.
+- Acceptance criteria of core stories → Gherkin (`.feature`) automated with Cucumber; tag the `Feature:` with its story (`@REQ_KAN-42`), each scenario with its Xray Test once it exists (`@TEST_KAN-101`), and with rule IDs (`@BR1`).
 - Cover business rules at **boundary values**, invalid input, and concurrency where relevant (two users booking the same vehicle).
 - Flaky test = bug. Never "fix" with sleeps/retries blindly; find the cause.
 - Do not lower coverage on new code. Coverage is a floor, not a goal: assertions matter more than lines.
