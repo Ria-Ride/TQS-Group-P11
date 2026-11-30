@@ -15,6 +15,7 @@ Feature: End a ride at a hub and pay any overtime from the deposit (US06)
   # Hubs: hub-03 and hub-05 are 300 m apart; hub-09 is about 3 km away; hub-07 is full (1 of 1).
 
   Background:
+    #@PRECOND_KAN-815
     Given the rules of use in force are those of the booking tests
     And the platform clock is fixed
     And the vehicles answer lock commands
@@ -33,7 +34,7 @@ Feature: End a ride at a hub and pay any overtime from the deposit (US06)
 
   # ---------------------------------------------------------------- ending (KAN-711)
 
-  @BR14
+  @BR14 @TEST_KAN-807
   Scenario Outline: Ending at a hub with a free slot locks the vehicle and makes it Available there
     When it is 0 minutes late
     And "Ana" ends the ride at hub "<hub>"
@@ -46,6 +47,7 @@ Feature: End a ride at a hub and pay any overtime from the deposit (US06)
       | hub-03 |
       | hub-05 |
 
+  @TEST_KAN-812
   Scenario: A lock the vehicle rejects leaves the ride going
     Given vehicle "bike-0001" will answer the lock with REJECTED "NOT_AT_HUB"
     When it is 0 minutes late
@@ -55,6 +57,7 @@ Feature: End a ride at a hub and pay any overtime from the deposit (US06)
     And vehicle "bike-0001" is "InUse"
     And the deposit of the booking is still authorized
 
+  @TEST_KAN-806
   Scenario: A lock the vehicle does not answer leaves the ride going
     Given vehicle "bike-0001" will not answer the lock
     When it is 0 minutes late
@@ -63,7 +66,7 @@ Feature: End a ride at a hub and pay any overtime from the deposit (US06)
     And the booking is "ACTIVE"
     And the deposit of the booking is still authorized
 
-  @BR23
+  @BR23 @TEST_KAN-809
   Scenario: A tourist cannot end another tourist's ride
     Given tourist "Bruno" is logged in
     When "Bruno" ends the ride at hub "hub-05"
@@ -72,7 +75,7 @@ Feature: End a ride at a hub and pay any overtime from the deposit (US06)
 
   # ---------------------------------------------------------------- overtime and deposit (KAN-710)
 
-  @BR12 @BR13
+  @BR12 @BR13 @TEST_KAN-810
   Scenario Outline: Overtime is charged per started block after the grace, and taken from the deposit
     When it is <late> minutes late
     And "Ana" ends the ride at hub "hub-03"
@@ -91,7 +94,7 @@ Feature: End a ride at a hub and pay any overtime from the deposit (US06)
 
   # ---------------------------------------------------------------- full hubs (KAN-712)
 
-  @BR14 @BR15
+  @BR14 @BR15 @TEST_KAN-808
   Scenario: A full hub refuses the end, records the attempt and suggests nearby hubs with room
     When it is 20 minutes late
     And "Ana" ends the ride at hub "hub-07"
@@ -101,7 +104,7 @@ Feature: End a ride at a hub and pay any overtime from the deposit (US06)
     And the first full-hub attempt is recorded 20 minutes late
     And the deposit of the booking is still authorized
 
-  @BR15
+  @BR15 @TEST_KAN-811
   Scenario: A second refused attempt does not move the first one
     Given it is 20 minutes late
     And "Ana" has tried to end the ride at the full hub "hub-07"
@@ -110,7 +113,7 @@ Feature: End a ride at a hub and pay any overtime from the deposit (US06)
     Then the end is refused because the hub is full
     And the first full-hub attempt is recorded 20 minutes late
 
-  @BR15
+  @BR15 @TEST_KAN-813
   Scenario Outline: After a full hub, overtime counts only until the attempt if the tourist ends within 15 minutes
     Given it is 20 minutes late
     And "Ana" has tried to end the ride at the full hub "hub-07"
@@ -131,7 +134,7 @@ Feature: End a ride at a hub and pay any overtime from the deposit (US06)
   # US10: a fault during a ride does not interrupt it (BR18). When the ride ends, the vehicle goes to
   # Maintenance instead of Available, so it is not offered with an open ticket (domain model:
   # InUse -> Maintenance), and returns to service when its last ticket is closed (US11).
-  @BR18
+  @BR18 @TEST_KAN-814
   Scenario: A ride that ends with an open fault ticket sends the vehicle to maintenance
     Given the simulator has reported fault "BRAKE_WEAR" for "bike-0001" at "2026-11-20T10:00:00Z"
     And vehicle "bike-0001" is "InUse"

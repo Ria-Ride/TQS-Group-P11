@@ -13,9 +13,11 @@ Feature: Buy a day or multi-day pass (US03)
   # Stay dates are calendar days at the hotel (Europe/Lisbon); "today" is the hotel's today.
 
   Background:
+    #@PRECOND_KAN-778
     Given tourist "Ana" is logged in
     And the partner hotel "Hotel Ria Azul" gives 10% off
 
+  @TEST_KAN-776
   Scenario: The tourist sees the pass types with their price and validity
     When "Ana" looks at the pass types
     Then "Ana" sees these pass types:
@@ -23,7 +25,7 @@ Feature: Buy a day or multi-day pass (US03)
       | DAY       | 10.00 | 1            |
       | MULTI_DAY | 25.00 | 3            |
 
-  @BR8
+  @BR8 @TEST_KAN-769
   Scenario Outline: An approved payment issues a pass valid for its number of days
     When "Ana" buys a "<type>" pass
     Then "Ana" gets a "<type>" pass for <price> EUR
@@ -34,7 +36,7 @@ Feature: Buy a day or multi-day pass (US03)
       | DAY       | 10.00 | 24    |
       | MULTI_DAY | 25.00 | 72    |
 
-  @BR10
+  @BR10 @TEST_KAN-772
   Scenario Outline: A payment that is not approved issues no pass
     When "Ana" buys a "DAY" pass and the payment is <outcome>
     Then the purchase is refused because the payment was <outcome>
@@ -45,7 +47,7 @@ Feature: Buy a day or multi-day pass (US03)
       | declined  |
       | timed out |
 
-  @BR9
+  @BR9 @TEST_KAN-775
   Scenario Outline: A valid stay code lowers the price by the hotel's discount
     Given stay code "RIA-1001" of "Hotel Ria Azul" runs from yesterday to tomorrow
     When "Ana" buys a "<type>" pass with stay code "RIA-1001"
@@ -56,7 +58,7 @@ Feature: Buy a day or multi-day pass (US03)
       | DAY       | 9.00  |
       | MULTI_DAY | 22.50 |
 
-  @BR9
+  @BR9 @TEST_KAN-773
   Scenario Outline: A stay code is accepted only from check-in to check-out
     Given stay code "RIA-1001" of "Hotel Ria Azul" runs from <checkIn> to <checkOut>
     When "Ana" buys a "DAY" pass with stay code "RIA-1001"
@@ -69,7 +71,7 @@ Feature: Buy a day or multi-day pass (US03)
       | 2 days ago | today      | accepted                    |
       | 3 days ago | yesterday  | refused as not valid today  |
 
-  @BR9
+  @BR9 @TEST_KAN-770
   Scenario: A stay code linked to another account is refused
     Given tourist "Rui" is logged in
     And stay code "RIA-1001" of "Hotel Ria Azul" runs from yesterday to tomorrow
@@ -78,14 +80,14 @@ Feature: Buy a day or multi-day pass (US03)
     Then the stay code is refused as linked to another account
     And "Ana" has no pass
 
-  @BR9
+  @BR9 @TEST_KAN-771
   Scenario: The tourist who redeemed a stay code can use it again during the stay
     Given stay code "RIA-1001" of "Hotel Ria Azul" runs from yesterday to tomorrow
     And "Ana" has bought a "DAY" pass with stay code "RIA-1001"
     When "Ana" buys a "MULTI_DAY" pass with stay code "RIA-1001"
     Then "Ana" gets a "MULTI_DAY" pass for 22.50 EUR
 
-  @BR9 @BR10
+  @BR9 @BR10 @TEST_KAN-774
   Scenario: A payment that is not approved does not link the stay code
     Given tourist "Rui" is logged in
     And stay code "RIA-1001" of "Hotel Ria Azul" runs from yesterday to tomorrow
@@ -93,6 +95,7 @@ Feature: Buy a day or multi-day pass (US03)
     When "Ana" buys a "DAY" pass with stay code "RIA-1001"
     Then "Ana" gets a "DAY" pass for 9.00 EUR
 
+  @TEST_KAN-777
   Scenario: An unknown stay code is refused and the tourist can buy at the base price
     When "Ana" buys a "DAY" pass with stay code "NOPE-0000"
     Then the stay code is refused as unknown

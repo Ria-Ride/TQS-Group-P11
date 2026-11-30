@@ -14,11 +14,12 @@ Feature: Maintenance tickets opened from faults or manually, and assigned (US10)
   # Closing tickets, breached tickets and the return to Available belong to US11.
 
   Background:
+    #@PRECOND_KAN-835
     Given an operator is logged in
 
   # ---------------------------------------------------------------- Tickets opened from faults
 
-  @BR18 @BR19
+  @BR18 @BR19 @TEST_KAN-834
   Scenario: A fault reading opens a ticket and sends an Available vehicle to maintenance
     Given a vehicle "bike-0009" in state "Available"
     When the simulator reports fault "BRAKE_WEAR" for "bike-0009" at "2026-11-10T10:00:00Z"
@@ -28,7 +29,7 @@ Feature: Maintenance tickets opened from faults or manually, and assigned (US10)
     And the SLA deadline of the ticket for fault "BRAKE_WEAR" is 24 hours after it was opened
     And vehicle "bike-0009" is "Maintenance"
 
-  @BR20
+  @BR20 @TEST_KAN-832
   Scenario: Repeated readings of the same fault open only one ticket
     Given a vehicle "bike-0009" in state "Available"
     When the simulator reports fault "BRAKE_WEAR" for "bike-0009" at "2026-11-10T10:00:00Z"
@@ -37,7 +38,7 @@ Feature: Maintenance tickets opened from faults or manually, and assigned (US10)
       | fault      | state |
       | BRAKE_WEAR | Open  |
 
-  @BR20
+  @BR20 @TEST_KAN-831
   Scenario: A different fault on the same vehicle opens a second ticket
     Given a vehicle "bike-0009" in state "Available"
     When the simulator reports fault "BRAKE_WEAR" for "bike-0009" at "2026-11-10T10:00:00Z"
@@ -48,7 +49,7 @@ Feature: Maintenance tickets opened from faults or manually, and assigned (US10)
       | LOW_TYRE_PRESSURE | Open  |
     And vehicle "bike-0009" is "Maintenance"
 
-  @BR18
+  @BR18 @TEST_KAN-829
   Scenario: A fault on a vehicle in use does not interrupt the ride
     Given a vehicle "bike-0009" in state "InUse"
     When the simulator reports fault "BRAKE_WEAR" for "bike-0009" at "2026-11-10T10:00:00Z"
@@ -57,7 +58,7 @@ Feature: Maintenance tickets opened from faults or manually, and assigned (US10)
       | BRAKE_WEAR | Open  |
     And vehicle "bike-0009" is "InUse" and belongs to no hub
 
-  @BR18
+  @BR18 @TEST_KAN-828
   Scenario: A fault on a Reserved vehicle sends it to maintenance
     Given a vehicle "bike-0009" in state "Reserved"
     When the simulator reports fault "BRAKE_WEAR" for "bike-0009" at "2026-11-10T10:00:00Z"
@@ -66,7 +67,7 @@ Feature: Maintenance tickets opened from faults or manually, and assigned (US10)
       | BRAKE_WEAR | Open  |
     And vehicle "bike-0009" is "Maintenance"
 
-  @BR16 @BR18
+  @BR16 @BR18 @TEST_KAN-826
   Scenario: A Deactivated vehicle with an open ticket cannot be activated
     Given a vehicle "bike-0009" in state "Deactivated"
     When the simulator reports fault "BRAKE_WEAR" for "bike-0009" at "2026-11-10T10:00:00Z"
@@ -80,7 +81,7 @@ Feature: Maintenance tickets opened from faults or manually, and assigned (US10)
 
   # ---------------------------------------------------------------- Manual tickets
 
-  @BR18 @BR19
+  @BR18 @BR19 @TEST_KAN-833
   Scenario: The operator opens a ticket manually for a fault the simulator cannot detect
     Given a vehicle "bike-0009" in state "Available"
     When the operator opens a ticket for vehicle "bike-0009" with fault "BROKEN_BASKET" and description "Front basket cracked"
@@ -91,7 +92,7 @@ Feature: Maintenance tickets opened from faults or manually, and assigned (US10)
     And the SLA deadline of the ticket for fault "BROKEN_BASKET" is 24 hours after it was opened
     And vehicle "bike-0009" is "Maintenance"
 
-  @BR20
+  @BR20 @TEST_KAN-827
   Scenario: A manual ticket for a fault already covered is refused
     Given a vehicle "bike-0009" in state "Available"
     And the simulator has reported fault "BRAKE_WEAR" for "bike-0009" at "2026-11-10T10:00:00Z"
@@ -103,7 +104,7 @@ Feature: Maintenance tickets opened from faults or manually, and assigned (US10)
 
   # ---------------------------------------------------------------- Assignment
 
-  @BR20
+  @BR20 @TEST_KAN-830
   Scenario Outline: Only an operator who is a field technician can be assigned
     Given a vehicle "bike-0009" in state "Available"
     And the simulator has reported fault "BRAKE_WEAR" for "bike-0009" at "2026-11-10T10:00:00Z"
