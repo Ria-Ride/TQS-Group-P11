@@ -27,7 +27,8 @@ export type BookingState = "RESERVED" | "ACTIVE" | "COMPLETED" | "CANCELLED" | "
  * startWindowEndsAt is the last moment a Reserved booking can be started (BR7), null otherwise;
  * fullHubAttemptAt is the first refused end at a full hub (BR15); endedAt, endHubId and the
  * settlement (overtime charge, what the deposit paid and what was given back) are set once the
- * ride has ended (US06); cancelReason is set only when Cancelled.
+ * ride has ended (US06); cancelReason is set only when Cancelled, as a code (TOURIST,
+ * VEHICLE_FAULT).
  */
 export interface Booking {
   id: string;
@@ -45,7 +46,7 @@ export interface Booking {
   overtimeCharge: string | null;
   depositCaptured: string | null;
   depositReleased: string | null;
-  cancelReason: string | null;
+  cancelReason: CancelReason | null;
   deposit: string;
   currency: string;
 }
@@ -71,9 +72,71 @@ export function bookForLater(reservation: NewReservation, token: string): Promis
   return requestJson<Booking>("/bookings", { method: "POST", body: reservation, token });
 }
 
-/** The tourist's bookings, latest planned start first. */
-export function listBookings(token: string): Promise<Booking[]> {
-  return requestJson<Booking[]>("/bookings", { token });
+/** US07: where the deposit of a booking is, as the payments table records it (BR13). */
+export type DepositStatus = "HELD" | "CAPTURED" | "RELEASED";
+
+/** BR13, BR18: why a booking was cancelled, as a stable code the page translates (US16). */
+export type CancelReason = "TOURIST" | "VEHICLE_FAULT";
+
+/** A hub as the dashboard names it. */
+export interface HubSummary {
+  id: string;
+  code: string;
+  name: string;
+}
+
+/**
+ * US07: one booking on the dashboard, with its vehicle and hubs. Times are ISO instants in UTC and
+ * amounts strings with cents ("30.00"). elapsedSeconds is set only for an Active ride, as of the
+ * request; lateMinutes and overtimeCharge only once Completed. The deposit is what the payments
+ * table records: HELD (ongoing, or a settlement that did not go through yet), CAPTURED or
+ * RELEASED; total is the amount captured.
+ */
+export interface DashboardBooking {
+  id: string;
+  state: BookingState;
+  vehicle: { id: string; code: string; type: VehicleType };
+  startHub: HubSummary;
+  endHub: HubSummary | null;
+  plannedStart: string;
+  plannedEnd: string;
+  startWindowEndsAt: string | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  elapsedSeconds: number | null;
+  lateMinutes: number | null;
+  overtimeCharge: string | null;
+  cancelReason: CancelReason | null;
+  deposit: { status: DepositStatus; amount: string; captured: string; released: string };
+  total: string;
+  currency: string;
+}
+
+/**
+ * US07: the ongoing bookings (Active and Reserved) and one page of the past ones (Completed,
+ * Cancelled, Expired), latest first. Pages are counted from 0.
+ */
+export interface TouristDashboard {
+  ongoing: DashboardBooking[];
+  past: {
+    items: DashboardBooking[];
+    page: number;
+    size: number;
+    totalItems: number;
+    totalPages: number;
+  };
+}
+
+/** How many past bookings one page of the dashboard has. */
+export const DASHBOARD_PAGE_SIZE = 10;
+
+/** US07: the tourist's dashboard, with one page of their history. */
+export function loadDashboard(
+  token: string,
+  page = 0,
+  size = DASHBOARD_PAGE_SIZE,
+): Promise<TouristDashboard> {
+  return requestJson<TouristDashboard>(`/users/me/bookings?page=${page}&size=${size}`, { token });
 }
 
 /** BR7: starts a Reserved booking inside its window; the vehicle is then unlocked. */
