@@ -4,13 +4,18 @@ import java.util.Map;
 import java.util.TreeMap;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import pt.ua.deti.tqs.p11.application.auth.EmailAlreadyInUseException;
 import pt.ua.deti.tqs.p11.application.auth.InvalidCredentialsException;
 import pt.ua.deti.tqs.p11.application.booking.BookingNotFoundException;
@@ -54,22 +59,68 @@ import pt.ua.deti.tqs.p11.domain.user.ProtectedAccountException;
 /**
  * Maps exceptions to HTTP responses in one place (RFC 9457 problem details). Every error carries an
  * "errors" map of field name to message, so clients can show it next to the field.
+ *
+ * <p>Spring MVC's own errors (a body that cannot be read, an id of the wrong type, no such
+ * endpoint, an unsupported method or media type, ...) come in through
+ * ResponseEntityExceptionHandler and get the same shape (KAN-734), so they never fall through to an
+ * HTML error page. Their detail is ours, not Spring's: it never echoes the value sent or names
+ * server internals.
  */
 @RestControllerAdvice
-class ApiExceptionHandler {
+class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
   private static final String INVALID_FIELDS = "The request has invalid fields";
   private static final String STAY_CODE = "stayCode";
   private static final String PAYMENT = "payment";
   private static final String DEPOSIT = "deposit";
 
-  @ExceptionHandler(MethodArgumentNotValidException.class)
-  ProblemDetail invalidRequest(MethodArgumentNotValidException e) {
-    Map<String, String> errors = new TreeMap<>();
-    e.getBindingResult()
-        .getFieldErrors()
-        .forEach(error -> errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
-    return problem(HttpStatus.BAD_REQUEST, INVALID_FIELDS, errors);
+  // Spring MVC's own errors (KAN-734), including bean validation of request bodies.
+
+  /**
+   * Every Spring MVC error ends here. The headers Spring set are kept (Allow on a 405, Accept on a
+   * 415); the body is replaced by ours.
+   */
+  @Override
+  protected ResponseEntity<Object> handleExceptionInternal(
+      Exception ex, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    ProblemDetail problem = problem(status, detailOf(ex, status), errorsOf(ex));
+    return super.handleExceptionInternal(ex, problem, headers, status, request);
+  }
+
+  private static String detailOf(Exception ex, HttpStatusCode status) {
+    if (ex instanceof MethodArgumentNotValidException
+        || ex instanceof MethodArgumentTypeMismatchException) {
+      return INVALID_FIELDS;
+    }
+    if (ex instanceof HttpMessageNotReadableException) {
+      return "The request body could not be read";
+    }
+    return switch (status.value()) {
+      case 404 -> "The resource does not exist";
+      case 405 -> "The method is not supported by this resource";
+      case 406 -> "The resource cannot be returned in an accepted format";
+      case 415 -> "The request body is in a format this resource does not read";
+      default ->
+          status.is5xxServerError()
+              ? "The server could not complete the request"
+              : "The request is not valid";
+    };
+  }
+
+  /** Field errors of an invalid body, or the path or query parameter of the wrong type. */
+  private static Map<String, String> errorsOf(Exception ex) {
+    if (ex instanceof MethodArgumentNotValidException invalid) {
+      Map<String, String> errors = new TreeMap<>();
+      invalid
+          .getBindingResult()
+          .getFieldErrors()
+          .forEach(error -> errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
+      return errors;
+    }
+    if (ex instanceof MethodArgumentTypeMismatchException mismatch) {
+      return Map.of(mismatch.getName(), "has an invalid value");
+    }
+    return Map.of();
   }
 
   /** A field that is wrong because of another one (e.g. hubId and the transition action). */
@@ -109,7 +160,7 @@ class ApiExceptionHandler {
   }
 
   private static ProblemDetail problem(
-      HttpStatus status, String detail, Map<String, String> errors) {
+      HttpStatusCode status, String detail, Map<String, String> errors) {
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
     problem.setProperty("errors", errors);
     return problem;
