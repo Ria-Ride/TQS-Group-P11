@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { updatePassType, type PassTypeChange } from "../api/backoffice";
 import { ApiError } from "../api/client";
 import type { VehicleType } from "../api/fleet";
@@ -20,11 +20,15 @@ export function PassTypeRow({ passType, token, onChanged }: PassTypeRowProps) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Show the saved values again when the list is reloaded.
-  useEffect(() => {
+  // Show the saved values again when the list is reloaded with new ones. Done while rendering, not
+  // in an effect, as in HubRow: an effect also ran on mount and, when it ran late, wrote the saved
+  // price back over what the user had started typing ("10.00" + "12.50" became "10.0012.50").
+  const [saved, setSaved] = useState({ price: passType.price, days: passType.validityDays });
+  if (passType.price !== saved.price || passType.validityDays !== saved.days) {
+    setSaved({ price: passType.price, days: passType.validityDays });
     setPrice(passType.price);
     setDays(String(passType.validityDays));
-  }, [passType.price, passType.validityDays]);
+  }
 
   async function save() {
     const validityDays = parseNumber(days);
