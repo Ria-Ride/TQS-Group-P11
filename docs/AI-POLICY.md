@@ -37,7 +37,7 @@ Course rules (guidelines 6.2) apply in addition and win on conflict.
 - Passing off AI work as unassisted, or the reverse.
 - Agents adding dependencies, plugins or tools without human approval. Small things are written by us; a dependency is added only if truly needed and after it is verified (exists, maintained, licence, vulnerabilities, version compatibility).
 - Agents guessing when unsure: they must ask, as many questions as needed, before coding.
-- Unapproved tools handling repository content. Approved tools: **[TBD list, e.g. Claude Code, GitHub Copilot review]**.
+- Unapproved tools handling repository content. Approved tools: **Claude (Anthropic), in its products Claude Code, Claude Cowork and Claude Design**. Any other tool needs the team's agreement first, recorded by a change to this list.
 
 ## 4. Human review rules
 
