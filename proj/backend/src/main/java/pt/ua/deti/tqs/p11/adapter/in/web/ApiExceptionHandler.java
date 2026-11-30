@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import pt.ua.deti.tqs.p11.adapter.in.web.validation.NulCharacterException;
 import pt.ua.deti.tqs.p11.application.auth.EmailAlreadyInUseException;
 import pt.ua.deti.tqs.p11.application.auth.InvalidCredentialsException;
 import pt.ua.deti.tqs.p11.application.booking.BookingNotFoundException;
@@ -55,6 +56,7 @@ import pt.ua.deti.tqs.p11.domain.pass.StayCodeLinkedToAnotherAccountException;
 import pt.ua.deti.tqs.p11.domain.pass.StayCodeNotValidTodayException;
 import pt.ua.deti.tqs.p11.domain.user.FieldTechnicianRequiresOperatorException;
 import pt.ua.deti.tqs.p11.domain.user.ProtectedAccountException;
+import tools.jackson.core.JacksonException;
 
 /**
  * Maps exceptions to HTTP responses in one place (RFC 9457 problem details). Every error carries an
@@ -78,13 +80,52 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
   /**
    * Every Spring MVC error ends here. The headers Spring set are kept (Allow on a 405, Accept on a
-   * 415); the body is replaced by ours.
+   * 415); the body is replaced by ours. Text with a NUL character (KAN-735) is refused on its
+   * field.
    */
   @Override
   protected ResponseEntity<Object> handleExceptionInternal(
       Exception ex, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-    ProblemDetail problem = problem(status, detailOf(ex, status), errorsOf(ex));
+    String nulField = fieldWithNul(ex);
+    ProblemDetail problem =
+        nulField != null
+            ? problem(status, INVALID_FIELDS, Map.of(nulField, NulCharacterException.MESSAGE))
+            : problem(status, detailOf(ex, status), errorsOf(ex));
     return super.handleExceptionInternal(ex, problem, headers, status, request);
+  }
+
+  /**
+   * KAN-735: where the request had a NUL character, or null when the error is not about one. In a
+   * request parameter it is the parameter's name; in a JSON body, the path Jackson recorded.
+   */
+  private static String fieldWithNul(Exception ex) {
+    String field = "";
+    for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+      if (cause instanceof MethodArgumentTypeMismatchException mismatch) {
+        field = mismatch.getName();
+      } else if (cause instanceof JacksonException jackson) {
+        field = pathOf(jackson);
+      } else if (cause instanceof NulCharacterException) {
+        return field;
+      }
+    }
+    return null;
+  }
+
+  /** A JSON path as the client wrote it, e.g. "email" or "vehicleTypes[0].name". */
+  private static String pathOf(JacksonException e) {
+    StringBuilder path = new StringBuilder();
+    for (JacksonException.Reference reference : e.getPath()) {
+      if (reference.getPropertyName() != null) {
+        if (!path.isEmpty()) {
+          path.append('.');
+        }
+        path.append(reference.getPropertyName());
+      } else {
+        path.append('[').append(reference.getIndex()).append(']');
+      }
+    }
+    return path.toString();
   }
 
   private static String detailOf(Exception ex, HttpStatusCode status) {
