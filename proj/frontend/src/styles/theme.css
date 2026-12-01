@@ -459,3 +459,14 @@ a:hover {
   color: var(--color-error);
   font-weight: 700;
 }
+
+/* US12: a hub that is nearly empty (BR24) or full (BR14). The labels carry the meaning, not the
+   colour alone. */
+.fleet-table tr.attention {
+  background: color-mix(in srgb, var(--color-moliceiro) 12%, var(--color-surface));
+}
+
+.flag-label {
+  margin-right: 0.4rem;
+  font-weight: 700;
+}

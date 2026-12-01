@@ -73,6 +73,31 @@ export interface StateChange {
   at: string;
 }
 
+/**
+ * US12: one hub in the fleet overview. vehiclesByState only has the states of a vehicle at a hub
+ * (BR14). nearlyEmpty: its Available vehicles are at most 20 % of its capacity (BR24); full: it
+ * holds as many vehicles as its capacity (BR14). Both can be true.
+ */
+export interface HubStatus {
+  id: string;
+  code: string;
+  name: string;
+  capacity: number;
+  vehiclesHeld: number;
+  vehiclesByState: Partial<Record<VehicleState, number>>;
+  nearlyEmpty: boolean;
+  full: boolean;
+}
+
+/**
+ * US12: the fleet status of the operator dashboard. vehiclesByState has every state, zero included,
+ * in lifecycle order; hubs are ordered by code.
+ */
+export interface FleetOverview {
+  vehiclesByState: Record<VehicleState, number>;
+  hubs: HubStatus[];
+}
+
 /** US08: hubs and vehicles, for operators (the API answers 403 to roles that may not change them). */
 export function listHubs(token: string): Promise<Hub[]> {
   return requestJson<Hub[]>("/hubs", { token });
@@ -136,4 +161,9 @@ export function searchHubVehicles(
   return requestJson<HubVehicle[]>(`/hubs/${encodeURIComponent(hubId)}/vehicles${suffix}`, {
     token,
   });
+}
+
+/** US12: the fleet status for the operator dashboard (the API answers 403 to other roles, BR23). */
+export function getFleetOverview(token: string): Promise<FleetOverview> {
+  return requestJson<FleetOverview>("/fleet/overview", { token });
 }

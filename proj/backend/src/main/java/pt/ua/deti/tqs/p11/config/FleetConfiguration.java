@@ -8,6 +8,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import pt.ua.deti.tqs.p11.adapter.out.persistence.SpringTransactionRunner;
 import pt.ua.deti.tqs.p11.application.TransactionRunner;
+import pt.ua.deti.tqs.p11.application.fleet.FleetOverviewUseCase;
 import pt.ua.deti.tqs.p11.application.fleet.HubManagementUseCase;
 import pt.ua.deti.tqs.p11.application.fleet.HubRepository;
 import pt.ua.deti.tqs.p11.application.fleet.OpenTickets;
@@ -17,7 +18,7 @@ import pt.ua.deti.tqs.p11.application.fleet.VehicleSearchUseCase;
 import pt.ua.deti.tqs.p11.application.fleet.VehicleStateChangeRepository;
 import pt.ua.deti.tqs.p11.application.rules.RulesOfUseUseCase;
 
-/** Wires the fleet use cases (US08) to their adapters (ports and adapters). */
+/** Wires the fleet use cases (US08, US12) to their adapters (ports and adapters). */
 @Configuration
 class FleetConfiguration {
 
@@ -30,6 +31,11 @@ class FleetConfiguration {
   HubManagementUseCase hubManagementUseCase(
       HubRepository hubs, VehicleRepository vehicles, TransactionRunner transactions) {
     return new HubManagementUseCase(hubs, vehicles, transactions, UUID::randomUUID);
+  }
+
+  @Bean
+  FleetOverviewUseCase fleetOverviewUseCase(HubRepository hubs, VehicleRepository vehicles) {
+    return new FleetOverviewUseCase(hubs, vehicles);
   }
 
   @Bean

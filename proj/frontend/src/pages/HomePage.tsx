@@ -68,6 +68,11 @@ export function HomePage() {
                 </Link>
               )}
               {(profile.role === "OPERATOR" || profile.role === "ADMIN") && (
+                <Link className="button" to="/operator/dashboard">
+                  Operator dashboard
+                </Link>
+              )}
+              {(profile.role === "OPERATOR" || profile.role === "ADMIN") && (
                 <Link className="button" to="/operator/fleet">
                   Manage fleet
                 </Link>

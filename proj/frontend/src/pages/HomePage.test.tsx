@@ -148,6 +148,22 @@ describe("home page", () => {
     );
   });
 
+  it.each(["OPERATOR", "ADMIN"])("offers the operator dashboard to an %s", async (role) => {
+    saveSession(session);
+    vi.mocked(getProfile).mockResolvedValue({
+      id: session.userId,
+      name: "Rui Costa",
+      email: "rui.costa@example.com",
+      role,
+    });
+    renderApp("/");
+
+    expect(await screen.findByRole("link", { name: "Operator dashboard" })).toHaveAttribute(
+      "href",
+      "/operator/dashboard",
+    );
+  });
+
   it("offers their tickets to a field technician", async () => {
     saveSession(session);
     vi.mocked(getProfile).mockResolvedValue({

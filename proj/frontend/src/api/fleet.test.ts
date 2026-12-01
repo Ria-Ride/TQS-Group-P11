@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import {
   changeCapacity,
+  getFleetOverview,
   listHubs,
   listVehicles,
   registerHub,
@@ -163,5 +164,18 @@ describe("fleet API", () => {
     await searchHubVehicles(HUB_ID, { type: null, minutes: 30 }, "tourist-token");
 
     expect(sentRequest().url).toBe(`/api/hubs/${HUB_ID}/vehicles?minutes=30`);
+  });
+
+  // ------------------------------------------------------------- US12: operator dashboard
+
+  it("reads the fleet overview with the operator's token", async () => {
+    await getFleetOverview("op-token");
+
+    expect(sentRequest()).toEqual({
+      url: "/api/fleet/overview",
+      method: "GET",
+      body: undefined,
+      authorization: "Bearer op-token",
+    });
   });
 });

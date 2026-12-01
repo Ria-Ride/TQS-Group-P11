@@ -25,10 +25,10 @@ import pt.ua.deti.tqs.p11.support.ApiClient.Registered;
 import pt.ua.deti.tqs.p11.support.FleetApi;
 
 /**
- * Steps for US08 (KAN-60), run against the real API and database. States are written as in the
- * Product Specs (InTransit) and sent as in the API (IN_TRANSIT). The database is only written
- * directly for states no API reaches yet: Reserved and InUse (bookings, US04/US05) and Maintenance
- * (tickets, US10).
+ * Steps for US08 (KAN-60) and the fleet setup of US12 (KAN-64), run against the real API and
+ * database. States are written as in the Product Specs (InTransit) and sent as in the API
+ * (IN_TRANSIT). The database is only written directly for states no API reaches yet: Reserved and
+ * InUse (bookings, US04/US05) and Maintenance (tickets, US10).
  */
 public class FleetSteps {
 
@@ -183,6 +183,31 @@ public class FleetSteps {
   @Given("hub {string} has capacity {int} and its only vehicle {string} is {string}")
   public void hubHasOnlyVehicle(String hubCode, int capacity, String vehicleCode, String state) {
     vehicleInState(vehicleCode, state, createHub(hubCode, capacity));
+  }
+
+  /** US12: each vehicle is registered at its hub; InUse, InTransit and Retired then leave it. */
+  @Given("the fleet has these vehicles:")
+  public void theFleetHasTheseVehicles(DataTable vehicles) {
+    for (Map<String, String> row : vehicles.asMaps()) {
+      vehicleInState(row.get("vehicle"), row.get("state"), hubId(row.get("hub")));
+    }
+  }
+
+  @Given(
+      "hub {string} with capacity {int} holds {int} Available, {int} Reserved and {int}"
+          + " Maintenance vehicles")
+  public void hubWithCapacityHoldsByState(
+      String code, int capacity, int available, int reserved, int maintenance) {
+    UUID hub = createHub(code, capacity);
+    for (int i = 1; i <= available; i++) {
+      vehicleInState("%s-available-%02d".formatted(code, i), "Available", hub);
+    }
+    for (int i = 1; i <= reserved; i++) {
+      vehicleInState("%s-reserved-%02d".formatted(code, i), "Reserved", hub);
+    }
+    for (int i = 1; i <= maintenance; i++) {
+      vehicleInState("%s-maintenance-%02d".formatted(code, i), "Maintenance", hub);
+    }
   }
 
   @When(
