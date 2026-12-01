@@ -28,9 +28,9 @@ import pt.ua.deti.tqs.p11.domain.fleet.VehicleState;
 import pt.ua.deti.tqs.p11.domain.fleet.VehicleType;
 
 /**
- * The operator's fleet overview (US12): vehicles per state across the fleet and per hub, and
- * which hubs are nearly empty (BR24) or full (BR14). The limits of both rules are tested in
- * HubTest; here, that the use case counts the right vehicles and gives each rule the right count.
+ * The operator's fleet overview (US12): vehicles per state across the fleet and per hub, and which
+ * hubs are nearly empty (BR24) or full (BR14). The limits of both rules are tested in HubTest;
+ * here, that the use case counts the right vehicles and gives each rule the right count.
  */
 @ExtendWith(MockitoExtension.class)
 class FleetOverviewUseCaseTest {
