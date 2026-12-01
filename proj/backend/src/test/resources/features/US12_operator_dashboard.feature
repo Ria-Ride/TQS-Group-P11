@@ -13,14 +13,13 @@ Feature: Operator dashboard with fleet status and open tickets (US12)
   # Available vehicles are at most 20 % of its capacity (BR24, 20 % is a placeholder value): what
   # matters is what tourists can rent, so Reserved and Maintenance vehicles do not count. Both can
   # be true at once, for a hub full of vehicles that cannot be rented.
-  # @wip: the steps and GET /fleet/overview come in KAN-741, which removes the tag.
 
   Background:
     Given an operator is logged in
 
   # ---------------------------------------------------------------- Fleet status
 
-  @TEST_KAN-xxx @wip
+ 
   Scenario: The operator sees how many vehicles are in each state, across the fleet and per hub
     Given hub "hub-01" with capacity 10 exists
     And hub "hub-02" with capacity 4 exists
@@ -44,7 +43,7 @@ Feature: Operator dashboard with fleet status and open tickets (US12)
       | hub-01 | 10       | 4    | 0           | 2         | 1        | 1           |
       | hub-02 | 4        | 2    | 1           | 1         | 0        | 0           |
 
-  @BR14 @BR24 @TEST_KAN-xxx @wip
+  @BR14 @BR24
   Scenario Outline: Nearly empty and full hubs stand out
     Given hub "hub-01" with capacity <capacity> holds <available> Available, <reserved> Reserved and <maintenance> Maintenance vehicles
     When the operator opens the fleet overview
@@ -65,7 +64,7 @@ Feature: Operator dashboard with fleet status and open tickets (US12)
 
   # Tickets come from fault readings, as in US10. The technician is named by their email; an empty
   # cell is a ticket not assigned yet. The exact limits of BR19 are tested in MaintenanceTicketTest.
-  @BR19 @TEST_KAN-xxx @wip
+  @BR19
   Scenario: The operator sees each open ticket's deadline, status and technician, breached ones highlighted
     Given field technician "tiago.lopes@example.com" is logged in
     And a vehicle "bike-0009" in state "Available"
@@ -84,7 +83,7 @@ Feature: Operator dashboard with fleet status and open tickets (US12)
 
   # The full role x endpoint matrix is checked by AccessMatrixApiIT; CLIENT_MANAGER on
   # /fleet/overview is already illustrated in US13.
-  @BR23 @TEST_KAN-xxx @wip
+  @BR23
   Scenario Outline: Only operators reach the dashboard
     Given a user with role "<role>" is logged in
     When they request GET "<path>"
