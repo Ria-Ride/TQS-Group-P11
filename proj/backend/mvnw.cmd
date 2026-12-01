@@ -1,4 +1,3 @@
-@REM software distributed under the License is distributed on an
 <# : batch portion
 @REM ----------------------------------------------------------------------------
 @REM Licensed to the Apache Software Foundation (ASF) under one
