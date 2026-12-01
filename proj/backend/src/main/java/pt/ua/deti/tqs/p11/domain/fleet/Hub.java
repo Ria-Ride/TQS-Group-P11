@@ -12,6 +12,9 @@ public record Hub(UUID id, FleetCode code, String name, GeoPosition position, in
 
   private static final int MIN_CAPACITY = 1;
 
+  /** BR24: a hub is nearly empty at or below this share of its capacity in Available vehicles. */
+  private static final int NEARLY_EMPTY_PERCENT = 20;
+
   public Hub {
     Objects.requireNonNull(id, "id");
     Objects.requireNonNull(code, "code");
@@ -27,6 +30,18 @@ public record Hub(UUID id, FleetCode code, String name, GeoPosition position, in
   public boolean hasFreeSlot(int held) {
     requireValidHeld(held);
     return held < capacity;
+  }
+
+  /**
+   * BR24: whether tourists will soon find nothing to rent here: the Available vehicles are at most
+   * NEARLY_EMPTY_PERCENT of the capacity. Reserved and Maintenance vehicles hold a slot but cannot
+   * be rented, so they do not count. Compared in whole numbers, so 2 of 10 is exactly 20 %.
+   */
+  public boolean isNearlyEmpty(int available) {
+    if (available < 0) {
+      throw new IllegalArgumentException("Available vehicles cannot be negative: " + available);
+    }
+    return available * 100 <= capacity * NEARLY_EMPTY_PERCENT;
   }
 
   /**
