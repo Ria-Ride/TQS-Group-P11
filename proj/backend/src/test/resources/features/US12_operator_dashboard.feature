@@ -19,7 +19,7 @@ Feature: Operator dashboard with fleet status and open tickets (US12)
 
   # ---------------------------------------------------------------- Fleet status
 
- 
+  @TEST_KAN-2135
   Scenario: The operator sees how many vehicles are in each state, across the fleet and per hub
     Given hub "hub-01" with capacity 10 exists
     And hub "hub-02" with capacity 4 exists
@@ -43,7 +43,7 @@ Feature: Operator dashboard with fleet status and open tickets (US12)
       | hub-01 | 10       | 4    | 0           | 2         | 1        | 1           |
       | hub-02 | 4        | 2    | 1           | 1         | 0        | 0           |
 
-  @BR14 @BR24
+  @BR14 @BR24 @TEST_KAN-2133
   Scenario Outline: Nearly empty and full hubs stand out
     Given hub "hub-01" with capacity <capacity> holds <available> Available, <reserved> Reserved and <maintenance> Maintenance vehicles
     When the operator opens the fleet overview
@@ -64,7 +64,7 @@ Feature: Operator dashboard with fleet status and open tickets (US12)
 
   # Tickets come from fault readings, as in US10. The technician is named by their email; an empty
   # cell is a ticket not assigned yet. The exact limits of BR19 are tested in MaintenanceTicketTest.
-  @BR19
+  @BR19 @TEST_KAN-2134
   Scenario: The operator sees each open ticket's deadline, status and technician, breached ones highlighted
     Given field technician "tiago.lopes@example.com" is logged in
     And a vehicle "bike-0009" in state "Available"
@@ -83,7 +83,7 @@ Feature: Operator dashboard with fleet status and open tickets (US12)
 
   # The full role x endpoint matrix is checked by AccessMatrixApiIT; CLIENT_MANAGER on
   # /fleet/overview is already illustrated in US13.
-  @BR23
+  @BR23 @TEST_KAN-2136
   Scenario Outline: Only operators reach the dashboard
     Given a user with role "<role>" is logged in
     When they request GET "<path>"
