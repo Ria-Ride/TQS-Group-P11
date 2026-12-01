@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -278,5 +279,53 @@ class PaymentPersistenceAdapterIT {
             jdbc.update(
                 "UPDATE payments SET state = 'CAPTURED', captured_amount = 30.01 WHERE id = ?", id))
         .isInstanceOf(DataIntegrityViolationException.class);
+  }
+
+  // ------------------------------------------------------------- US07: the tourist's history
+
+  /** A second, Expired booking of the same vehicle, so both bookings can have a deposit. */
+  private UUID insertExpiredBookingOfTheSameVehicle() {
+    UUID id = UUID.randomUUID();
+    jdbc.update(
+        "INSERT INTO bookings (id, account_id, vehicle_id, pass_id, start_hub_id, planned_start,"
+            + " planned_end, deposit_reference, deposit_amount, start_window_seconds,"
+            + " repositioning_window_seconds, overtime_grace_seconds, overtime_block_seconds,"
+            + " overtime_price_per_block, state)"
+            + " SELECT ?, account_id, vehicle_id, pass_id, start_hub_id, planned_start,"
+            + " planned_end, 'au_2', 30.00, 900, 900, 600, 900, 2.00, 'EXPIRED'"
+            + " FROM bookings WHERE id = ?",
+        id,
+        booking);
+    return id;
+  }
+
+  /** US07: the deposits of a page of bookings in one query, whatever their state now. */
+  @Test
+  void findDepositsOfBookings_returnsTheDepositOfEachBooking() {
+    UUID expired = insertExpiredBookingOfTheSameVehicle();
+    UUID capturedId = UUID.randomUUID();
+    UUID releasedId = UUID.randomUUID();
+    payments.save(
+        Payment.depositAuthorized(capturedId, ana, Money.of("30.00"), "au_1", booking, AT));
+    Payment captured =
+        Payment.depositCaptured(
+            capturedId, ana, Money.of("30.00"), Money.of("4.00"), "au_1", booking, AT);
+    payments.save(captured);
+    Payment released =
+        Payment.depositReleased(releasedId, ana, Money.of("30.00"), "au_2", expired, AT);
+    payments.save(released);
+    payments.save(Payment.captured(UUID.randomUUID(), ana, Money.of("9.00"), "ch_1", pass, AT));
+
+    assertThat(payments.findDepositsOfBookings(List.of(booking, expired)))
+        .containsExactlyInAnyOrder(captured, released);
+  }
+
+  @Test
+  void findDepositsOfBookings_noBookingsOrUnknownOnes_isEmpty() {
+    payments.save(
+        Payment.depositAuthorized(UUID.randomUUID(), ana, Money.of("30.00"), "au_1", booking, AT));
+
+    assertThat(payments.findDepositsOfBookings(List.of())).isEmpty();
+    assertThat(payments.findDepositsOfBookings(List.of(UUID.randomUUID()))).isEmpty();
   }
 }

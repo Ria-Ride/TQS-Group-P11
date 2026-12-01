@@ -1,5 +1,6 @@
 package pt.ua.deti.tqs.p11.application.fleet;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -42,4 +43,7 @@ public interface VehicleRepository {
 
   /** Every vehicle, ordered by code. */
   List<Vehicle> findAll();
+
+  /** US07: the vehicles with these ids, in one read; ids of no vehicle are left out. */
+  List<Vehicle> findAllById(Collection<UUID> ids);
 }

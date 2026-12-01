@@ -6,6 +6,7 @@ GET,/actuator/health,Y,Y,Y,Y,Y
 GET,/v3/api-docs,Y,Y,Y,Y,Y
 GET,/users/me,N,Y,Y,Y,Y
 GET,/users/{id},N,OWN,OWN,OWN,Y
+GET,/users/me/bookings,N,Y,N,N,Y
 GET,/admin/users,N,N,N,N,Y
 POST,/admin/users,N,N,N,N,Y
 PATCH,/admin/users/{id}/role,N,N,N,N,Y

@@ -430,9 +430,22 @@ a:hover {
   margin: 0 0 16px;
 }
 
-.booking-card h2 {
+.booking-card h2,
+.booking-card h3 {
   margin: 0 0 8px;
   font-size: 1.1rem;
+}
+
+/* US07: the elapsed time of the active ride; fixed-width digits, so it does not jump. */
+.elapsed {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* US07: past the planned end of a ride. The words carry the meaning, not the colour alone. */
+.warning {
+  color: var(--color-error);
+  font-weight: 700;
 }
 
 /* US11: a ticket past its SLA deadline (BR19). The "Late" label carries the meaning, not the colour

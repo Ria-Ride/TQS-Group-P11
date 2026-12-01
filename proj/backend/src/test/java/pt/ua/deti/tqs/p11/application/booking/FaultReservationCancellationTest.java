@@ -28,6 +28,7 @@ import pt.ua.deti.tqs.p11.domain.booking.Booking;
 import pt.ua.deti.tqs.p11.domain.booking.BookingRules;
 import pt.ua.deti.tqs.p11.domain.booking.BookingState;
 import pt.ua.deti.tqs.p11.domain.booking.BookingTerms;
+import pt.ua.deti.tqs.p11.domain.booking.CancelReason;
 import pt.ua.deti.tqs.p11.domain.fleet.VehicleType;
 import pt.ua.deti.tqs.p11.support.TestRules;
 
@@ -84,7 +85,7 @@ class FaultReservationCancellationTest {
         .save(
             argThat(saved ->
                 saved.state() == BookingState.CANCELLED
-                    && FaultReservationCancellation.VEHICLE_FAULT.equals(saved.cancelReason())));
+                    && saved.cancelReason() == CancelReason.VEHICLE_FAULT));
     assertThat(gateway.releases()).containsExactly(PAYMENT_ID);
     verify(payments)
         .save(Payment.depositReleased(PAYMENT_ID, ANA, DEPOSIT, "au_1", BOOKING_ID, NOW));

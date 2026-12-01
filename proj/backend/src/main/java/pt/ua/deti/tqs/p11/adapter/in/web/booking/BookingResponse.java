@@ -18,7 +18,8 @@ import pt.ua.deti.tqs.p11.domain.booking.Settlement;
  *   <li>endedAt, endHubId, overtimeCharge, depositCaptured, depositReleased: only once Completed
  *       (US06). The charge is the overtime (BR12); captured is what the deposit pays of it, at most
  *       the deposit, and released is the rest of the deposit (BR13).
- *   <li>cancelReason: only when Cancelled.
+ *   <li>cancelReason: only when Cancelled, as a stable code for the frontend to translate (US07,
+ *       US16): TOURIST (BR13) or VEHICLE_FAULT (BR18).
  * </ul>
  */
 record BookingResponse(
@@ -59,7 +60,7 @@ record BookingResponse(
         settlement == null ? null : settlement.charge().toString(),
         settlement == null ? null : settlement.captured().toString(),
         settlement == null ? null : settlement.released().toString(),
-        booking.cancelReason(),
+        booking.cancelReason() == null ? null : booking.cancelReason().name(),
         booking.rules().deposit().toString(),
         Money.CURRENCY);
   }

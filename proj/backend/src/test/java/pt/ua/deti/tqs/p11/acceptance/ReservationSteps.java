@@ -75,6 +75,11 @@ public class ReservationSteps {
     clock.release();
   }
 
+  /** US07: the scenario's "now", which the times of the scenario are counted from. */
+  Instant now() {
+    return now;
+  }
+
   // ------------------------------------------------------------- helpers
 
   /** The booking of the scenario: one booked here (US05), or a ride started by BookingSteps. */
@@ -91,9 +96,9 @@ public class ReservationSteps {
 
   /**
    * A token issued now, by logging in again: the platform clock may have moved past the hour a
-   * token lasts (the token service reads the same clock).
+   * token lasts (the token service reads the same clock). Also used by DashboardSteps (US07).
    */
-  private String freshToken(String name) {
+  String freshToken(String name) {
     Map<String, Object> login =
         http.post()
             .uri("/auth/login")

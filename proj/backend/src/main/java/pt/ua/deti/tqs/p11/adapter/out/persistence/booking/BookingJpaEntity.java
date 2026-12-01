@@ -15,6 +15,7 @@ import pt.ua.deti.tqs.p11.domain.booking.Booking;
 import pt.ua.deti.tqs.p11.domain.booking.BookingRules;
 import pt.ua.deti.tqs.p11.domain.booking.BookingState;
 import pt.ua.deti.tqs.p11.domain.booking.BookingTerms;
+import pt.ua.deti.tqs.p11.domain.booking.CancelReason;
 
 /** JPA mapping of bookings: the terms, the rules they keep (BR21) and the lifecycle fields. */
 @Entity
@@ -75,8 +76,9 @@ class BookingJpaEntity {
   @Column(name = "end_hub_id")
   private UUID endHubId;
 
-  @Column(name = "cancel_reason", length = 100)
-  private String cancelReason;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "cancel_reason", length = 20)
+  private CancelReason cancelReason;
 
   @Column(name = "full_hub_attempt_at")
   private Instant fullHubAttemptAt;

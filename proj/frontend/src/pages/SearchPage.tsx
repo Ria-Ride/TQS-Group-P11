@@ -131,7 +131,7 @@ interface StartedRide {
  *
  * US05: the tourist can instead book the vehicle for later, picking the start; the picker is
  * bounded by the end of the tourist's passes (BR4). The vehicle is then Reserved until it is
- * started from My bookings in its window (BR7), cancelled, or expires.
+ * started from My rides in its window (BR7), cancelled, or expires.
  */
 export function SearchPage() {
   const navigate = useNavigate();
@@ -446,7 +446,7 @@ export function SearchPage() {
               <dd>{`${ride.booking.deposit} ${ride.booking.currency}`}</dd>
             </dl>
             <p>
-              Start it at the hub from <Link to="/bookings">My bookings</Link>, or cancel it there
+              Start it at the hub from <Link to="/bookings">My rides</Link>, or cancel it there
               to get the whole deposit back.
             </p>
           </section>
@@ -467,7 +467,7 @@ export function SearchPage() {
             </dl>
             <p>The vehicle is being unlocked.</p>
             <p>
-              End the ride at any hub from <Link to="/bookings">My bookings</Link>.
+              End the ride at any hub from <Link to="/bookings">My rides</Link>.
             </p>
           </section>
         )}

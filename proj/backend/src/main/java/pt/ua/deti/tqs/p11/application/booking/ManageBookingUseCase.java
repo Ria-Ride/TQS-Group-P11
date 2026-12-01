@@ -12,6 +12,7 @@ import pt.ua.deti.tqs.p11.application.TransactionRunner;
 import pt.ua.deti.tqs.p11.application.fleet.VehicleCommandPort;
 import pt.ua.deti.tqs.p11.application.fleet.VehicleLifecycleUseCase;
 import pt.ua.deti.tqs.p11.domain.booking.Booking;
+import pt.ua.deti.tqs.p11.domain.booking.CancelReason;
 import pt.ua.deti.tqs.p11.domain.fleet.Vehicle;
 
 /**
@@ -28,9 +29,6 @@ import pt.ua.deti.tqs.p11.domain.fleet.Vehicle;
  * transaction, as US04 does, so no lock is held while waiting for the gateway.
  */
 public class ManageBookingUseCase {
-
-  /** BR13: the reason kept on a booking its tourist cancelled. */
-  public static final String CANCELLED_BY_TOURIST = "cancelled by the tourist";
 
   private static final System.Logger LOG = System.getLogger(ManageBookingUseCase.class.getName());
 
@@ -115,7 +113,7 @@ public class ManageBookingUseCase {
     transactions.inTransaction(() -> {
       fleet.release(
           found.terms().vehicleId(),
-          locked -> cancelled.set(current(bookingId).cancel(CANCELLED_BY_TOURIST)));
+          locked -> cancelled.set(current(bookingId).cancel(CancelReason.TOURIST)));
       return bookings.save(cancelled.get());
     });
     deposits.giveBack(cancelled.get());

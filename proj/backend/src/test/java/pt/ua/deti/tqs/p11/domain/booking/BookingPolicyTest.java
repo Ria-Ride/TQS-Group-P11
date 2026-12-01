@@ -331,7 +331,7 @@ class BookingPolicyTest {
   @Test
   void check_bookingsThatAreOver_doNotBlock() {
     Booking completed = active(NOW.minus(Duration.ofHours(2)), in(30)).complete(HUB, NOW);
-    Booking cancelled = reserved(in(10), in(50)).cancel("plans changed");
+    Booking cancelled = reserved(in(10), in(50)).cancel(CancelReason.TOURIST);
     Booking expired = reserved(in(20), in(40)).expire();
 
     assertThat(

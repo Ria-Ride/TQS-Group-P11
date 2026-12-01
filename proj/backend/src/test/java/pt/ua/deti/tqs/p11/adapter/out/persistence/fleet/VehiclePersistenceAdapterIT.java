@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -82,6 +83,18 @@ class VehiclePersistenceAdapterIT {
         .containsEntry("type", "E_BIKE")
         .containsEntry("state", "DEACTIVATED")
         .containsEntry("hub_id", HUB_03_ID);
+  }
+
+  /** US07: the vehicles of a page of bookings in one query; unknown ids are left out. */
+  @Test
+  void findAllById_returnsTheVehiclesWithThoseIds() {
+    Vehicle bike10 = registered(BIKE_10_ID, "bike-0010", VehicleType.E_BIKE, HUB_05_ID);
+    vehicles.save(bike09());
+    vehicles.save(bike10);
+
+    assertThat(vehicles.findAllById(List.of(BIKE_10_ID, UUID.randomUUID())))
+        .containsExactly(bike10);
+    assertThat(vehicles.findAllById(List.of())).isEmpty();
   }
 
   @Test

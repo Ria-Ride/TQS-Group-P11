@@ -259,17 +259,36 @@ The payment gateway simulates deposits too: `POST /authorizations` holds an amou
 `/authorizations/{key}/release` gives it all back. The test card decides the answer
 (`tok_approve`, `tok_decline`, `tok_timeout`, which holds the amount but answers late).
 
+### Tourist dashboard (US07)
+
+| Endpoint | Query | Success | Errors |
+| --- | --- | --- | --- |
+| `GET /users/me/bookings` | `page` (from 0, default `0`), `size` (1 to 50, default `10`) | `200` with `ongoing` and `past` | `400` on `page` (below 0) or `size` (out of range) |
+
+For `END_USER` (and `ADMIN`), always on the caller's own bookings (BR23). `ongoing` lists the Active
+and Reserved bookings; `past` is one page (`items`, `page`, `size`, `totalItems`, `totalPages`) of
+the Completed, Cancelled and Expired ones, latest planned start first. Each booking has its
+`vehicle` (`code`, `type`), `startHub` and `endHub` (`code`, `name`), the period, `elapsedSeconds`
+(Active only, from the platform clock), `lateMinutes` and `overtimeCharge` (Completed only; a
+started minute counts as a whole one, BR12), `cancelReason` and the `deposit` as the payments table
+records it: `HELD` (ongoing, or a settlement that did not go through yet), `CAPTURED` or `RELEASED`,
+with `captured` and `released`; `total` is the amount captured (BR13). States, cancellation reasons
+(`TOURIST`, `VEHICLE_FAULT`) and deposit statuses are stable codes for the frontend to translate.
+The deposits, hubs and vehicles of the bookings shown are read in one query each.
+
 ## Frontend
 
-React + Vite + TypeScript with React Router. Pages: guest registration (`/register`),
-login (`/login`), home (`/`, requires a session), account management (`/admin/users`, for
-admins only: list, create, change role, activate or deactivate; the home page links to it for
-admins), pass purchase (`/passes/buy`) and vehicle search (`/vehicles/search`). On the search
-page a tourist selects a bookable vehicle and starts a ride: ride duration, the deposit of the
-vehicle's type (shown before confirming) and a test card; refusals are explained in words for
+React + Vite + TypeScript with React Router. Pages: guest registration (`/register`), login
+(`/login`), home (`/`, requires a session), account management (`/admin/users`, for admins only:
+list, create, change role, activate or deactivate; the home page links to it for admins), pass
+purchase (`/passes/buy`), vehicle search (`/vehicles/search`) and the tourist's rides (`/bookings`,
+US07): the active ride with its elapsed time going on live, the reservations to start or cancel, and
+the history with each ride's hubs, overtime, deposit and total, loading more on request. On the
+search page a tourist selects a bookable vehicle and starts a ride: ride duration, the deposit of
+the vehicle's type (shown before confirming) and a test card; refusals are explained in words for
 tourists. It uses the Ria Ride palette and the Outfit font (served from our own origin with
-Fontsource). The colours are CSS variables in `proj/frontend/src/styles/theme.css`, checked for
-WCAG AA contrast. The access token is kept in `sessionStorage` for as long as the tab is open.
+Fontsource). The colours are CSS variables in `proj/frontend/src/styles/theme.css`, checked for WCAG
+AA contrast. The access token is kept in `sessionStorage` for as long as the tab is open.
 
 ## Contributing
 

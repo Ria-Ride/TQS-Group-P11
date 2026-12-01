@@ -182,6 +182,6 @@ Feature: Book a vehicle for a future period, start it at the hub or cancel it (U
     Given "Ana" has a valid "DAY" pass
     And "Ana" has booked "bike-0001" from minute 60 to minute 120
     When the simulator reports fault "BRAKE_WEAR" for "bike-0001" at "2026-11-20T10:00:00Z"
-    Then the booking is "CANCELLED" with reason "vehicle fault"
+    Then the booking is "CANCELLED" with reason "VEHICLE_FAULT"
     And the deposit of the booking is released
     And vehicle "bike-0001" is "Maintenance"

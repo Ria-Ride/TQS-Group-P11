@@ -10,8 +10,8 @@ import java.util.UUID;
  * The right to use one vehicle (Product Specs 3.1, 3.3). Immutable: every transition returns a new
  * Booking, and the constructor checks that the state has exactly the fields it needs, so an invalid
  * Booking cannot exist. startedAt is set from Active on; endedAt and endHubId only when Completed;
- * cancelReason only when Cancelled; fullHubAttemptAt, the first refused end at a full hub (BR15),
- * only once started.
+ * cancelReason, a stable code (US07), only when Cancelled; fullHubAttemptAt, the first refused end
+ * at a full hub (BR15), only once started.
  *
  * @param depositReference the gateway's reference of the authorized deposit (BR11): a booking is
  *     created only after its deposit is authorized
@@ -25,7 +25,7 @@ public record Booking(
     Instant startedAt,
     Instant endedAt,
     UUID endHubId,
-    String cancelReason,
+    CancelReason cancelReason,
     Instant fullHubAttemptAt) {
 
   public Booking {
@@ -43,9 +43,6 @@ public record Booking(
     requireOnlyIf(endedAt != null, completed, state, "an end time");
     requireOnlyIf(endHubId != null, completed, state, "an end hub");
     requireOnlyIf(cancelReason != null, state == BookingState.CANCELLED, state, "a reason");
-    if (cancelReason != null && cancelReason.isBlank()) {
-      throw new IllegalArgumentException("A cancelled booking needs a reason");
-    }
     if (fullHubAttemptAt != null && !started) {
       throw new IllegalArgumentException(
           "A %s booking cannot have a full-hub attempt".formatted(state));
@@ -152,16 +149,37 @@ public record Booking(
   }
 
   /**
-   * BR12, BR13: the overtime charge of an ended ride, from its planned end to {@link
-   * #chargedUntil()}, and how the deposit pays it. Empty until the booking is Completed.
+   * BR12, US07: how late an ended ride is charged for, from its planned end to {@link
+   * #chargedUntil()}; zero when it ended in time. Empty until the booking is Completed.
    */
-  public Optional<Settlement> settlement() {
+  public Optional<Duration> lateBy() {
     return chargedUntil()
         .map(until -> Duration.between(terms.plannedEnd(), until))
-        .map(late -> Settlement.of(Overtime.charge(rules, late), rules.deposit()));
+        .map(late -> late.isNegative() ? Duration.ZERO : late);
   }
 
-  public Booking cancel(String reason) {
+  /**
+   * BR12, BR13: the overtime charge of an ended ride, for {@link #lateBy()}, and how the deposit
+   * pays it. Empty until the booking is Completed.
+   */
+  public Optional<Settlement> settlement() {
+    return lateBy().map(late -> Settlement.of(Overtime.charge(rules, late), rules.deposit()));
+  }
+
+  /**
+   * US07: how long an Active ride has been going at this moment, never negative (a moment just
+   * before the start, from a clock slightly behind, is zero). Empty for any other state.
+   */
+  public Optional<Duration> elapsedAt(Instant at) {
+    Objects.requireNonNull(at, "at");
+    if (state != BookingState.ACTIVE) {
+      return Optional.empty();
+    }
+    Duration elapsed = Duration.between(startedAt, at);
+    return Optional.of(elapsed.isNegative() ? Duration.ZERO : elapsed);
+  }
+
+  public Booking cancel(CancelReason reason) {
     Objects.requireNonNull(reason, "reason");
     return with(state.after(BookingAction.CANCEL), null, null, null, reason);
   }
@@ -171,7 +189,7 @@ public record Booking(
   }
 
   private Booking with(
-      BookingState next, Instant started, Instant ended, UUID endHub, String reason) {
+      BookingState next, Instant started, Instant ended, UUID endHub, CancelReason reason) {
     return new Booking(
         id, terms, rules, depositReference, next, started, ended, endHub, reason, fullHubAttemptAt);
   }

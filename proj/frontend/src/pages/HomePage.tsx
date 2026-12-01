@@ -64,7 +64,7 @@ export function HomePage() {
               </Link>
               {profile.role === "END_USER" && (
                 <Link className="button" to="/bookings">
-                  My bookings
+                  My rides
                 </Link>
               )}
               {(profile.role === "OPERATOR" || profile.role === "ADMIN") && (

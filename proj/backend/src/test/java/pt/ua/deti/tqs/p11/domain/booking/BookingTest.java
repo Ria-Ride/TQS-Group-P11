@@ -14,6 +14,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import pt.ua.deti.tqs.p11.domain.billing.Money;
 
@@ -148,7 +149,7 @@ class BookingTest {
     Instant muchLater = PLANNED_START.plus(Duration.ofDays(1));
 
     assertThat(active().isOverdue(muchLater)).isFalse();
-    assertThat(reserved().cancel("plans changed").isOverdue(muchLater)).isFalse();
+    assertThat(reserved().cancel(CancelReason.TOURIST).isOverdue(muchLater)).isFalse();
   }
 
   // ------------------------------------------------------------- US06: ending and charging
@@ -247,6 +248,55 @@ class BookingTest {
     assertThat(active().settlement()).isEmpty();
   }
 
+  // ------------------------------------------------------------- US07: what the dashboard shows
+
+  /** US07: how late an ended ride is charged for, never negative; 26 min late as in US06. */
+  @ParameterizedTest(name = "ended {0} s after the planned end: late {1} s")
+  @CsvSource({"-1800, 0", "0, 0", "1, 1", "1560, 1560"})
+  void lateBy_completedBooking_isFromThePlannedEndToTheEnd(long endedAfter, long lateSeconds) {
+    Booking completed = active().complete(HUB_05, PLANNED_END.plusSeconds(endedAfter));
+
+    assertThat(completed.lateBy()).contains(Duration.ofSeconds(lateSeconds));
+  }
+
+  /** BR15: the same moment the charge counts until, so the minutes shown match the charge. */
+  @Test
+  void lateBy_afterAFullHubWithinTheWindow_isUntilTheAttempt() {
+    Booking completed =
+        active().recordFullHubAttempt(minutesLate(20)).complete(HUB_05, minutesLate(35));
+
+    assertThat(completed.lateBy()).contains(Duration.ofMinutes(20));
+  }
+
+  @Test
+  void lateBy_bookingNotEnded_isEmpty() {
+    assertThat(active().lateBy()).isEmpty();
+    assertThat(reserved().lateBy()).isEmpty();
+    assertThat(reserved().cancel(CancelReason.VEHICLE_FAULT).lateBy()).isEmpty();
+  }
+
+  /** US07: the elapsed time of the active ride, from its start to the moment asked. */
+  @ParameterizedTest(name = "{0} s after the start: elapsed {1} s")
+  @CsvSource({"0, 0", "720, 720", "7200, 7200"})
+  void elapsedAt_activeBooking_isFromItsStart(long secondsAfterStart, long elapsedSeconds) {
+    assertThat(active().elapsedAt(NOW.plusSeconds(secondsAfterStart)))
+        .contains(Duration.ofSeconds(elapsedSeconds));
+  }
+
+  /** A moment before the start (another clock slightly behind) never gives a negative time. */
+  @Test
+  void elapsedAt_beforeTheStart_isZero() {
+    assertThat(active().elapsedAt(NOW.minusSeconds(5))).contains(Duration.ZERO);
+  }
+
+  @Test
+  void elapsedAt_bookingThatIsNotActive_isEmpty() {
+    Instant later = NOW.plus(Duration.ofMinutes(90));
+
+    assertThat(reserved().elapsedAt(later)).isEmpty();
+    assertThat(active().complete(HUB_05, minutesLate(5)).elapsedAt(later)).isEmpty();
+  }
+
   // ------------------------------------------------------------- other transitions
 
   @Test
@@ -270,20 +320,21 @@ class BookingTest {
         .isInstanceOf(IllegalArgumentException.class);
   }
 
-  @Test
-  void cancel_reservedBooking_keepsTheReason() {
-    Booking cancelled = reserved().cancel("vehicle fault");
+  /** US07, US16: the reason is a stable code, which the frontend translates. */
+  @ParameterizedTest
+  @EnumSource(CancelReason.class)
+  void cancel_reservedBooking_keepsTheReason(CancelReason reason) {
+    Booking cancelled = reserved().cancel(reason);
 
     assertThat(cancelled.state()).isEqualTo(CANCELLED);
-    assertThat(cancelled.cancelReason()).isEqualTo("vehicle fault");
+    assertThat(cancelled.cancelReason()).isEqualTo(reason);
   }
 
-  @ParameterizedTest(name = "reason \"{0}\"")
-  @ValueSource(strings = {"", "   "})
-  void cancel_withoutAReason_isRefused(String reason) {
+  @Test
+  void cancel_withoutAReason_isRefused() {
     Booking booking = reserved();
 
-    assertThatThrownBy(() -> booking.cancel(reason)).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> booking.cancel(null)).isInstanceOf(NullPointerException.class);
   }
 
   @Test
@@ -321,7 +372,7 @@ class BookingTest {
   void cancel_activeBooking_isRefused() {
     Booking booking = active();
 
-    assertRefused(() -> booking.cancel("changed my mind"), ACTIVE, BookingAction.CANCEL);
+    assertRefused(() -> booking.cancel(CancelReason.TOURIST), ACTIVE, BookingAction.CANCEL);
   }
 
   @Test

@@ -143,7 +143,7 @@ class OpenFaultTicketUseCaseTest {
     verifyNoInteractions(bookings);
   }
 
-  /** BR18: the booking is cancelled with reason "vehicle fault" and its deposit released. */
+  /** BR18: the booking is cancelled with reason VEHICLE_FAULT and its deposit released. */
   @Test
   void faultReported_reservedVehicle_goesToMaintenanceAndItsBookingIsCancelled() {
     useCase.faultReported(bikeIn(VehicleState.RESERVED), BRAKE_WEAR);

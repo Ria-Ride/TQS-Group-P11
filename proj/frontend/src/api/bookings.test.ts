@@ -4,7 +4,7 @@ import {
   bookForLater,
   cancelBooking,
   endRide,
-  listBookings,
+  loadDashboard,
   nearbyHubsOf,
   listVehicleTypes,
   startBooking,
@@ -94,14 +94,20 @@ describe("bookings API", () => {
     });
   });
 
-  it("lists the tourist's bookings", async () => {
-    await listBookings(TOKEN);
+  it("loads the first page of the tourist's dashboard by default (US07)", async () => {
+    await loadDashboard(TOKEN);
 
     expect(sentRequest()).toMatchObject({
-      url: "/api/bookings",
+      url: "/api/users/me/bookings?page=0&size=10",
       method: "GET",
       authorization: `Bearer ${TOKEN}`,
     });
+  });
+
+  it("loads another page of the dashboard's history (US07)", async () => {
+    await loadDashboard(TOKEN, 2, 5);
+
+    expect(sentRequest()).toMatchObject({ url: "/api/users/me/bookings?page=2&size=5" });
   });
 
   it("starts a reserved booking", async () => {
