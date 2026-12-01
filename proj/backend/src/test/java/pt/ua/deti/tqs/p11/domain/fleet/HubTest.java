@@ -7,9 +7,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** Hub data and the capacity rules of BR14, at the boundaries given in the Product Specs. */
+/**
+ * Hub data, the capacity rules of BR14 and when a hub is nearly empty (BR24), at the boundaries
+ * given in the Product Specs.
+ */
 class HubTest {
 
   private static final UUID ID = UUID.fromString("00000000-0000-0000-0000-000000000103");
@@ -124,6 +128,26 @@ class HubTest {
   @Test
   void withCapacity_belowOneOnAnEmptyHub_isRejected() {
     assertThatThrownBy(() -> withCapacity(10).withCapacity(0, 0))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  // ------------------------------------------------------------- nearly empty (BR24)
+
+  @ParameterizedTest(name = "capacity {0} with {1} Available")
+  @CsvSource({"10, 2", "10, 0", "4, 0", "1, 0"})
+  void isNearlyEmpty_availableAtMost20PercentOfCapacity_isTrue(int capacity, int available) {
+    assertThat(withCapacity(capacity).isNearlyEmpty(available)).isTrue();
+  }
+
+  @ParameterizedTest(name = "capacity {0} with {1} Available")
+  @CsvSource({"10, 3", "10, 10", "4, 1", "1, 1"})
+  void isNearlyEmpty_availableAbove20PercentOfCapacity_isFalse(int capacity, int available) {
+    assertThat(withCapacity(capacity).isNearlyEmpty(available)).isFalse();
+  }
+
+  @Test
+  void isNearlyEmpty_negativeAvailable_isRejected() {
+    assertThatThrownBy(() -> withCapacity(10).isNearlyEmpty(-1))
         .isInstanceOf(IllegalArgumentException.class);
   }
 }
