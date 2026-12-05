@@ -185,7 +185,9 @@ class StartUseUseCaseTest {
 
     verify(vehicles).save(argThat(saved -> saved.state() == VehicleState.IN_USE));
     verify(history)
-        .save(new VehicleStateChange(BIKE_ID, VehicleState.AVAILABLE, VehicleState.IN_USE, NOW));
+        .save(
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.AVAILABLE, VehicleState.IN_USE, NOW, HUB_ID));
   }
 
   /** BR11: the deposit of the vehicle's type, on the tourist's card, with our payment id. */
@@ -443,7 +445,9 @@ class StartUseUseCaseTest {
     verify(vehicles)
         .save(argThat(saved -> saved.state() == VehicleState.RESERVED && saved.hubId() != null));
     verify(history)
-        .save(new VehicleStateChange(BIKE_ID, VehicleState.AVAILABLE, VehicleState.RESERVED, NOW));
+        .save(
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.AVAILABLE, VehicleState.RESERVED, NOW, HUB_ID));
     verifyNoInteractions(commands);
   }
 

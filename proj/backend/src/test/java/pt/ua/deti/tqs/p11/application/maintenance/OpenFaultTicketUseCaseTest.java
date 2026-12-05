@@ -139,7 +139,8 @@ class OpenFaultTicketUseCaseTest {
     assertThat(saved.getValue().currentHub()).contains(HUB_03_ID);
     verify(history)
         .save(
-            new VehicleStateChange(BIKE_ID, VehicleState.AVAILABLE, VehicleState.MAINTENANCE, NOW));
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.AVAILABLE, VehicleState.MAINTENANCE, NOW, HUB_03_ID));
     verifyNoInteractions(bookings);
   }
 
@@ -153,7 +154,8 @@ class OpenFaultTicketUseCaseTest {
     assertThat(saved.getValue().state()).isEqualTo(VehicleState.MAINTENANCE);
     verify(history)
         .save(
-            new VehicleStateChange(BIKE_ID, VehicleState.RESERVED, VehicleState.MAINTENANCE, NOW));
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.RESERVED, VehicleState.MAINTENANCE, NOW, HUB_03_ID));
     verify(bookings).cancelReservedBookingOf(BIKE_ID);
   }
 
@@ -198,7 +200,8 @@ class OpenFaultTicketUseCaseTest {
     assertThat(ticket.slaDeadline()).isEqualTo(Instant.parse("2026-11-11T10:00:05Z"));
     verify(history)
         .save(
-            new VehicleStateChange(BIKE_ID, VehicleState.AVAILABLE, VehicleState.MAINTENANCE, NOW));
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.AVAILABLE, VehicleState.MAINTENANCE, NOW, HUB_03_ID));
   }
 
   @Test

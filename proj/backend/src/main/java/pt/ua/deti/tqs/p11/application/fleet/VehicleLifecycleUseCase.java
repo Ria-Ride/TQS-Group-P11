@@ -55,7 +55,7 @@ public class VehicleLifecycleUseCase {
       Hub hub = lockHubWithFreeSlot(command.hubId());
       Vehicle vehicle =
           vehicles.save(Vehicle.register(idGenerator.get(), code, command.type(), hub.id()));
-      history.save(VehicleStateChange.registration(vehicle.id(), clock.instant()));
+      history.save(VehicleStateChange.registration(vehicle.id(), hub.id(), clock.instant()));
       return vehicle;
     });
   }

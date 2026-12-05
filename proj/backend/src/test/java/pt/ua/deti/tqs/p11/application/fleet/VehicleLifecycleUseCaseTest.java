@@ -118,7 +118,7 @@ class VehicleLifecycleUseCaseTest {
 
     assertThat(useCase.register(bikeAt(HUB_03_ID)))
         .isEqualTo(bikeAtHub03(VehicleState.DEACTIVATED));
-    verify(history).save(VehicleStateChange.registration(BIKE_ID, T0));
+    verify(history).save(VehicleStateChange.registration(BIKE_ID, HUB_03_ID, T0));
   }
 
   @Test
@@ -162,7 +162,8 @@ class VehicleLifecycleUseCaseTest {
     assertThat(useCase.activate(BIKE_ID)).isEqualTo(bikeAtHub03(VehicleState.AVAILABLE));
     verify(history)
         .save(
-            new VehicleStateChange(BIKE_ID, VehicleState.DEACTIVATED, VehicleState.AVAILABLE, T0));
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.DEACTIVATED, VehicleState.AVAILABLE, T0, HUB_03_ID));
   }
 
   @Test
@@ -193,7 +194,8 @@ class VehicleLifecycleUseCaseTest {
     assertThat(useCase.deactivate(BIKE_ID)).isEqualTo(bikeAtHub03(VehicleState.DEACTIVATED));
     verify(history)
         .save(
-            new VehicleStateChange(BIKE_ID, VehicleState.AVAILABLE, VehicleState.DEACTIVATED, T0));
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.AVAILABLE, VehicleState.DEACTIVATED, T0, HUB_03_ID));
   }
 
   /** BR16: a forbidden transition is refused and not recorded in the history. */
@@ -215,7 +217,9 @@ class VehicleLifecycleUseCaseTest {
 
     assertThat(useCase.startMove(BIKE_ID)).isEqualTo(bikeInTransit());
     verify(history)
-        .save(new VehicleStateChange(BIKE_ID, VehicleState.AVAILABLE, VehicleState.IN_TRANSIT, T0));
+        .save(
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.AVAILABLE, VehicleState.IN_TRANSIT, T0, HUB_03_ID));
   }
 
   @Test
@@ -229,7 +233,9 @@ class VehicleLifecycleUseCaseTest {
         .isEqualTo(
             new Vehicle(BIKE_ID, BIKE_CODE, VehicleType.E_BIKE, VehicleState.AVAILABLE, HUB_05_ID));
     verify(history)
-        .save(new VehicleStateChange(BIKE_ID, VehicleState.IN_TRANSIT, VehicleState.AVAILABLE, T0));
+        .save(
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.IN_TRANSIT, VehicleState.AVAILABLE, T0, HUB_05_ID));
   }
 
   @Test
@@ -272,7 +278,9 @@ class VehicleLifecycleUseCaseTest {
     assertThat(useCase.retire(BIKE_ID))
         .isEqualTo(new Vehicle(BIKE_ID, BIKE_CODE, VehicleType.E_BIKE, VehicleState.RETIRED, null));
     verify(history)
-        .save(new VehicleStateChange(BIKE_ID, VehicleState.AVAILABLE, VehicleState.RETIRED, T0));
+        .save(
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.AVAILABLE, VehicleState.RETIRED, T0, HUB_03_ID));
   }
 
   // ------------------------------------------------------------- queries
@@ -281,9 +289,13 @@ class VehicleLifecycleUseCaseTest {
   void history_returnsTheChangesOfTheVehicle() {
     List<VehicleStateChange> changes =
         List.of(
-            VehicleStateChange.registration(BIKE_ID, T0),
+            VehicleStateChange.registration(BIKE_ID, HUB_03_ID, T0),
             new VehicleStateChange(
-                BIKE_ID, VehicleState.DEACTIVATED, VehicleState.AVAILABLE, T0.plusSeconds(60)));
+                BIKE_ID,
+                VehicleState.DEACTIVATED,
+                VehicleState.AVAILABLE,
+                T0.plusSeconds(60),
+                HUB_03_ID));
     when(vehicles.findById(BIKE_ID)).thenReturn(Optional.of(bikeAtHub03(VehicleState.AVAILABLE)));
     when(history.findByVehicleId(BIKE_ID)).thenReturn(changes);
 
@@ -334,7 +346,9 @@ class VehicleLifecycleUseCaseTest {
     assertThat(vehicle.state()).isEqualTo(VehicleState.IN_USE);
     assertThat(vehicle.currentHub()).isEmpty();
     verify(history)
-        .save(new VehicleStateChange(BIKE_ID, VehicleState.AVAILABLE, VehicleState.IN_USE, T0));
+        .save(
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.AVAILABLE, VehicleState.IN_USE, T0, HUB_03_ID));
   }
 
   @Test
@@ -380,7 +394,9 @@ class VehicleLifecycleUseCaseTest {
     assertThat(vehicle.state()).isEqualTo(VehicleState.RESERVED);
     assertThat(vehicle.currentHub()).isPresent();
     verify(history)
-        .save(new VehicleStateChange(BIKE_ID, VehicleState.AVAILABLE, VehicleState.RESERVED, T0));
+        .save(
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.AVAILABLE, VehicleState.RESERVED, T0, HUB_03_ID));
   }
 
   @Test
@@ -393,7 +409,9 @@ class VehicleLifecycleUseCaseTest {
 
     assertThat(vehicle.state()).isEqualTo(VehicleState.IN_USE);
     verify(history)
-        .save(new VehicleStateChange(BIKE_ID, VehicleState.RESERVED, VehicleState.IN_USE, T0));
+        .save(
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.RESERVED, VehicleState.IN_USE, T0, HUB_03_ID));
   }
 
   @Test
@@ -406,7 +424,9 @@ class VehicleLifecycleUseCaseTest {
 
     assertThat(vehicle.state()).isEqualTo(VehicleState.AVAILABLE);
     verify(history)
-        .save(new VehicleStateChange(BIKE_ID, VehicleState.RESERVED, VehicleState.AVAILABLE, T0));
+        .save(
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.RESERVED, VehicleState.AVAILABLE, T0, HUB_03_ID));
   }
 
   /** The booking refuses on the locked vehicle (it was started meanwhile): nothing is saved. */
@@ -445,7 +465,9 @@ class VehicleLifecycleUseCaseTest {
     assertThat(vehicle.state()).isEqualTo(VehicleState.AVAILABLE);
     assertThat(vehicle.currentHub()).contains(HUB_05_ID);
     verify(history)
-        .save(new VehicleStateChange(BIKE_ID, VehicleState.IN_USE, VehicleState.AVAILABLE, T0));
+        .save(
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.IN_USE, VehicleState.AVAILABLE, T0, HUB_05_ID));
   }
 
   /**
@@ -465,7 +487,9 @@ class VehicleLifecycleUseCaseTest {
     assertThat(vehicle.state()).isEqualTo(VehicleState.MAINTENANCE);
     assertThat(vehicle.currentHub()).contains(HUB_05_ID);
     verify(history)
-        .save(new VehicleStateChange(BIKE_ID, VehicleState.IN_USE, VehicleState.MAINTENANCE, T0));
+        .save(
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.IN_USE, VehicleState.MAINTENANCE, T0, HUB_05_ID));
   }
 
   /** BR14: the slot is counted with the hub locked, so two ends cannot take the last one. */

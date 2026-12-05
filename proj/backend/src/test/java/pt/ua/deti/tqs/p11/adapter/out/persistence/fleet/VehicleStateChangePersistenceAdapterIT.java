@@ -56,13 +56,21 @@ class VehicleStateChangePersistenceAdapterIT {
 
   @Test
   void findByVehicleId_returnsTheChangesInTheOrderTheyHappened() {
-    VehicleStateChange registration = VehicleStateChange.registration(BIKE_09_ID, T0);
+    VehicleStateChange registration = VehicleStateChange.registration(BIKE_09_ID, HUB_03_ID, T0);
     VehicleStateChange activation =
         new VehicleStateChange(
-            BIKE_09_ID, VehicleState.DEACTIVATED, VehicleState.AVAILABLE, T0.plusSeconds(60));
+            BIKE_09_ID,
+            VehicleState.DEACTIVATED,
+            VehicleState.AVAILABLE,
+            T0.plusSeconds(60),
+            HUB_03_ID);
     VehicleStateChange move =
         new VehicleStateChange(
-            BIKE_09_ID, VehicleState.AVAILABLE, VehicleState.IN_TRANSIT, T0.plusSeconds(120));
+            BIKE_09_ID,
+            VehicleState.AVAILABLE,
+            VehicleState.IN_TRANSIT,
+            T0.plusSeconds(120),
+            HUB_03_ID);
     history.save(registration);
     history.save(activation);
     history.save(move);
@@ -73,9 +81,10 @@ class VehicleStateChangePersistenceAdapterIT {
   /** With a fixed clock in tests, several changes can share the same instant. */
   @Test
   void findByVehicleId_changesAtTheSameInstant_keepTheOrderTheyWereSaved() {
-    VehicleStateChange registration = VehicleStateChange.registration(BIKE_09_ID, T0);
+    VehicleStateChange registration = VehicleStateChange.registration(BIKE_09_ID, HUB_03_ID, T0);
     VehicleStateChange activation =
-        new VehicleStateChange(BIKE_09_ID, VehicleState.DEACTIVATED, VehicleState.AVAILABLE, T0);
+        new VehicleStateChange(
+            BIKE_09_ID, VehicleState.DEACTIVATED, VehicleState.AVAILABLE, T0, HUB_03_ID);
     history.save(registration);
     history.save(activation);
 
@@ -84,8 +93,8 @@ class VehicleStateChangePersistenceAdapterIT {
 
   @Test
   void findByVehicleId_returnsOnlyThatVehicle() {
-    history.save(VehicleStateChange.registration(BIKE_09_ID, T0));
-    VehicleStateChange otherBike = VehicleStateChange.registration(BIKE_10_ID, T0);
+    history.save(VehicleStateChange.registration(BIKE_09_ID, HUB_03_ID, T0));
+    VehicleStateChange otherBike = VehicleStateChange.registration(BIKE_10_ID, HUB_03_ID, T0);
     history.save(otherBike);
 
     assertThat(history.findByVehicleId(BIKE_10_ID)).containsExactly(otherBike);

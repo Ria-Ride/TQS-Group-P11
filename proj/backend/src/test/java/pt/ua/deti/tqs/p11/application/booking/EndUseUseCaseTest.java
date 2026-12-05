@@ -183,7 +183,9 @@ class EndUseUseCaseTest {
     assertThat(ended.endedAt()).isEqualTo(now);
     verify(bookings).save(ended);
     verify(history)
-        .save(new VehicleStateChange(BIKE_ID, VehicleState.IN_USE, VehicleState.AVAILABLE, now));
+        .save(
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.IN_USE, VehicleState.AVAILABLE, now, HUB_05.id()));
     verify(vehicles).save(argThat(saved -> HUB_05.id().equals(saved.hubId())));
   }
 
