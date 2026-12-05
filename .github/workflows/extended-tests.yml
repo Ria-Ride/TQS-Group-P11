@@ -1,5 +1,6 @@
 # Tests outside the default build, against the whole stack started with Docker Compose:
-#   e2e   Playwright journeys in proj/e2e (T4): on every push to main and on manual runs.
+#   e2e   Playwright for Java journeys in proj/e2e (T4): on every push to main and on manual
+#         runs. The report and the traces are kept as the e2e-report artifact of every run.
 #   load  k6 scripts in proj/load (T5): on manual runs only, they are slow and noisy.
 # A part that has no code yet is skipped with a notice, and switches on by itself once its folder
 # has code. Neither job is a required check, so they never block a pull request.
@@ -16,49 +17,82 @@ permissions:
 jobs:
   e2e:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
       - name: No E2E tests yet
-        if: hashFiles('proj/e2e/package.json') == ''
-        run: echo "::notice::proj/e2e has no package.json yet, E2E tests not run"
+        if: hashFiles('proj/e2e/pom.xml') == ''
+        run: echo "::notice::proj/e2e has no pom.xml yet, E2E tests not run"
 
-      # Throwaway values for this run only; the stack is deleted at the end of the job.
+      # Throwaway values for this run only; the stack is deleted at the end of the job. It also sets
+      # E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD, which the tests use to create their own accounts.
       - name: Create .env
-        if: hashFiles('proj/e2e/package.json') != ''
+        if: hashFiles('proj/e2e/pom.xml') != ''
         run: scripts/ci-env.sh
 
+      # minimal.yml: one hub and one vehicle, with no faults. An unlocked vehicle stays at its hub,
+      # so a ride can end at once (the lock is refused between hubs), and no random fault sends a
+      # vehicle to maintenance in the middle of a journey.
       - name: Start the stack
-        if: hashFiles('proj/e2e/package.json') != ''
+        if: hashFiles('proj/e2e/pom.xml') != ''
+        env:
+          SIMULATOR_SCENARIO_FILE: classpath:scenarios/minimal.yml
         run: docker compose up --build --detach --wait
 
-      - uses: actions/setup-node@v7
-        if: hashFiles('proj/e2e/package.json') != ''
+      - uses: actions/setup-java@v6
+        if: hashFiles('proj/e2e/pom.xml') != ''
         with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: proj/e2e/package-lock.json
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: proj/e2e/pom.xml
+
+      # Chromium, and the system libraries it needs on the runner. sh ./mvnw, as in the Dockerfiles,
+      # so the wrapper runs whatever its file mode in git.
+      - name: Install the browser
+        if: hashFiles('proj/e2e/pom.xml') != ''
+        working-directory: proj/e2e
+        run: >-
+          sh ./mvnw -B -q exec:java -Dexec.classpathScope=test
+          -Dexec.mainClass=com.microsoft.playwright.CLI
+          -Dexec.args="install --with-deps chromium"
 
       - name: Run E2E tests
-        if: hashFiles('proj/e2e/package.json') != ''
+        if: hashFiles('proj/e2e/pom.xml') != ''
         working-directory: proj/e2e
         env:
           BASE_URL: http://localhost
-        run: |
-          npm ci
-          npx playwright install --with-deps
-          npx playwright test
+        run: sh ./mvnw -B test
 
-      - name: Keep the Playwright report
-        if: failure() && hashFiles('proj/e2e/package.json') != ''
+      # An HTML page of the results, next to the Surefire XML, for every run.
+      - name: Write the test report
+        if: always() && hashFiles('proj/e2e/pom.xml') != ''
+        working-directory: proj/e2e
+        run: sh ./mvnw -B -q surefire-report:report-only
+
+      # What failed on the server side, when a journey fails.
+      - name: Show the stack logs
+        if: failure() && hashFiles('proj/e2e/pom.xml') != ''
+        run: docker compose logs --no-color --tail=300 backend simulator payment-gateway
+
+      # Kept for every run, passed or not, so the QA Manual can link a run and its report (T4).
+      # Traces: drop a .zip on https://trace.playwright.dev to replay a journey step by step.
+      - name: Keep the report
+        if: always() && hashFiles('proj/e2e/pom.xml') != ''
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
-          path: proj/e2e/playwright-report/
-          retention-days: 7
+          name: e2e-report
+          path: |
+            proj/e2e/target/surefire-reports/
+            proj/e2e/target/reports/
+            proj/e2e/target/site/
+            proj/e2e/target/playwright-traces/
+          if-no-files-found: warn
+          retention-days: 90
 
       - name: Stop the stack
-        if: always() && hashFiles('proj/e2e/package.json') != ''
+        if: always() && hashFiles('proj/e2e/pom.xml') != ''
         run: docker compose down --volumes
 
   load:
