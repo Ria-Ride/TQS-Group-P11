@@ -4,6 +4,7 @@ import { BuyPassPage } from "./pages/BuyPassPage";
 import { ClientPage } from "./pages/ClientPage";
 import { FleetPage } from "./pages/FleetPage";
 import { HomePage } from "./pages/HomePage";
+import { KpiPage } from "./pages/KpiPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MyBookingsPage } from "./pages/MyBookingsPage";
 import { OperatorDashboardPage } from "./pages/OperatorDashboardPage";
@@ -22,6 +23,7 @@ export default function App() {
       <Route path="/passes/buy" element={<BuyPassPage />} />
       <Route path="/bookings" element={<MyBookingsPage />} />
       <Route path="/client" element={<ClientPage />} />
+      <Route path="/client/kpis" element={<KpiPage />} />
       <Route path="/admin/users" element={<AdminUsersPage />} />
       <Route path="/operator/dashboard" element={<OperatorDashboardPage />} />
       <Route path="/operator/fleet" element={<FleetPage />} />

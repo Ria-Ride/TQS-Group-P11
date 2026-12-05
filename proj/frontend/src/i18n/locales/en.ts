@@ -67,6 +67,7 @@ export const en = {
     maintenanceTickets: "Maintenance tickets",
     myTickets: "My tickets",
     manageService: "Manage the service",
+    serviceKpis: "Service KPIs",
     manageAccounts: "Manage accounts",
     loading: "Loading your account…",
     logOut: "Log out",

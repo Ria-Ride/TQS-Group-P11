@@ -275,6 +275,10 @@ describe("home page", () => {
       "href",
       "/client",
     );
+    expect(screen.getByRole("link", { name: "Service KPIs" })).toHaveAttribute(
+      "href",
+      "/client/kpis",
+    );
   });
 
   it.each(["END_USER", "OPERATOR"])("does not offer client management to a %s", async (role) => {
@@ -289,6 +293,7 @@ describe("home page", () => {
 
     await screen.findByRole("heading", { name: "Hello, Ana Sousa" });
     expect(screen.queryByRole("link", { name: "Manage the service" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Service KPIs" })).not.toBeInTheDocument();
   });
 });
 

@@ -95,6 +95,11 @@ export function HomePage() {
                   {t("home.manageService")}
                 </Link>
               )}
+              {(profile.role === "CLIENT_MANAGER" || profile.role === "ADMIN") && (
+                <Link className="button" to="/client/kpis">
+                  {t("home.serviceKpis")}
+                </Link>
+              )}
               {profile.role === "ADMIN" && (
                 <Link className="button" to="/admin/users">
                   {t("home.manageAccounts")}
