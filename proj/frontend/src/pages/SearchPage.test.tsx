@@ -13,6 +13,7 @@ import {
 import { listPasses, type Pass } from "../api/passes";
 import { loadSession, saveSession } from "../auth/session";
 import { renderApp } from "../test/renderApp";
+import i18n from "../i18n";
 
 vi.mock("../api/fleet");
 vi.mock("../api/bookings");
@@ -691,3 +692,22 @@ describe("booking a vehicle for later (US05)", () => {
   });
 });
 
+/** US16: the tourist reads the search in their own language. */
+describe("search page in German", () => {
+  it("shows the page and the reason a vehicle cannot be booked in German", async () => {
+    await i18n.changeLanguage("de");
+    openSearch([hub03], [
+      found("bike-0002", {
+        batteryPercent: 15,
+        requiredBatteryPercent: 20,
+        bookable: false,
+        unbookableReason: "LOW_BATTERY",
+      }),
+    ]);
+
+    expect(await screen.findByRole("heading", { name: "Fahrzeug finden" })).toBeInTheDocument();
+    const table = within(await screen.findByRole("table", { name: "Fahrzeuge an dieser Station" }));
+    const bike = within(table.getByRole("row", { name: /bike-0002/ }));
+    expect(bike.getByText("Akku zu schwach (mindestens 20 % nötig)")).toBeInTheDocument();
+  });
+});

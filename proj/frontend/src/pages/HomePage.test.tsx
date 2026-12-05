@@ -5,6 +5,7 @@ import { getProfile } from "../api/auth";
 import { ApiError } from "../api/client";
 import { loadSession, saveSession } from "../auth/session";
 import { renderApp } from "../test/renderApp";
+import i18n from "../i18n";
 
 vi.mock("../api/auth");
 
@@ -288,5 +289,23 @@ describe("home page", () => {
 
     await screen.findByRole("heading", { name: "Hello, Ana Sousa" });
     expect(screen.queryByRole("link", { name: "Manage the service" })).not.toBeInTheDocument();
+  });
+});
+
+/** US16: the tourist's home page in their own language. */
+describe("home page in Portuguese", () => {
+  it("greets the tourist and offers their actions in Portuguese", async () => {
+    await i18n.changeLanguage("pt");
+    saveSession(session);
+    vi.mocked(getProfile).mockResolvedValue({
+      id: session.userId,
+      name: "Ana Sousa",
+      email: "ana.sousa@example.com",
+      role: "END_USER",
+    });
+    renderApp("/");
+
+    expect(await screen.findByRole("heading", { name: "Olá, Ana Sousa" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Encontrar um veículo" })).toBeInTheDocument();
   });
 });

@@ -5,6 +5,7 @@ import { ApiError } from "../api/client";
 import { buyPass, listPassTypes, quotePrice, type Pass, type PassType } from "../api/passes";
 import { loadSession, saveSession } from "../auth/session";
 import { renderApp } from "../test/renderApp";
+import i18n from "../i18n";
 
 vi.mock("../api/passes");
 
@@ -244,5 +245,18 @@ describe("buy a pass page", () => {
 
     expect(await screen.findByText(/already used by another account/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Continue without the code" })).toBeInTheDocument();
+  });
+});
+
+/** US16: the tourist reads the price and rules of a pass in their own language. */
+describe("buy a pass page in German", () => {
+  it("shows the passes and their validity in German", async () => {
+    await i18n.changeLanguage("de");
+    openPage();
+
+    expect(await screen.findByRole("heading", { name: "Pass kaufen" })).toBeInTheDocument();
+    expect(screen.getByText(/1 Tag gültig/)).toBeInTheDocument();
+    expect(screen.getByText(/3 Tage gültig/)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "10.00 EUR bezahlen" })).toBeInTheDocument();
   });
 });

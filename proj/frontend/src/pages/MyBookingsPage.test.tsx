@@ -14,6 +14,7 @@ import {
 import { listHubs, type Hub } from "../api/fleet";
 import { loadSession, saveSession } from "../auth/session";
 import { renderApp } from "../test/renderApp";
+import i18n from "../i18n";
 
 vi.mock("../api/bookings", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/bookings")>()),
@@ -530,5 +531,19 @@ describe("ending a ride from the dashboard (US06)", () => {
     expect(await card.findByRole("alert")).toHaveTextContent(
       "The vehicle did not answer. Try again in a moment.",
     );
+  });
+});
+
+/** US16: the tourist reads their rides in their own language. */
+describe("my rides page in German", () => {
+  it("shows the rides and their state in German", async () => {
+    await i18n.changeLanguage("de");
+    vi.mocked(listHubs).mockResolvedValue(HUBS);
+    openDashboard(dashboard([reserved("r1", 30)]));
+
+    expect(await screen.findByRole("heading", { name: "Meine Fahrten" })).toBeInTheDocument();
+    const card = within(await screen.findByRole("article", { name: "Buchung r1" }));
+    expect(card.getByText("Reserviert")).toBeInTheDocument();
+    expect(card.getByRole("button", { name: "Buchung stornieren" })).toBeInTheDocument();
   });
 });
