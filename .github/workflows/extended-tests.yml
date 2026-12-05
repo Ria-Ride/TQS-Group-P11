@@ -58,12 +58,13 @@ jobs:
           -Dexec.mainClass=com.microsoft.playwright.CLI
           -Dexec.args="install --with-deps chromium"
 
+      # verify: the journeys, then the Spotless format check of the test code.
       - name: Run E2E tests
         if: hashFiles('proj/e2e/pom.xml') != ''
         working-directory: proj/e2e
         env:
           BASE_URL: http://localhost
-        run: sh ./mvnw -B test
+        run: sh ./mvnw -B verify
 
       # An HTML page of the results, next to the Surefire XML, for every run.
       - name: Write the test report
