@@ -470,3 +470,84 @@ a:hover {
   margin-right: 0.4rem;
   font-weight: 700;
 }
+
+/* US16: the language selector, small and under the logo on every tourist page. */
+.language-selector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.language-selector label {
+  font-weight: 700;
+}
+
+.language-selector select {
+  min-height: 44px;
+  font: inherit;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+/* US16: long words (German compounds, emails, hub names) break inside the card instead of
+   widening the page past a phone's screen. */
+.card {
+  overflow-wrap: break-word;
+}
+
+/* US16: on a phone, label/value pairs stack, so a long label never pushes its value off screen. */
+@media (max-width: 479px) {
+  .pass-details {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .pass-details dd {
+    margin: 0 0 8px;
+  }
+}
+
+/* US16: on a phone, each row of a wide table becomes a small card: the column name is shown next
+   to each value (data-label), so nothing needs sideways scrolling. Wider screens keep the table. */
+@media (max-width: 639px) {
+  .stack-on-phone thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .stack-on-phone,
+  .stack-on-phone tbody,
+  .stack-on-phone tr,
+  .stack-on-phone th,
+  .stack-on-phone td {
+    display: block;
+  }
+
+  .stack-on-phone tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .stack-on-phone th,
+  .stack-on-phone td {
+    padding: 2px 0;
+    border-bottom: none;
+  }
+
+  .stack-on-phone td[data-label]::before {
+    content: attr(data-label) ": ";
+    font-weight: 700;
+  }
+
+  .stack-on-phone td .button {
+    margin-top: 6px;
+    width: 100%;
+  }
+}

@@ -5,6 +5,7 @@ import { getProfile, registerGuest } from "../api/auth";
 import { ApiError } from "../api/client";
 import { loadSession } from "../auth/session";
 import { renderApp } from "../test/renderApp";
+import i18n from "../i18n";
 
 vi.mock("../api/auth");
 
@@ -84,5 +85,22 @@ describe("registration page", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Something went wrong. Please try again.",
     );
+  });
+});
+
+/** US16: a new tourist registers in their own language. */
+describe("registration page in German", () => {
+  it("shows the form and the server's refusal in German", async () => {
+    await i18n.changeLanguage("de");
+    vi.mocked(registerGuest).mockRejectedValue(new ApiError(409, { email: "is already in use" }));
+    renderApp("/register");
+
+    expect(screen.getByRole("heading", { name: "Gastkonto erstellen" })).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Name"), "Ana Sousa");
+    await user.type(screen.getByLabelText("E-Mail"), "ana.sousa@example.com");
+    await user.type(screen.getByLabelText("Passwort"), "Passw0rd!");
+    await user.click(screen.getByRole("button", { name: "Konto erstellen" }));
+    expect(await screen.findByText(/Diese E-Mail hat bereits ein Konto/)).toBeInTheDocument();
   });
 });

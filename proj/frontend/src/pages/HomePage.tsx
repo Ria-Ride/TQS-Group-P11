@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, Navigate, useNavigate } from "react-router";
 import { getProfile, type UserProfile } from "../api/auth";
 import { ApiError } from "../api/client";
 import { clearSession, loadSession } from "../auth/session";
+import { LanguageSelector } from "../components/LanguageSelector";
 import { Logo } from "../components/Logo";
-import { GENERIC_ERROR } from "./messages";
 
 export function HomePage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [session] = useState(loadSession);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -28,13 +30,13 @@ export function HomePage() {
           clearSession(); // expired or invalid token
           navigate("/login", { replace: true });
         } else {
-          setError(GENERIC_ERROR);
+          setError(t("common.genericError"));
         }
       });
     return () => {
       active = false;
     };
-  }, [session, navigate]);
+  }, [session, navigate, t]);
 
   if (session === null) {
     return <Navigate to="/login" replace />;
@@ -48,53 +50,54 @@ export function HomePage() {
   return (
     <main className="page">
       <Logo />
+      <LanguageSelector />
       <section className="card" aria-live="polite">
         {profile && (
           <>
-            <h1>Hello, {profile.name}</h1>
-            <p className="muted">You are logged in as {profile.email}.</p>
+            <h1>{t("home.hello", { name: profile.name })}</h1>
+            <p className="muted">{t("home.loggedInAs", { email: profile.email })}</p>
             <div className="home-actions">
               {profile.role === "END_USER" && (
                 <Link className="button" to="/passes/buy">
-                  Buy a pass
+                  {t("common.buyPass")}
                 </Link>
               )}
               <Link className="button" to="/vehicles/search">
-                Find a vehicle
+                {t("common.findVehicle")}
               </Link>
               {profile.role === "END_USER" && (
                 <Link className="button" to="/bookings">
-                  My rides
+                  {t("common.myRides")}
                 </Link>
               )}
               {(profile.role === "OPERATOR" || profile.role === "ADMIN") && (
                 <Link className="button" to="/operator/dashboard">
-                  Operator dashboard
+                  {t("home.operatorDashboard")}
                 </Link>
               )}
               {(profile.role === "OPERATOR" || profile.role === "ADMIN") && (
                 <Link className="button" to="/operator/fleet">
-                  Manage fleet
+                  {t("home.manageFleet")}
                 </Link>
               )}
               {(profile.role === "OPERATOR" || profile.role === "ADMIN") && (
                 <Link className="button" to="/operator/tickets">
-                  Maintenance tickets
+                  {t("home.maintenanceTickets")}
                 </Link>
               )}
               {profile.role === "OPERATOR" && profile.fieldTechnician === true && (
                 <Link className="button" to="/technician/tickets">
-                  My tickets
+                  {t("home.myTickets")}
                 </Link>
               )}
               {(profile.role === "CLIENT_MANAGER" || profile.role === "ADMIN") && (
                 <Link className="button" to="/client">
-                  Manage the service
+                  {t("home.manageService")}
                 </Link>
               )}
               {profile.role === "ADMIN" && (
                 <Link className="button" to="/admin/users">
-                  Manage accounts
+                  {t("home.manageAccounts")}
                 </Link>
               )}
             </div>
@@ -105,9 +108,9 @@ export function HomePage() {
             {error}
           </p>
         )}
-        {!profile && !error && <p>Loading your account…</p>}
+        {!profile && !error && <p>{t("home.loading")}</p>}
         <button type="button" className="button button-secondary" onClick={logOut}>
-          Log out
+          {t("home.logOut")}
         </button>
       </section>
     </main>

@@ -45,8 +45,10 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       # load: true keeps the image in the runner's Docker for the scan; nothing is pushed here.
-      # pull: true always starts from the latest base image. The weekly run also skips the layer
-      # cache, so the apk upgrade layer of the Dockerfiles fetches the fixes published since.
+      # pull: true always starts from the latest base image. The runtime stage (apk upgrade and the
+      # app) is rebuilt on every run, so Alpine fixes published since the last build are installed
+      # even when the base image did not change; the slow build stage stays cached. The weekly run
+      # skips the whole layer cache.
       - name: Build (not pushed)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -55,6 +57,7 @@ jobs:
           push: false
           pull: true
           no-cache: ${{ github.event_name == 'schedule' }}
+          no-cache-filters: runtime
           tags: ria-ride/${{ matrix.image }}:${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}

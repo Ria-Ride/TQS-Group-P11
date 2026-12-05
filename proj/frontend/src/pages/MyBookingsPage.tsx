@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { Link, Navigate, useNavigate } from "react-router";
 import {
   cancelBooking,
@@ -14,51 +16,19 @@ import {
 import { ApiError } from "../api/client";
 import { listHubs, type Hub } from "../api/fleet";
 import { clearSession, loadSession } from "../auth/session";
+import { LanguageSelector } from "../components/LanguageSelector";
 import { Logo } from "../components/Logo";
-import {
-  CANCEL_REASON_LABELS,
-  NO_RIDES,
-  NOT_STARTED_IN_TIME,
-  NOTHING_NOW,
-  OVERTIME_MAY_APPLY,
-  STATE_LABELS,
-  depositReleased,
-  formatElapsed,
-  settlementPending,
-} from "./dashboardLabels";
-import { TYPE_LABELS, hubLabel } from "./fleetLabels";
-import { GENERIC_ERROR } from "./messages";
+import { formatWhen } from "../i18n/format";
+import { formatElapsed } from "./dashboardLabels";
+import { hubLabel } from "./fleetLabels";
 
 type PageState = "loading" | "ready" | "error";
-
-const TOO_EARLY = "It is too early to start this ride. Come back at its planned start.";
-const NO_LONGER = "This booking can no longer be started or cancelled. Refresh to see its state.";
-const HUB_FULL =
-  "This hub is full. End at a nearby hub with room: if you do it soon, overtime is counted only " +
-  "until now.";
-const NOT_LOCKED = "The vehicle could not be locked. Park it inside the hub and try again.";
-const NO_ANSWER = "The vehicle did not answer. Try again in a moment.";
-const NOT_ACTIVE = "This ride has already ended. Refresh to see it.";
 
 /** The elapsed time of the active ride moves on every second. */
 const CLOCK_TICK_MS = 1_000;
 
-const WHEN = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-
-function when(instant: string): string {
-  return WHEN.format(new Date(instant));
-}
-
 function hubName(hub: HubSummary): string {
   return `${hub.code} · ${hub.name}`;
-}
-
-function vehicleName(booking: DashboardBooking): string {
-  return `${booking.vehicle.code} · ${TYPE_LABELS[booking.vehicle.type]}`;
-}
-
-function money(amount: string, booking: DashboardBooking): string {
-  return `${amount} ${booking.currency}`;
 }
 
 /** BR7: a Reserved booking can be started from its planned start to the end of its window. */
@@ -71,27 +41,25 @@ function inStartWindow(booking: DashboardBooking, now: number): boolean {
 }
 
 /** A refused start or cancel, in words for tourists. */
-function actionError(failure: unknown): string {
+function actionError(failure: unknown, t: TFunction): string {
   if (failure instanceof ApiError && failure.status === 409) {
     const reason = failure.fieldErrors.booking;
-    return reason === "cannot be started before its planned start" ? TOO_EARLY : NO_LONGER;
+    return reason === "cannot be started before its planned start"
+      ? t("myRides.tooEarly")
+      : t("myRides.noLonger");
   }
-  return GENERIC_ERROR;
+  return t("common.genericError");
 }
 
 /** A refused end of a ride (US06), in words for tourists; the ride goes on in every case. */
-function endError(failure: unknown): string {
-  if (!(failure instanceof ApiError)) return GENERIC_ERROR;
-  if (failure.status === 504) return NO_ANSWER;
+function endError(failure: unknown, t: TFunction): string {
+  if (!(failure instanceof ApiError)) return t("common.genericError");
+  if (failure.status === 504) return t("myRides.noAnswer");
   const fields = failure.fieldErrors;
-  if ("hubId" in fields && failure.status === 409) return HUB_FULL;
-  if ("vehicleId" in fields) return NOT_LOCKED;
-  if ("booking" in fields) return NOT_ACTIVE;
-  return GENERIC_ERROR;
-}
-
-function nearbyLabel(nearby: NearbyHub): string {
-  return `End at ${nearby.code} · ${nearby.name} (${nearby.freeSlots} free, ${Math.round(nearby.distanceMeters)} m)`;
+  if ("hubId" in fields && failure.status === 409) return t("myRides.hubFull");
+  if ("vehicleId" in fields) return t("myRides.notLocked");
+  if ("booking" in fields) return t("myRides.notActive");
+  return t("common.genericError");
 }
 
 /** The history loaded so far: the pages shown, one after the other. */
@@ -113,6 +81,7 @@ interface History {
  * BR15).
  */
 export function MyBookingsPage() {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [session] = useState(loadSession);
   const [state, setState] = useState<PageState>("loading");
@@ -217,7 +186,7 @@ export function MyBookingsPage() {
         logInAgain();
         return;
       }
-      setErrors((previous) => ({ ...previous, [booking.id]: actionError(failure) }));
+      setErrors((previous) => ({ ...previous, [booking.id]: actionError(failure, t) }));
     } finally {
       setBusy(null);
     }
@@ -236,7 +205,7 @@ export function MyBookingsPage() {
         logInAgain();
         return;
       }
-      setErrors((previous) => ({ ...previous, [booking.id]: endError(failure) }));
+      setErrors((previous) => ({ ...previous, [booking.id]: endError(failure, t) }));
       setNearby((previous) => ({ ...previous, [booking.id]: nearbyHubsOf(failure) }));
     } finally {
       setBusy(null);
@@ -266,6 +235,27 @@ export function MyBookingsPage() {
 
   const empty = ongoing.length === 0 && history.items.length === 0;
 
+  function when(instant: string): string {
+    return formatWhen(instant, i18n.language);
+  }
+
+  function money(amount: string, booking: DashboardBooking): string {
+    return `${amount} ${booking.currency}`;
+  }
+
+  function vehicleName(booking: DashboardBooking): string {
+    return `${booking.vehicle.code} · ${t(`vehicleType.${booking.vehicle.type}`)}`;
+  }
+
+  function nearbyLabel(nearby: NearbyHub): string {
+    return t("myRides.endAtNearby", {
+      code: nearby.code,
+      name: nearby.name,
+      free: nearby.freeSlots,
+      meters: Math.round(nearby.distanceMeters),
+    });
+  }
+
   function errorOf(booking: DashboardBooking) {
     const error = errors[booking.id];
     return (
@@ -282,32 +272,32 @@ export function MyBookingsPage() {
     const pastPlannedEnd = now > new Date(booking.plannedEnd).getTime();
     const chosenHub = endHub[booking.id] ?? hubs[0]?.id ?? "";
     return (
-      <article key={booking.id} className="booking-card" aria-label={`Booking ${booking.id}`}>
+      <article key={booking.id} className="booking-card" aria-label={t("myRides.booking", { id: booking.id })}>
         <h3>{vehicleName(booking)}</h3>
         <dl className="pass-details">
-          <dt>State</dt>
-          <dd>{STATE_LABELS[booking.state]}</dd>
-          <dt>From hub</dt>
+          <dt>{t("myRides.stateLabel")}</dt>
+          <dd>{t(`myRides.state.${booking.state}`)}</dd>
+          <dt>{t("common.fromHub")}</dt>
           <dd>{hubName(booking.startHub)}</dd>
-          <dt>Time elapsed</dt>
+          <dt>{t("myRides.elapsed")}</dt>
           <dd className="elapsed">{formatElapsed(elapsed)}</dd>
-          <dt>Planned end</dt>
+          <dt>{t("common.plannedEnd")}</dt>
           <dd>{when(booking.plannedEnd)}</dd>
-          <dt>Deposit held</dt>
+          <dt>{t("common.depositHeld")}</dt>
           <dd className="deposit">{money(booking.deposit.amount, booking)}</dd>
         </dl>
-        {pastPlannedEnd && <p className="warning">{OVERTIME_MAY_APPLY}</p>}
+        {pastPlannedEnd && <p className="warning">{t("myRides.overtimeMayApply")}</p>}
         {errorOf(booking)}
         <form
           className="form"
-          aria-label="End the ride"
+          aria-label={t("myRides.endForm")}
           onSubmit={(event) => {
             event.preventDefault();
             void end(booking, chosenHub);
           }}
         >
           <div className="field">
-            <label htmlFor={`end-hub-${booking.id}`}>End at hub</label>
+            <label htmlFor={`end-hub-${booking.id}`}>{t("myRides.endAtHub")}</label>
             <select
               id={`end-hub-${booking.id}`}
               value={chosenHub}
@@ -327,10 +317,10 @@ export function MyBookingsPage() {
             className="button"
             disabled={busy === booking.id || hubs.length === 0}
           >
-            End ride
+            {t("myRides.endRide")}
           </button>
           {(nearby[booking.id] ?? []).length > 0 && (
-            <ul className="choice-list" aria-label="Nearby hubs with room">
+            <ul className="choice-list" aria-label={t("myRides.nearbyHubs")}>
               {(nearby[booking.id] ?? []).map((suggestion) => (
                 <li key={suggestion.id}>
                   <button
@@ -352,24 +342,26 @@ export function MyBookingsPage() {
 
   function reservedCard(booking: DashboardBooking) {
     return (
-      <article key={booking.id} className="booking-card" aria-label={`Booking ${booking.id}`}>
+      <article key={booking.id} className="booking-card" aria-label={t("myRides.booking", { id: booking.id })}>
         <h3>{vehicleName(booking)}</h3>
         <dl className="pass-details">
-          <dt>State</dt>
-          <dd>{STATE_LABELS[booking.state]}</dd>
-          <dt>From hub</dt>
+          <dt>{t("myRides.stateLabel")}</dt>
+          <dd>{t(`myRides.state.${booking.state}`)}</dd>
+          <dt>{t("common.fromHub")}</dt>
           <dd>{hubName(booking.startHub)}</dd>
-          <dt>Planned</dt>
+          <dt>{t("myRides.planned")}</dt>
           <dd>
             {when(booking.plannedStart)} – {when(booking.plannedEnd)}
           </dd>
-          <dt>Deposit held</dt>
+          <dt>{t("common.depositHeld")}</dt>
           <dd className="deposit">{money(booking.deposit.amount, booking)}</dd>
         </dl>
         {booking.startWindowEndsAt !== null && (
           <p>
-            Start it between {when(booking.plannedStart)} and {when(booking.startWindowEndsAt)} at
-            the hub. If you do not, it expires and your deposit is given back.
+            {t("myRides.startWindow", {
+              start: when(booking.plannedStart),
+              end: when(booking.startWindowEndsAt),
+            })}
           </p>
         )}
         {errorOf(booking)}
@@ -380,7 +372,7 @@ export function MyBookingsPage() {
             disabled={!inStartWindow(booking, now) || busy === booking.id}
             onClick={() => void act(booking, startBooking)}
           >
-            Start ride
+            {t("common.startRide")}
           </button>
           <button
             type="button"
@@ -388,7 +380,7 @@ export function MyBookingsPage() {
             disabled={busy === booking.id}
             onClick={() => void act(booking, cancelBooking)}
           >
-            Cancel booking
+            {t("myRides.cancel")}
           </button>
         </div>
       </article>
@@ -399,10 +391,10 @@ export function MyBookingsPage() {
   function depositOf(booking: DashboardBooking) {
     const amount = booking.deposit.amount;
     if (booking.deposit.status === "HELD") {
-      return <p>{settlementPending(amount, booking.currency)}</p>;
+      return <p>{t("myRides.settlementPending", { amount: money(amount, booking) })}</p>;
     }
     if (booking.deposit.status === "RELEASED" && booking.state !== "COMPLETED") {
-      return <p>{depositReleased(amount, booking.currency)}</p>;
+      return <p>{t("myRides.depositReleased", { amount: money(amount, booking) })}</p>;
     }
     return null;
   }
@@ -411,59 +403,59 @@ export function MyBookingsPage() {
     const ended = booking.state === "COMPLETED";
     const settled = booking.deposit.status !== "HELD";
     return (
-      <article key={booking.id} className="booking-card" aria-label={`Booking ${booking.id}`}>
+      <article key={booking.id} className="booking-card" aria-label={t("myRides.booking", { id: booking.id })}>
         <h3>{vehicleName(booking)}</h3>
         <dl className="pass-details">
-          <dt>State</dt>
-          <dd>{STATE_LABELS[booking.state]}</dd>
+          <dt>{t("myRides.stateLabel")}</dt>
+          <dd>{t(`myRides.state.${booking.state}`)}</dd>
           {ended && booking.startedAt !== null && booking.endedAt !== null ? (
             <>
-              <dt>Period</dt>
+              <dt>{t("myRides.period")}</dt>
               <dd>
                 {when(booking.startedAt)} – {when(booking.endedAt)}
               </dd>
-              <dt>Hubs</dt>
+              <dt>{t("myRides.hubs")}</dt>
               <dd>
                 {booking.startHub.code} → {booking.endHub?.code}
               </dd>
             </>
           ) : (
             <>
-              <dt>Planned</dt>
+              <dt>{t("myRides.planned")}</dt>
               <dd>
                 {when(booking.plannedStart)} – {when(booking.plannedEnd)}
               </dd>
-              <dt>Hub</dt>
+              <dt>{t("myRides.hub")}</dt>
               <dd>{hubName(booking.startHub)}</dd>
             </>
           )}
-          <dt>Deposit</dt>
+          <dt>{t("myRides.deposit")}</dt>
           <dd className="deposit">{money(booking.deposit.amount, booking)}</dd>
           {ended && (
             <>
-              <dt>Late</dt>
-              <dd className="late">{booking.lateMinutes ?? 0} min</dd>
-              <dt>Overtime charge</dt>
+              <dt>{t("myRides.late")}</dt>
+              <dd className="late">{t("myRides.lateMinutes", { count: booking.lateMinutes ?? 0 })}</dd>
+              <dt>{t("myRides.overtime")}</dt>
               <dd className="overtime">{money(booking.overtimeCharge ?? "0.00", booking)}</dd>
             </>
           )}
           {ended && settled && (
             <>
-              <dt>Taken from the deposit</dt>
+              <dt>{t("myRides.taken")}</dt>
               <dd className="captured">{money(booking.deposit.captured, booking)}</dd>
-              <dt>Given back</dt>
+              <dt>{t("myRides.givenBack")}</dt>
               <dd className="released">{money(booking.deposit.released, booking)}</dd>
             </>
           )}
           {settled && (
             <>
-              <dt>Total</dt>
+              <dt>{t("myRides.total")}</dt>
               <dd className="total">{money(booking.total, booking)}</dd>
             </>
           )}
         </dl>
-        {booking.cancelReason !== null && <p>{CANCEL_REASON_LABELS[booking.cancelReason]}</p>}
-        {booking.state === "EXPIRED" && <p>{NOT_STARTED_IN_TIME}</p>}
+        {booking.cancelReason !== null && <p>{t(`myRides.cancelReason.${booking.cancelReason}`)}</p>}
+        {booking.state === "EXPIRED" && <p>{t("myRides.notStartedInTime")}</p>}
         {depositOf(booking)}
       </article>
     );
@@ -472,33 +464,35 @@ export function MyBookingsPage() {
   return (
     <main className="page">
       <Logo />
+      <LanguageSelector />
       <section className="card card-wide">
-        <h1>My rides</h1>
+        <h1>{t("common.myRides")}</h1>
         <p className="muted">
-          <Link to="/">Back to home</Link> · <Link to="/vehicles/search">Find a vehicle</Link>
+          <Link to="/">{t("common.backToHome")}</Link> ·{" "}
+          <Link to="/vehicles/search">{t("common.findVehicle")}</Link>
         </p>
 
-        {state === "loading" && <p>Loading your rides…</p>}
+        {state === "loading" && <p>{t("myRides.loading")}</p>}
         {state === "error" && (
           <p role="alert" className="form-error">
-            {GENERIC_ERROR}
+            {t("common.genericError")}
           </p>
         )}
-        {state === "ready" && empty && <p>{NO_RIDES}</p>}
+        {state === "ready" && empty && <p>{t("myRides.noRides")}</p>}
 
         {state === "ready" && !empty && (
           <>
             <section aria-labelledby="now-heading">
-              <h2 id="now-heading">Now</h2>
-              {ongoing.length === 0 && <p className="muted">{NOTHING_NOW}</p>}
+              <h2 id="now-heading">{t("myRides.now")}</h2>
+              {ongoing.length === 0 && <p className="muted">{t("myRides.nothingNow")}</p>}
               {ongoing.map((booking) =>
                 booking.state === "ACTIVE" ? activeCard(booking) : reservedCard(booking),
               )}
             </section>
 
             <section aria-labelledby="history-heading">
-              <h2 id="history-heading">History</h2>
-              {history.items.length === 0 && <p className="muted">No past rides yet.</p>}
+              <h2 id="history-heading">{t("myRides.history")}</h2>
+              {history.items.length === 0 && <p className="muted">{t("myRides.noPast")}</p>}
               {history.items.map(pastCard)}
               {history.page + 1 < history.totalPages && (
                 <button
@@ -507,7 +501,7 @@ export function MyBookingsPage() {
                   disabled={loadingMore}
                   onClick={() => void showMore()}
                 >
-                  Show more
+                  {t("myRides.showMore")}
                 </button>
               )}
             </section>
