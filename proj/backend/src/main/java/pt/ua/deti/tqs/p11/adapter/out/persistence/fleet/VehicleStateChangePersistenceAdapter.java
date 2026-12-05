@@ -30,10 +30,14 @@ class VehicleStateChangePersistenceAdapter implements VehicleStateChangeReposito
         .toList();
   }
 
-  /** Grouped by vehicle; within a vehicle, ordered by the generated id (the recording order). */
+  /**
+   * Grouped by vehicle; within a vehicle, in time order, and changes at the same instant in the
+   * order they were recorded. Time, not the id, because past changes can be recorded later (the
+   * demo history, KAN-752).
+   */
   @Override
   public List<VehicleStateChange> findAllBefore(Instant at) {
-    return repository.findByChangedAtBeforeOrderByVehicleIdAscIdAsc(at).stream()
+    return repository.findByChangedAtBeforeOrderByVehicleIdAscChangedAtAscIdAsc(at).stream()
         .map(VehicleStateChangeJpaEntity::toDomain)
         .toList();
   }

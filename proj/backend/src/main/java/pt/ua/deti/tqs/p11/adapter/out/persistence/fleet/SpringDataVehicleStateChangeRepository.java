@@ -10,5 +10,6 @@ interface SpringDataVehicleStateChangeRepository
 
   List<VehicleStateChangeJpaEntity> findByVehicleIdOrderById(UUID vehicleId);
 
-  List<VehicleStateChangeJpaEntity> findByChangedAtBeforeOrderByVehicleIdAscIdAsc(Instant at);
+  List<VehicleStateChangeJpaEntity> findByChangedAtBeforeOrderByVehicleIdAscChangedAtAscIdAsc(
+      Instant at);
 }
