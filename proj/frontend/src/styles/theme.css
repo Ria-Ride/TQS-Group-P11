@@ -115,6 +115,8 @@ a:hover {
 
 .field {
   display: grid;
+  /* minmax(0, ...): a long option in a select cannot widen the field past its container (US16) */
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
 
@@ -204,6 +206,8 @@ a:hover {
 }
 
 .field select {
+  min-width: 0;
+  max-width: 100%;
   font: inherit;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--color-border);
@@ -341,6 +345,8 @@ a:hover {
 
 .search-filters .field {
   flex: 1 1 12rem;
+  /* A flex item is otherwise as wide as its longest content, such as a long hub name (US16). */
+  min-width: 0;
 }
 
 .fleet-table tr.unbookable {
