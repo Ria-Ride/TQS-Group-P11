@@ -59,6 +59,32 @@ vulnerabilities:
   - {id: CVE-2026-78669, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
   - {id: CVE-2026-97031, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
 
+  # postgres:18-alpine, eclipse-mosquitto:2.0.23, tqs-telemetry-simulator:1.0.1: Alpine 3.24
+  # published the fixes on 2026-12-01 (busybox 1.37.0-r32, openssl 3.5.10-r0) but these images are
+  # not rebuilt yet. Our own images install them (apk upgrade in the runtime stage).
+  - id: CVE-2026-140044
+    purls: &busybox-r31
+      - "pkg:apk/alpine/busybox@1.37.0-r31"
+      - "pkg:apk/alpine/busybox-binsh@1.37.0-r31"
+      - "pkg:apk/alpine/ssl_client@1.37.0-r31"
+    statement: >-
+      Information disclosure in the BusyBox HTTP daemon (httpd applet). None of these images runs
+      httpd: they run PostgreSQL, Mosquitto and a Java application. Remove when they are rebuilt.
+    expired_at: 2026-12-14
+  - id: CVE-2026-107494
+    purls: &openssl-359
+      - "pkg:apk/alpine/libssl3@3.5.9-r0"
+      - "pkg:apk/alpine/libcrypto3@3.5.9-r0"
+      - "pkg:apk/alpine/libssl3@3.5.9-r1"
+      - "pkg:apk/alpine/libcrypto3@3.5.9-r1"
+      - "pkg:apk/alpine/openssl@3.5.9-r1"
+    statement: &openssl-quic-reason >-
+      Denial of service in OpenSSL's QUIC implementation. PostgreSQL and Mosquitto use TLS over TCP
+      only, and the simulator is Java (JDK TLS, not OpenSSL); none of them speaks QUIC, and the
+      database and broker have no published port. Remove when the images are rebuilt.
+    expired_at: &openssl-review 2026-12-14
+  - {id: CVE-2026-124709, purls: *openssl-359, statement: *openssl-quic-reason, expired_at: *openssl-review}
+
 misconfigurations:
   # LOW, reported for the three Dockerfiles. Docker Compose defines the health check of each
   # service (docker-compose.yml), where the start-up order of the stack depends on it; a second one
