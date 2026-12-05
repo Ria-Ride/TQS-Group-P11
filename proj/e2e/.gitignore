@@ -1,0 +1,5 @@
+# Playwright output, recreated on every run
+test-results/
+playwright-report/
+blob-report/
+results/
