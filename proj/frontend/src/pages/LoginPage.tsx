@@ -1,19 +1,15 @@
 import { useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { login } from "../api/auth";
 import { ApiError, type FieldErrors } from "../api/client";
 import { saveSession } from "../auth/session";
 import { AuthLayout } from "../components/AuthLayout";
 import { TextField } from "../components/TextField";
-import { friendlyFieldErrors, GENERIC_ERROR } from "./messages";
-
-const FIELD_MESSAGES = {
-  email: "Enter your email.",
-  password: "Enter your password.",
-};
-const INVALID_CREDENTIALS = "The email or password is incorrect.";
+import { friendlyFieldErrors } from "./messages";
 
 export function LoginPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,11 +27,14 @@ export function LoginPage() {
       navigate("/", { replace: true });
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        setFormError(INVALID_CREDENTIALS);
+        setFormError(t("login.invalidCredentials"));
       } else if (error instanceof ApiError && error.status === 400) {
-        setFieldErrors(friendlyFieldErrors(error.fieldErrors, FIELD_MESSAGES));
+        setFieldErrors(friendlyFieldErrors(error.fieldErrors, {
+            email: t("login.emailMissing"),
+            password: t("login.passwordMissing"),
+          }));
       } else {
-        setFormError(GENERIC_ERROR);
+        setFormError(t("common.genericError"));
       }
     } finally {
       setSubmitting(false);
@@ -43,7 +42,7 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout title="Log in">
+    <AuthLayout title={t("login.title")}>
       <form
         className="form"
         noValidate
@@ -59,7 +58,7 @@ export function LoginPage() {
         )}
         <TextField
           id="email"
-          label="Email"
+          label={t("login.email")}
           type="email"
           autoComplete="email"
           value={email}
@@ -68,7 +67,7 @@ export function LoginPage() {
         />
         <TextField
           id="password"
-          label="Password"
+          label={t("login.password")}
           type="password"
           autoComplete="current-password"
           value={password}
@@ -76,11 +75,11 @@ export function LoginPage() {
           error={fieldErrors.password}
         />
         <button type="submit" className="button" disabled={submitting}>
-          Log in
+          {t("login.title")}
         </button>
       </form>
       <p className="switch">
-        New here? <Link to="/register">Create a guest account</Link>
+        <Trans i18nKey="login.newHere" components={{ a: <Link to="/register" /> }} />
       </p>
     </AuthLayout>
   );

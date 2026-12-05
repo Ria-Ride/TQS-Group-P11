@@ -9,8 +9,9 @@ COPY src/ src/
 # Tests run in CI (integration tests need Docker, not available inside this build).
 RUN sh ./mvnw -B -q package -DskipTests
 
-# Stage 2: run the jar on a JRE only, as a non-root user.
-FROM eclipse-temurin:21-jre-alpine
+# Stage 2: run the jar on a JRE only, as a non-root user. CI rebuilds this stage on every run
+# (no-cache-filters: runtime), so the apk upgrade below never comes from an old layer cache.
+FROM eclipse-temurin:21-jre-alpine AS runtime
 # Install the latest Alpine security fixes, not only those in the last base image release (Q6).
 RUN apk upgrade --no-cache && addgroup -S app && adduser -S app -G app
 WORKDIR /app
