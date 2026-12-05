@@ -1,5 +1,6 @@
 package pt.ua.deti.tqs.p11.adapter.out.persistence.maintenance;
 
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -74,5 +75,12 @@ class TicketPersistenceAdapter implements TicketRepository {
   @Override
   public boolean existsOpenFor(UUID vehicleId) {
     return repository.existsByVehicleIdAndStateIn(vehicleId, OPEN_STATES);
+  }
+
+  @Override
+  public List<MaintenanceTicket> findClosedBetween(Instant from, Instant to) {
+    return repository.findByClosedAtGreaterThanEqualAndClosedAtLessThan(from, to).stream()
+        .map(TicketJpaEntity::toDomain)
+        .toList();
   }
 }

@@ -31,6 +31,7 @@ import pt.ua.deti.tqs.p11.application.fleet.HubNotFoundException;
 import pt.ua.deti.tqs.p11.application.fleet.VehicleCodeAlreadyInUseException;
 import pt.ua.deti.tqs.p11.application.fleet.VehicleHasOpenTicketException;
 import pt.ua.deti.tqs.p11.application.fleet.VehicleNotFoundException;
+import pt.ua.deti.tqs.p11.application.kpi.InvalidPeriodException;
 import pt.ua.deti.tqs.p11.application.maintenance.FaultAlreadyCoveredException;
 import pt.ua.deti.tqs.p11.application.maintenance.TicketNotFoundException;
 import pt.ua.deti.tqs.p11.application.maintenance.VehicleRetiredException;
@@ -49,6 +50,7 @@ import pt.ua.deti.tqs.p11.domain.booking.BookingTransitionNotAllowedException;
 import pt.ua.deti.tqs.p11.domain.fleet.CapacityBelowVehiclesHeldException;
 import pt.ua.deti.tqs.p11.domain.fleet.ForbiddenTransitionException;
 import pt.ua.deti.tqs.p11.domain.fleet.HubFullException;
+import pt.ua.deti.tqs.p11.domain.kpi.InvalidServiceLevelException;
 import pt.ua.deti.tqs.p11.domain.maintenance.ForbiddenTicketTransitionException;
 import pt.ua.deti.tqs.p11.domain.maintenance.NotAFieldTechnicianException;
 import pt.ua.deti.tqs.p11.domain.maintenance.NotTheAssignedTechnicianException;
@@ -210,6 +212,19 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(InvalidCredentialsException.class)
   ProblemDetail invalidCredentials(InvalidCredentialsException e) {
     return problem(HttpStatus.UNAUTHORIZED, e.getMessage(), Map.of());
+  }
+
+  /** US15: a KPI period that cannot be read. */
+  @ExceptionHandler(InvalidPeriodException.class)
+  ProblemDetail invalidPeriod(InvalidPeriodException e) {
+    return problem(HttpStatus.BAD_REQUEST, INVALID_FIELDS, Map.of("period", e.getMessage()));
+  }
+
+  /** US15, BR22: an availability target outside its limits. */
+  @ExceptionHandler(InvalidServiceLevelException.class)
+  ProblemDetail invalidServiceLevel(InvalidServiceLevelException e) {
+    return problem(
+        HttpStatus.BAD_REQUEST, INVALID_FIELDS, Map.of("availabilityTarget", e.getMessage()));
   }
 
   @ExceptionHandler({

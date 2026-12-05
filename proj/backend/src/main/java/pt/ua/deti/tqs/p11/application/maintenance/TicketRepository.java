@@ -1,5 +1,6 @@
 package pt.ua.deti.tqs.p11.application.maintenance;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -33,4 +34,7 @@ public interface TicketRepository {
 
   /** BR16, BR20: whether the vehicle has any open ticket, whatever its fault. */
   boolean existsOpenFor(UUID vehicleId);
+
+  /** US15: the tickets closed in [from, to). */
+  List<MaintenanceTicket> findClosedBetween(Instant from, Instant to);
 }

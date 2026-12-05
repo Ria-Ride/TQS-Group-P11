@@ -111,4 +111,11 @@ class BookingPersistenceAdapter implements BookingRepository {
         size,
         found.getTotalElements());
   }
+
+  @Override
+  public List<Booking> findStartedBetween(Instant from, Instant to) {
+    return repository.findByStartedAtGreaterThanEqualAndStartedAtLessThan(from, to).stream()
+        .map(BookingJpaEntity::toDomain)
+        .toList();
+  }
 }
