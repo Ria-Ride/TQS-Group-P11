@@ -2,6 +2,8 @@ package pt.ua.deti.tqs.p11.e2e.support;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Map;
@@ -30,6 +32,9 @@ public final class TestData {
 
   private static final AtomicInteger COUNTER = new AtomicInteger();
   private static final ZoneId LISBON = ZoneId.of("Europe/Lisbon");
+  private static final String PARTNER_HOTEL = "E2E Partner Hotel";
+  private static final int PARTNER_DISCOUNT_PERCENT = 10;
+  private static final Duration TELEMETRY_POLL = Duration.ofSeconds(2);
 
   private final ApiClient api;
   private final String adminToken;
@@ -122,7 +127,7 @@ public final class TestData {
   }
 
   /**
-   * A new stay code at a partner hotel with a discount, valid from yesterday to three days from
+   * A new stay code at the test's partner hotel (10 % off), valid from yesterday to three days from
    * now. A code links to one account only (BR9), so every run needs its own.
    */
   public String stayCode(String clientManagerToken) {
@@ -138,21 +143,85 @@ public final class TestData {
     return stay.get("code").getAsString();
   }
 
-  /** The first partner hotel that gives a discount; one is created if there is none. */
+  /**
+   * The test's own partner hotel, with a 10 % discount, so the expected price does not depend on
+   * the hotels of the deployment. Created on the first run, found again on the next ones.
+   */
   private String partnerHotelId(String clientManagerToken) {
     JsonElement hotels = api.get("/partner-accommodations", clientManagerToken);
     for (JsonElement element : hotels.getAsJsonArray()) {
       JsonObject hotel = element.getAsJsonObject();
-      if (hotel.get("discountPercent").getAsInt() > 0) {
+      if (PARTNER_HOTEL.equals(hotel.get("name").getAsString())
+          && hotel.get("discountPercent").getAsInt() == PARTNER_DISCOUNT_PERCENT) {
         return hotel.get("id").getAsString();
       }
     }
     return api.create(
             "/partner-accommodations",
             clientManagerToken,
-            Map.of("name", "E2E Partner Hotel", "discountPercent", 10))
+            Map.of("name", PARTNER_HOTEL, "discountPercent", PARTNER_DISCOUNT_PERCENT))
         .get("id")
         .getAsString();
+  }
+
+  /** A hub and one of its vehicles that the tourist can book now. */
+  public record BookableVehicle(Hub hub, String vehicleCode) {}
+
+  /**
+   * The first vehicle of the type that the tourist can book now, at any hub. The fleet and its
+   * batteries come from the demo fleet and the simulator, so which vehicle that is depends on the
+   * stack; telemetry arrives every 10 s, so this waits for it up to {@code patience}.
+   */
+  public BookableVehicle bookableVehicle(String touristToken, String type, Duration patience) {
+    Instant deadline = Instant.now().plus(patience);
+    while (true) {
+      for (JsonElement element : api.get("/hubs", touristToken).getAsJsonArray()) {
+        JsonObject hub = element.getAsJsonObject();
+        String hubId = hub.get("id").getAsString();
+        JsonElement vehicles = api.get("/hubs/" + hubId + "/vehicles?type=" + type, touristToken);
+        for (JsonElement candidate : vehicles.getAsJsonArray()) {
+          JsonObject vehicle = candidate.getAsJsonObject();
+          if (vehicle.get("bookable").getAsBoolean()) {
+            return new BookableVehicle(hubOf(hub), vehicle.get("code").getAsString());
+          }
+        }
+      }
+      if (Instant.now().isAfter(deadline)) {
+        throw new IllegalStateException("No bookable " + type + " at any hub: is telemetry on?");
+      }
+      pause(TELEMETRY_POLL);
+    }
+  }
+
+  /** Another hub than the given one, with a free slot to end a ride at (BR14). */
+  public Hub otherHubWithRoom(String token, String hubId) {
+    for (JsonElement element : api.get("/hubs", token).getAsJsonArray()) {
+      JsonObject hub = element.getAsJsonObject();
+      if (!hub.get("id").getAsString().equals(hubId)
+          && hub.get("vehiclesHeld").getAsInt() < hub.get("capacity").getAsInt()) {
+        return hubOf(hub);
+      }
+    }
+    throw new IllegalStateException("No other hub with a free slot");
+  }
+
+  /** The vehicle's lifecycle state, such as "AVAILABLE" (BR16). */
+  public String vehicleState(String token, String vehicleId) {
+    return api.get("/vehicles/" + vehicleId, token).getAsJsonObject().get("state").getAsString();
+  }
+
+  private static Hub hubOf(JsonObject hub) {
+    return new Hub(
+        hub.get("id").getAsString(), hub.get("code").getAsString(), hub.get("name").getAsString());
+  }
+
+  private static void pause(Duration duration) {
+    try {
+      Thread.sleep(duration.toMillis());
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException("Interrupted while waiting for telemetry", e);
+    }
   }
 
   private Account account(String name, String role, boolean fieldTechnician) {
