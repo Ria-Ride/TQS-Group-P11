@@ -105,14 +105,16 @@ class SecurityConfiguration {
                     "/stay-codes",
                     "/partner-accommodations",
                     "/usage-rules/versions",
-                    "/kpis")
+                    "/kpis",
+                    "/kpis/technical",
+                    "/service-level")
                 .hasAnyRole(CLIENT_MANAGER, ADMIN)
                 .requestMatchers(
                     HttpMethod.POST, "/pass-types", "/stay-codes", "/partner-accommodations")
                 .hasAnyRole(CLIENT_MANAGER, ADMIN)
                 .requestMatchers(HttpMethod.PATCH, "/vehicle-types/{type}", "/pass-types/{id}")
                 .hasAnyRole(CLIENT_MANAGER, ADMIN)
-                .requestMatchers(HttpMethod.PUT, "/usage-rules")
+                .requestMatchers(HttpMethod.PUT, "/usage-rules", "/service-level")
                 .hasAnyRole(CLIENT_MANAGER, ADMIN)
                 // Tourist flows (US03-US07). Ownership of a booking is checked in its story.
                 .requestMatchers(

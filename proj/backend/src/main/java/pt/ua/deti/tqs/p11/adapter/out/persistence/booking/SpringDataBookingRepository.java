@@ -23,4 +23,7 @@ interface SpringDataBookingRepository extends JpaRepository<BookingJpaEntity, UU
 
   Page<BookingJpaEntity> findByAccountIdAndStateIn(
       UUID accountId, Collection<BookingState> states, Pageable pageable);
+
+  List<BookingJpaEntity> findByStartedAtGreaterThanEqualAndStartedAtLessThan(
+      Instant from, Instant to);
 }

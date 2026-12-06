@@ -65,6 +65,7 @@ export const de: Messages = {
     maintenanceTickets: "Wartungsaufträge",
     myTickets: "Meine Aufträge",
     manageService: "Dienst verwalten",
+    serviceKpis: "Dienst-Kennzahlen",
     manageAccounts: "Konten verwalten",
     loading: "Dein Konto wird geladen…",
     logOut: "Abmelden",

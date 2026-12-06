@@ -12,6 +12,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import pt.ua.deti.tqs.p11.application.fleet.HubManagementUseCase;
 import pt.ua.deti.tqs.p11.application.fleet.HubOccupancy;
 import pt.ua.deti.tqs.p11.application.fleet.RegisterHubCommand;
@@ -37,6 +38,9 @@ class DemoFleetConfiguration {
   private static final Logger LOG = LoggerFactory.getLogger(DemoFleetConfiguration.class);
   private static final String RESOURCE = "/demo/fleet.json";
 
+  /** The order of the runner: the demo history (KAN-752) needs the fleet first. */
+  static final int ORDER = 0;
+
   /** The file, as read. */
   record DemoFleet(List<DemoHub> hubs, List<DemoVehicle> vehicles) {}
 
@@ -45,6 +49,7 @@ class DemoFleetConfiguration {
   record DemoVehicle(String code, VehicleType type, String hub) {}
 
   @Bean
+  @Order(ORDER)
   ApplicationRunner demoFleet(
       HubManagementUseCase hubs, VehicleLifecycleUseCase vehicles, VehicleRepository stored)
       throws IOException {

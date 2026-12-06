@@ -231,7 +231,8 @@ class TechnicianTicketsUseCaseTest {
     assertThat(saved.getValue().currentHub()).contains(HUB_03_ID);
     verify(history)
         .save(
-            new VehicleStateChange(BIKE_ID, VehicleState.MAINTENANCE, VehicleState.AVAILABLE, NOW));
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.MAINTENANCE, VehicleState.AVAILABLE, NOW, HUB_03_ID));
   }
 
   @Test

@@ -51,3 +51,6 @@ POST,/tickets/{id}/start,N,N,Y,N,Y
 POST,/tickets/{id}/close,N,N,Y,N,Y
 GET,/fleet/overview,N,N,Y,N,Y
 GET,/kpis,N,N,N,Y,Y
+GET,/kpis/technical,N,N,N,Y,Y
+GET,/service-level,N,N,N,Y,Y
+PUT,/service-level,N,N,N,Y,Y

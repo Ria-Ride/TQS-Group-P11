@@ -1,5 +1,6 @@
 package pt.ua.deti.tqs.p11.adapter.out.persistence.fleet;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -25,6 +26,18 @@ class VehicleStateChangePersistenceAdapter implements VehicleStateChangeReposito
   @Override
   public List<VehicleStateChange> findByVehicleId(UUID vehicleId) {
     return repository.findByVehicleIdOrderById(vehicleId).stream()
+        .map(VehicleStateChangeJpaEntity::toDomain)
+        .toList();
+  }
+
+  /**
+   * Grouped by vehicle; within a vehicle, in time order, and changes at the same instant in the
+   * order they were recorded. Time, not the id, because past changes can be recorded later (the
+   * demo history, KAN-752).
+   */
+  @Override
+  public List<VehicleStateChange> findAllBefore(Instant at) {
+    return repository.findByChangedAtBeforeOrderByVehicleIdAscChangedAtAscIdAsc(at).stream()
         .map(VehicleStateChangeJpaEntity::toDomain)
         .toList();
   }

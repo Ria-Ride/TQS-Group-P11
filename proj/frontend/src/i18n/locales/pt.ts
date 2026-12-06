@@ -65,6 +65,7 @@ export const pt: Messages = {
     maintenanceTickets: "Pedidos de manutenção",
     myTickets: "Os meus pedidos",
     manageService: "Gerir o serviço",
+    serviceKpis: "Indicadores do serviço",
     manageAccounts: "Gerir contas",
     loading: "A carregar a sua conta…",
     logOut: "Terminar sessão",

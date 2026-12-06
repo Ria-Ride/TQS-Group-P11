@@ -3,9 +3,11 @@ package pt.ua.deti.tqs.p11.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import pt.ua.deti.tqs.p11.adapter.metrics.MicrometerTechnicalMetrics;
 import pt.ua.deti.tqs.p11.adapter.out.telemetry.LoggingVehicleCommands;
 import pt.ua.deti.tqs.p11.adapter.out.telemetry.MqttVehicleCommandPublisher;
 import pt.ua.deti.tqs.p11.application.DirectTransactionRunner;
@@ -26,7 +28,10 @@ class TelemetryConfigurationTest {
           .withBean(VehicleRepository.class, () -> mock(VehicleRepository.class))
           .withBean(TransactionRunner.class, DirectTransactionRunner::new)
           .withBean(FaultReportListener.class, () -> mock(FaultReportListener.class))
-          .withBean(Clock.class, Clock::systemUTC);
+          .withBean(Clock.class, Clock::systemUTC)
+          .withBean(
+              MicrometerTechnicalMetrics.class,
+              () -> new MicrometerTechnicalMetrics(new SimpleMeterRegistry(), Clock.systemUTC()));
 
   @Test
   void telemetryOff_commandsAreOnlyLogged() {

@@ -35,4 +35,7 @@ public interface BookingRepository {
    * @param size how many bookings a page has, at least 1
    */
   ResultPage<Booking> findPastByAccount(UUID accountId, int page, int size);
+
+  /** US15: the bookings whose use started in [from, to), whatever their state now. */
+  List<Booking> findStartedBetween(Instant from, Instant to);
 }

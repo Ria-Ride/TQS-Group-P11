@@ -37,6 +37,10 @@ class VehicleStateChangeJpaEntity {
   @Column(name = "changed_at", nullable = false)
   private Instant changedAt;
 
+  /** Null only for rows recorded before KAN-67 whose hub could not be recovered. */
+  @Column(name = "hub_id")
+  private UUID hubId;
+
   /** For JPA only. */
   protected VehicleStateChangeJpaEntity() {}
 
@@ -46,10 +50,11 @@ class VehicleStateChangeJpaEntity {
     entity.fromState = change.from();
     entity.toState = change.to();
     entity.changedAt = change.at();
+    entity.hubId = change.hubId();
     return entity;
   }
 
   VehicleStateChange toDomain() {
-    return new VehicleStateChange(vehicleId, fromState, toState, changedAt);
+    return new VehicleStateChange(vehicleId, fromState, toState, changedAt, hubId);
   }
 }

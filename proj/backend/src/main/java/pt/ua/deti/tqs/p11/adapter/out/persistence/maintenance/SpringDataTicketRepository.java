@@ -1,5 +1,6 @@
 package pt.ua.deti.tqs.p11.adapter.out.persistence.maintenance;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -20,4 +21,6 @@ interface SpringDataTicketRepository extends JpaRepository<TicketJpaEntity, UUID
       UUID technicianId, Collection<TicketState> states);
 
   boolean existsByVehicleIdAndStateIn(UUID vehicleId, Collection<TicketState> states);
+
+  List<TicketJpaEntity> findByClosedAtGreaterThanEqualAndClosedAtLessThan(Instant from, Instant to);
 }

@@ -74,7 +74,7 @@ public class FleetSteps {
   }
 
   private UUID hubId(String code) {
-    return operator.getList("/hubs").getBody().stream()
+    return operator().getList("/hubs").getBody().stream()
         .filter(hub -> code.equals(hub.get("code")))
         .map(hub -> UUID.fromString((String) hub.get("id")))
         .findFirst()
@@ -102,7 +102,7 @@ public class FleetSteps {
   }
 
   private UUID createHub(String code, int capacity) {
-    return id(created(operator.registerHub(code, "Hub " + code, 40.6405, -8.6538, capacity)));
+    return id(created(operator().registerHub(code, "Hub " + code, 40.6405, -8.6538, capacity)));
   }
 
   /** Setup transitions must work; a failure here is a broken setup, not the scenario's outcome. */

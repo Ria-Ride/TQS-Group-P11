@@ -163,7 +163,9 @@ class ManageBookingUseCaseTest {
     assertThat(started.startedAt()).isEqualTo(now);
     verify(bookings).save(started);
     verify(history)
-        .save(new VehicleStateChange(BIKE_ID, VehicleState.RESERVED, VehicleState.IN_USE, now));
+        .save(
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.RESERVED, VehicleState.IN_USE, now, HUB_ID));
   }
 
   /** As in US04: the unlock goes out once the booking is stored; the deposit stays held. */
@@ -247,7 +249,9 @@ class ManageBookingUseCaseTest {
     assertThat(cancelled.state()).isEqualTo(BookingState.CANCELLED);
     assertThat(cancelled.cancelReason()).isEqualTo(CancelReason.TOURIST);
     verify(history)
-        .save(new VehicleStateChange(BIKE_ID, VehicleState.RESERVED, VehicleState.AVAILABLE, now));
+        .save(
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.RESERVED, VehicleState.AVAILABLE, now, HUB_ID));
   }
 
   @Test
@@ -325,7 +329,9 @@ class ManageBookingUseCaseTest {
     assertThat(expired).isEqualTo(1);
     verify(bookings).save(argThat(saved -> saved.state() == BookingState.EXPIRED));
     verify(history)
-        .save(new VehicleStateChange(BIKE_ID, VehicleState.RESERVED, VehicleState.AVAILABLE, now));
+        .save(
+            new VehicleStateChange(
+                BIKE_ID, VehicleState.RESERVED, VehicleState.AVAILABLE, now, HUB_ID));
     assertThat(gateway.releases()).containsExactly(PAYMENT_ID);
     verify(payments)
         .save(Payment.depositReleased(PAYMENT_ID, ANA, DEPOSIT, "au_1", BOOKING_ID, now));

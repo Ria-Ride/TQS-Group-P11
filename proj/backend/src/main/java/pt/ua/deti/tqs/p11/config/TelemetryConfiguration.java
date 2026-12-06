@@ -9,6 +9,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import pt.ua.deti.tqs.p11.adapter.in.telemetry.MqttTelemetryConnection;
 import pt.ua.deti.tqs.p11.adapter.in.telemetry.MqttTelemetrySubscriber;
+import pt.ua.deti.tqs.p11.adapter.metrics.LagMeasuringTelemetryIngestion;
+import pt.ua.deti.tqs.p11.adapter.metrics.MicrometerTechnicalMetrics;
 import pt.ua.deti.tqs.p11.adapter.out.telemetry.LoggingVehicleCommands;
 import pt.ua.deti.tqs.p11.adapter.out.telemetry.MqttVehicleCommandPublisher;
 import pt.ua.deti.tqs.p11.application.TransactionRunner;
@@ -27,10 +29,16 @@ import pt.ua.deti.tqs.p11.application.telemetry.TelemetryIngestionUseCase;
 @EnableConfigurationProperties(TelemetryProperties.class)
 class TelemetryConfiguration {
 
+  /** US15: wrapped so the lag of every reading is measured on its way in. */
   @Bean
   TelemetryIngestionPort telemetryIngestionPort(
-      VehicleRepository vehicles, TransactionRunner transactions, FaultReportListener faults) {
-    return new TelemetryIngestionUseCase(vehicles, transactions, faults);
+      VehicleRepository vehicles,
+      TransactionRunner transactions,
+      FaultReportListener faults,
+      MicrometerTechnicalMetrics metrics,
+      Clock clock) {
+    return new LagMeasuringTelemetryIngestion(
+        new TelemetryIngestionUseCase(vehicles, transactions, faults), metrics, clock);
   }
 
   /**
