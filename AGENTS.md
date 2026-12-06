@@ -59,7 +59,8 @@ Status legend: items marked **[TBD]** are not decided yet. Do not invent a value
 | --------------------- | ----------------------------------------------------------------------------------- |
 | Backend               | Java 21, Spring Boot (stable, same version as labs)                                 |
 | Build                 | Maven, wrapper `./mvnw` (`mvnw.cmd` on Windows)                                     |
-| Frontend              | React + Vite + TypeScript; E2E with Playwright                                      |
+| Frontend              | React + Vite + TypeScript                                                           |
+| E2E tests             | Playwright for Java with JUnit 5, in `proj/e2e` (own Maven module, own wrapper)     |
 | DB                    | PostgreSQL (Testcontainers for integration tests)                                   |
 | Messaging / telemetry | MQTT, following the simulator contract v1.0.0 (`contract/` in the simulator repository); simulator behind **one port + adapter**; broker Eclipse Mosquitto 2.0.22 |
 | Telemetry simulator   | Separate repository [o-reis/tqs-telemetry-simulator](https://github.com/o-reis/tqs-telemetry-simulator): Java 21, Spring Boot, Maven, HiveMQ MQTT Client (Mosquitto in integration tests); own CI at the same level as the backend; image published to GHCR from `main` |
@@ -91,7 +92,7 @@ proj/
   backend/                 Spring Boot, Maven (own pom.xml, mvnw)
   frontend/                React + Vite + TypeScript
   simulator/               fleet telemetry simulator: separate repository, cloned here locally, git-ignored
-  e2e/                     Playwright/Selenium tests, NOT in default build
+  e2e/                     Playwright for Java end-to-end tests (own pom.xml), NOT in default build
   load/                    k6 scripts + thresholds from the SLOs
 ```
 
@@ -133,6 +134,23 @@ Conventions:
 
 - Unit tests: `*Test` (Surefire). Integration tests: `*IT` (Failsafe). **They must run separately** (T3).
 - E2E (T4) and load tests (T5) are **not** part of the default build; run on demand / dedicated pipeline job.
+
+End-to-end tests (`proj/e2e`, Playwright for Java), against a running stack:
+
+```bash
+docker compose down --volumes            # from the repository root: start from an empty database
+SIMULATOR_SCENARIO_FILE=classpath:scenarios/minimal.yml docker compose up --build --detach --wait
+cd proj/e2e
+set -a; source ../../.env; set +a        # the tests log in as ADMIN_EMAIL to create their data
+./mvnw test                              # HEADED=true shows the browser; BASE_URL if not http://localhost
+```
+
+- One journey per test class in `journeys/` (scenario S1, S3, S4 of the Product Specs, and US16), tagged
+  with its scenario and stories; page objects in `pages/`, found by role and label; data a journey does
+  not test is created through the API (`support/TestData`), with codes and emails unique per run.
+- A trace of every test is written to `target/playwright-traces/`; drop it on https://trace.playwright.dev.
+- `minimal.yml` (one hub, no faults) keeps the tourist journey fast: a vehicle unlocked there stays at its
+  hub, so it can lock at once. CI uses the same scenario (`extended-tests.yml`).
 - Before saying work is done, run at least `./mvnw clean verify` and report the real result.
 
 ---

@@ -2,7 +2,8 @@
 # Backend also runs mutation testing (pull requests) and SonarCloud analysis with the quality gate
 # (pull requests from this repository, and main). The backend job is a required check on main, so a
 # pull request that fails the gate cannot be merged. The simulator has its own repository and CI.
-# E2E and load tests are in extended-tests.yml, outside the default build.
+# E2E and load tests are in extended-tests.yml, outside the default build; here, e2e-check only
+# compiles the E2E tests and checks their format, so a pull request cannot break them unnoticed.
 name: CI
 
 on:
@@ -124,3 +125,23 @@ jobs:
       - name: Coverage
         working-directory: proj/frontend
         run: npm run test:coverage
+
+  # The end-to-end tests run outside the default build (extended-tests.yml), so a pull request that
+  # breaks a page object or the test data setup would only fail after the merge. This job compiles
+  # them and checks their format on every push and pull request, with no stack and no browser.
+  e2e-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: proj/e2e/pom.xml
+
+      # sh ./mvnw, as in the Dockerfiles, so the wrapper runs whatever its file mode in git.
+      - name: Compile and check the format of the E2E tests
+        working-directory: proj/e2e
+        run: sh ./mvnw -B spotless:check test-compile
