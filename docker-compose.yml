@@ -69,6 +69,12 @@ services:
       APP_TELEMETRY_ENABLED: ${APP_TELEMETRY_ENABLED:-true}
       APP_TELEMETRY_HOST: broker
       APP_DEMO_SEED_FLEET: ${APP_DEMO_SEED_FLEET:-true}
+      # KAN-752: 14 days of past rides, repairs and tickets, so the dashboards are not empty. The
+      # demo tourist is the one deploy/seed-demo-users.sh creates, with DEMO_USERS_PASSWORD; without
+      # it, the history is still seeded but no tourist can log in to see it.
+      APP_DEMO_SEED_HISTORY: ${APP_DEMO_SEED_HISTORY:-true}
+      DEMO_TOURIST_EMAIL: ${DEMO_TOURIST_EMAIL:-tourist@demo.example}
+      DEMO_TOURIST_PASSWORD: ${DEMO_USERS_PASSWORD:-}
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
