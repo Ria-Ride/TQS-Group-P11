@@ -36,6 +36,11 @@ public final class HomePage {
     return new TechnicianTicketsPage(page);
   }
 
+  public KpiPage serviceKpis() {
+    follow("Service KPIs");
+    return new KpiPage(page);
+  }
+
   public BuyPassPage buyPass() {
     follow("Buy a pass");
     return new BuyPassPage(page);
