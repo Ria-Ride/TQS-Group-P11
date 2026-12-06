@@ -6,9 +6,15 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.SelectOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 /** /vehicles/search: vehicles of a hub by type (US02), and starting a ride now (US04). */
 public final class SearchPage {
+
+  /** The value format of an {@code <input type="datetime-local">}. */
+  private static final DateTimeFormatter DATETIME_LOCAL =
+      DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
 
   private final Page page;
 
@@ -57,6 +63,29 @@ public final class SearchPage {
     assertThat(
             page.getByRole(
                 AriaRole.HEADING, new Page.GetByRoleOptions().setName("Your ride has started")))
+        .isVisible();
+    return this;
+  }
+
+  /**
+   * Selects the vehicle and books it for a later start (US05), with the default duration and the
+   * test card that the gateway approves for the deposit. {@code start} is local time, as the
+   * browser shows it.
+   */
+  public SearchPage bookForLater(String code, LocalDateTime start) {
+    vehicleRow(code)
+        .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Select"))
+        .click();
+    page.getByRole(AriaRole.RADIO, new Page.GetByRoleOptions().setName("Later").setExact(true))
+        .check();
+    page.getByLabel("Start at").fill(start.format(DATETIME_LOCAL));
+    page.getByRole(AriaRole.RADIO, new Page.GetByRoleOptions().setName("Payment approved")).check();
+    page.getByRole(
+            AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Book for later").setExact(true))
+        .click();
+    assertThat(
+            page.getByRole(
+                AriaRole.HEADING, new Page.GetByRoleOptions().setName("Your vehicle is reserved")))
         .isVisible();
     return this;
   }

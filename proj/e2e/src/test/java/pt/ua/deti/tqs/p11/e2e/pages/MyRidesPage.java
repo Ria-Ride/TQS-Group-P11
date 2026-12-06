@@ -36,6 +36,21 @@ public final class MyRidesPage {
     return card("Now", vehicleCode);
   }
 
+  /** The card of a booking not started yet, also under "Now" (US05). */
+  public Locator reservation(String vehicleCode) {
+    return card("Now", vehicleCode);
+  }
+
+  /** Cancels the reservation; its card then moves to "History". */
+  public MyRidesPage cancel(String vehicleCode) {
+    Locator reservation = reservation(vehicleCode);
+    reservation
+        .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Cancel booking"))
+        .click();
+    assertThat(reservation).hasCount(0);
+    return this;
+  }
+
   /** The card of a past ride, under "History". */
   public Locator pastRide(String vehicleCode) {
     return card("History", vehicleCode);

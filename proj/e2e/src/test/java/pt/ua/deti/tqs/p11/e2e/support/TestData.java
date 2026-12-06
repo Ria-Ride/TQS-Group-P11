@@ -205,6 +205,24 @@ public final class TestData {
     throw new IllegalStateException("No other hub with a free slot");
   }
 
+  /**
+   * Buys a day pass for the tourist, paid with the test card the gateway approves. A booking needs
+   * a valid pass that allows the vehicle type (BR4).
+   */
+  public void dayPass(String touristToken) {
+    for (JsonElement element : api.get("/pass-types", touristToken).getAsJsonArray()) {
+      JsonObject type = element.getAsJsonObject();
+      if ("DAY".equals(type.get("code").getAsString())) {
+        api.create(
+            "/passes",
+            touristToken,
+            Map.of("passTypeId", type.get("id").getAsString(), "paymentToken", "tok_approve"));
+        return;
+      }
+    }
+    throw new IllegalStateException("No DAY pass type");
+  }
+
   /** The vehicle's lifecycle state, such as "AVAILABLE" (BR16). */
   public String vehicleState(String token, String vehicleId) {
     return api.get("/vehicles/" + vehicleId, token).getAsJsonObject().get("state").getAsString();

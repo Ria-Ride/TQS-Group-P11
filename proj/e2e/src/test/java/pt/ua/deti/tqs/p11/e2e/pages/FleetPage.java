@@ -57,9 +57,9 @@ public final class FleetPage {
     return this;
   }
 
-  public OperatorDashboardPage backToDashboard() {
+  public HomePage backHome() {
     page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Back to home")).click();
-    return new HomePage(page).operatorDashboard();
+    return new HomePage(page);
   }
 
   private Locator heading(String name) {

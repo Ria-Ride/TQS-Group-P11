@@ -36,6 +36,33 @@ public final class HomePage {
     return new TechnicianTicketsPage(page);
   }
 
+  public TicketsPage maintenanceTickets() {
+    follow("Maintenance tickets");
+    return new TicketsPage(page);
+  }
+
+  public AdminUsersPage manageAccounts() {
+    follow("Manage accounts");
+    return new AdminUsersPage(page);
+  }
+
+  public SearchPage findVehicle() {
+    follow("Find a vehicle");
+    return new SearchPage(page);
+  }
+
+  /** Ends the session; the app goes back to the login page. */
+  public LoginPage logOut() {
+    page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Log out")).click();
+    return new LoginPage(page);
+  }
+
+  /** Opens the home page of whoever is logged in, from anywhere in the app. */
+  static HomePage open(Page page) {
+    page.navigate("/");
+    return new HomePage(page);
+  }
+
   public KpiPage serviceKpis() {
     follow("Service KPIs");
     return new KpiPage(page);
