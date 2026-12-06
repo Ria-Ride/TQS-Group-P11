@@ -22,8 +22,15 @@ public final class OperatorDashboardPage {
 
   /** The hub's row: code, name, held / capacity, Available, Reserved, Maintenance, ... */
   public Locator hubRow(String code) {
-    Locator hubs =
-        page.getByRole(AriaRole.TABLE, new Page.GetByRoleOptions().setName("Hubs").setExact(true));
-    return Rows.withCell(page, hubs, code);
+    return Rows.withCell(page, table("Hubs"), code);
+  }
+
+  /** The open ticket's row: vehicle, fault, state, deadline, technician. */
+  public Locator ticketRow(String vehicleCode) {
+    return Rows.withCell(page, table("Open tickets"), vehicleCode);
+  }
+
+  private Locator table(String name) {
+    return page.getByRole(AriaRole.TABLE, new Page.GetByRoleOptions().setName(name).setExact(true));
   }
 }

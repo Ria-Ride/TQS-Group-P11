@@ -8,7 +8,7 @@ public final class LoginPage {
 
   private final Page page;
 
-  private LoginPage(Page page) {
+  LoginPage(Page page) {
     this.page = page;
   }
 
