@@ -145,7 +145,7 @@ set -a; source ../../.env; set +a        # the tests log in as ADMIN_EMAIL to cr
 ./mvnw test                              # HEADED=true shows the browser; BASE_URL if not http://localhost
 ```
 
-- One journey per test class in `journeys/` (scenario S1, S3, S4 of the Product Specs, and US16), tagged
+- One journey per test class in `journeys/` (scenarios S1, S3, S4, S5 of the Product Specs, and US16), tagged
   with its scenario and stories; page objects in `pages/`, found by role and label; data a journey does
   not test is created through the API (`support/TestData`), with codes and emails unique per run.
 - A trace of every test is written to `target/playwright-traces/`; drop it on https://trace.playwright.dev.
