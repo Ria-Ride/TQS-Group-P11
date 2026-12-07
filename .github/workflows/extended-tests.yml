@@ -132,7 +132,7 @@ jobs:
         with:
           name: load-report
           path: proj/load/results/
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 90
 
       - name: Stop the stack

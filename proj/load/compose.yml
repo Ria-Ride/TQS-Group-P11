@@ -50,6 +50,8 @@ services:
       K6_WEB_DASHBOARD_EXPORT: /load/results/report.html
     volumes:
       - ./proj/load:/load
+      # Git-ignored, so missing in a fresh clone. As a mount of its own, Docker creates it.
+      - ./proj/load/results:/load/results
     depends_on:
       frontend:
         condition: service_healthy
