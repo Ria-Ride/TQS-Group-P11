@@ -29,10 +29,13 @@ public final class ApiClient {
 
   /** Logs in and returns the access token. */
   public String logIn(String email, String password) {
+    return logInGrant(email, password).get("accessToken").getAsString();
+  }
+
+  /** Logs in and returns the whole grant, with the userId and accessToken the web UI keeps. */
+  public JsonObject logInGrant(String email, String password) {
     return post("/auth/login", null, Map.of("email", email, "password", password))
-        .getAsJsonObject()
-        .get("accessToken")
-        .getAsString();
+        .getAsJsonObject();
   }
 
   public JsonElement get(String path, String token) {
