@@ -1,0 +1,57 @@
+# Added on top of docker-compose.yml for the load test (KAN-753). From the repository root:
+#   docker compose -f docker-compose.yml -f proj/load/compose.yml run --build --rm k6
+# Paths are relative to the repository root, the folder of the first file.
+
+# A project of its own: its database volume is not the one of your development stack.
+name: ria-ride-load
+
+services:
+  simulator:
+    environment:
+      SIMULATOR_SCENARIO_FILE: file:/config/scenario.yml
+    volumes:
+      - ./proj/load/scenario.yml:/config/scenario.yml:ro
+    # After the backend. The broker keeps the last reading of each vehicle, so a backend that starts
+    # later first gets readings that are already seconds old, and they count as telemetry lag.
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  frontend:
+    # k6 is on the Compose network, so no port of the host is needed.
+    ports: !reset []
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  k6:
+    image: grafana/k6:2.4.0
+    # Only started by name (docker compose run k6), never by docker compose up.
+    profiles: [load]
+    # root: the image's own user cannot write to a folder of the host on Linux.
+    user: root
+    # The new summary format on purpose: the old one also writes what setup() returns, which here are
+    # access tokens, and CI publishes the results.
+    command:
+      - run
+      - --new-machine-readable-summary
+      - --summary-export=/load/results/summary.json
+      - /load/booking-flow.js
+    environment:
+      # Through nginx, as a browser does.
+      BASE_URL: http://frontend:8080/api
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      HOLD_SECONDS: ${HOLD_SECONDS:-180}
+      # An HTML page with the charts of the run.
+      K6_WEB_DASHBOARD: "true"
+      K6_WEB_DASHBOARD_EXPORT: /load/results/report.html
+    volumes:
+      - ./proj/load:/load
+    depends_on:
+      frontend:
+        condition: service_healthy
+      simulator:
+        condition: service_started

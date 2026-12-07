@@ -1,0 +1,21 @@
+# Simulator scenario of the load test (KAN-753): 100 vehicles, one reading each every 5 s, so
+# 20 readings/s, twice the 10 readings/s of SLO2.
+# One hub only: an unlocked vehicle then waits at its hub instead of riding away, so a ride can end
+# at once (a lock between hubs is refused). No faults: a faulty vehicle would leave the test.
+# The hub, the number of vehicles and their prefix must match booking-flow.js, which registers them.
+fleetId: fleet-01
+
+simulation:
+  emissionIntervalSeconds: 5
+  seed: 42
+  faultProbability: 0
+
+hubs:
+  - id: load-hub
+    name: Load Test Hub
+    position: { lat: 40.6405, lon: -8.6538 }
+
+# load-0001 to load-0100, with batteries from 20 to 100 %.
+generatedVehicles:
+  count: 100
+  idPrefix: load

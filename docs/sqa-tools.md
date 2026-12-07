@@ -15,7 +15,7 @@ Tools chosen for the project's software quality assurance, and why. It feeds sec
 | Integration with real services | Testcontainers | planned | Real PostgreSQL, MQTT broker and simulated payment gateway in tests (T3). Added with the first persistence story |
 | Acceptance tests (BDD) | Cucumber | planned | Gherkin scenarios for core stories, tagged with business rule IDs (T1) |
 | Test management | Jira with Xray | adopted | Required (PM5): tests linked to stories, CI results imported. Each feature carries its story as `@REQ_KAN-xx` and each scenario its Xray Test as `@TEST_KAN-xx`. CI imports the Cucumber and JUnit results on `main` and on manual runs (`scripts/xray-import.sh`) |
-| Load testing | k6 | planned | Thresholds on a critical flow, checked against the SLOs (T5) |
+| Load testing | k6 | adopted | Thresholds on the critical flow (search, start, end a ride) with 50 concurrent tourists and simulated telemetry, checked against the SLOs (T5). Run on request, locally or by the Extended tests workflow, which keeps the report as an artifact. See `proj/load/README.md` |
 | End-to-end tests | Playwright for Java, JUnit 5 | adopted | Core journeys through the real web UI (T4): scenarios S1, S3, S4, S5, plus US05 and US16. Java, the language the team learned Playwright in. A Maven module of its own (`proj/e2e`), run by the Extended tests workflow on `main` and on request, never on every build; the report and traces are kept as an artifact of every run |
 | Dependency vulnerabilities | Dependabot and Dependency Review | adopted | Zero setup on GitHub (Q3). Dependency Review blocks pull requests that add a high or critical vulnerability; Dependabot alerts on `main` and proposes updates of Maven, npm, GitHub Actions and Docker base images |
 | Container image scanning | Trivy | adopted | Q6. Scans our images before they can be pushed, the third-party images pinned in Compose, and the Dockerfiles' configuration; fails on fixable CRITICAL/HIGH; findings in the GitHub Security tab (SARIF). One reusable action, also used by the delivery pipeline. Pinned by commit SHA after the March 2026 compromise of the action's tags |
@@ -47,7 +47,7 @@ Failure notifications: GitHub e-mails the person who triggered a failed run (the
 Not covered yet:
 
 - **Frontend analysis.** SonarCloud analyses only the backend (the Maven scanner sees `proj/backend`). CI already runs the frontend's `test:coverage` script once it exists. Planned: one SonarCloud project for both parts, with the generic scanner (`SonarSource/sonarqube-scan-action`) run from the repository root in place of the Maven scanner, reading the JaCoCo and the Vitest (lcov) reports.
-- **E2E and load tests** are in `.github/workflows/extended-tests.yml`, outside the gate: Playwright for Java (`proj/e2e`) on `main` and manual runs, against a fresh stack with the single-hub simulator scenario, k6 (`proj/load`) on manual runs. Each job is skipped with a notice until its folder has code.
+- **E2E and load tests** are in `.github/workflows/extended-tests.yml`, outside the gate: Playwright for Java (`proj/e2e`) on `main` and manual runs, against a fresh stack with the single-hub simulator scenario, k6 (`proj/load`) on manual runs, against a fresh stack with a fleet of its own.
 - **DAST** (`.github/workflows/dast.yml`) is outside the gate too: it needs the whole stack, so it runs on `main`, weekly, on request and on pull requests that change the DAST setup or `nginx.conf`.
 
 ## Running the tools
