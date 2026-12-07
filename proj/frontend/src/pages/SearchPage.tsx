@@ -15,6 +15,7 @@ import { listPasses, type Pass } from "../api/passes";
 import { clearSession, loadSession } from "../auth/session";
 import { LanguageSelector } from "../components/LanguageSelector";
 import { Logo } from "../components/Logo";
+import { TableScroll } from "../components/TableScroll";
 import { formatWhen } from "../i18n/format";
 import { hubLabel, VEHICLE_TYPES } from "./fleetLabels";
 import { TEST_CARDS } from "./testCards";
@@ -379,7 +380,7 @@ export function SearchPage() {
         )}
 
         {state === "ready" && vehicles.length > 0 && (
-          <div className="table-scroll">
+          <TableScroll label={t("search.table")}>
             <table className="fleet-table stack-on-phone" aria-label={t("search.table")}>
               <thead>
                 <tr>
@@ -418,7 +419,7 @@ export function SearchPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
 
         {refusal !== null && (

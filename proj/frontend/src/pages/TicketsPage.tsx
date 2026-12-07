@@ -12,6 +12,7 @@ import {
 import { clearSession, loadSession } from "../auth/session";
 import { Logo } from "../components/Logo";
 import { NewTicketForm } from "../components/NewTicketForm";
+import { TableScroll } from "../components/TableScroll";
 import { TicketRow } from "../components/TicketRow";
 import { GENERIC_ERROR } from "./messages";
 
@@ -128,7 +129,7 @@ export function TicketsPage() {
             <h2 id="tickets-title">Open tickets</h2>
             {lists.tickets.length === 0 && <p className="muted">No open tickets.</p>}
             {lists.technicians.length === 0 && <p className="muted">No field technicians yet.</p>}
-            <div className="table-scroll">
+            <TableScroll label="Open tickets">
               <table className="fleet-table" aria-labelledby="tickets-title">
                 <thead>
                   <tr>
@@ -154,7 +155,7 @@ export function TicketsPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             <NewTicketForm
               vehicles={lists.vehicles}
               token={session.accessToken}

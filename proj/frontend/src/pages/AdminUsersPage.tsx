@@ -7,6 +7,7 @@ import { clearSession, loadSession } from "../auth/session";
 import { AccountRow } from "../components/AccountRow";
 import { CreateAccountForm } from "../components/CreateAccountForm";
 import { Logo } from "../components/Logo";
+import { TableScroll } from "../components/TableScroll";
 import { GENERIC_ERROR } from "./messages";
 
 type PageState = "loading" | "forbidden" | "ready" | "error";
@@ -93,7 +94,7 @@ export function AdminUsersPage() {
         )}
         {state === "ready" && (
           <>
-            <div className="table-scroll">
+            <TableScroll label="Accounts">
               <table className="accounts">
                 <thead>
                   <tr>
@@ -116,7 +117,7 @@ export function AdminUsersPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             <CreateAccountForm token={session.accessToken} onCreated={addAccount} />
           </>
         )}
