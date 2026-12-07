@@ -140,13 +140,34 @@ git clone https://github.com/o-reis/tqs-telemetry-simulator.git proj/simulator
 | --- | --- | --- |
 | Backend (`proj/backend`) | `./mvnw clean verify` | Unit tests, integration tests (Testcontainers), Cucumber scenarios, JaCoCo, Spotless |
 | Frontend (`proj/frontend`) | `npm test` | Vitest + Testing Library (jsdom) |
+| End-to-end (`proj/e2e`) | `BASE_URL=http://localhost sh ./mvnw -B test` | Playwright journeys and accessibility checks against the running stack |
 
 Backend integration tests and Cucumber scenarios need Docker running. Gherkin features are in
 `proj/backend/src/test/resources/features`.
 
+The end-to-end tests need the whole stack running (`docker compose up --build --detach --wait`)
+and the admin account of `.env` in the environment (`set -a; . ./.env; set +a` at the repository
+root). They are not part of the default build: the *Extended tests* workflow runs them on every push
+to `main` and on request.
+
 `AccessMatrixApiIT` checks every (endpoint, caller) pair of the access matrix over HTTP and fails
 when an endpoint of the API has no row in it. The pairwise-testing (T7) evaluation for that matrix
 is in [`docs/testing/pairwise-access-matrix.md`](docs/testing/pairwise-access-matrix.md).
+
+### Accessibility (T8)
+
+Every page of the web UI is checked with [axe](https://github.com/dequelabs/axe-core) against WCAG
+2.1 A and AA (`proj/e2e`, package `accessibility`): each route, as every role that can open it
+(anonymous, tourist, operator, field technician, client manager, admin), on a desktop and on a
+phone. A **serious or critical** violation fails the check; minor and moderate ones are reported.
+A route added to `App.tsx` with no accessibility check fails `UiRoutesTest`. Each run writes one
+JSON report per page and a summary table to `proj/e2e/target/axe-reports`; the *Extended tests*
+workflow shows the table on the run page and keeps the reports as the `accessibility-report`
+artifact.
+
+axe checks the state each page opens in, with data prepared through the API (no rides); dialogs
+and form errors are not checked by it. In the frontend, `theme.test.ts` checks the contrast of every
+colour pair the UI uses, computed from `theme.css`.
 
 ## API
 
@@ -293,7 +314,10 @@ search page a tourist selects a bookable vehicle and starts a ride: ride duratio
 the vehicle's type (shown before confirming) and a test card; refusals are explained in words for
 tourists. It uses the Ria Ride palette and the Outfit font (served from our own origin with
 Fontsource). The colours are CSS variables in `proj/frontend/src/styles/theme.css`, checked for WCAG
-AA contrast. The access token is kept in `sessionStorage` for as long as the tab is open.
+AA contrast by `theme.test.ts`; on screen the brand orange is a little darker (`#d8571e`) than in
+the brand sheet, to reach 3:1 on the page background. Wide tables scroll inside `TableScroll`, a
+named region that takes the keyboard focus. The access token is kept in `sessionStorage` for as
+long as the tab is open.
 
 ## Contributing
 
