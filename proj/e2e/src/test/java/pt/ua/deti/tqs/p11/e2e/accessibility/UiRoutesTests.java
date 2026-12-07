@@ -33,8 +33,7 @@ class UiRoutesTest {
   void everyRouteOfTheWebUiIsChecked() throws IOException {
     Set<String> unchecked = new TreeSet<>(routesOfTheWebUi());
     unchecked.removeAll(UiRoutes.all());
-    assertTrue(
-        unchecked.isEmpty(), "Routes of App.tsx with no accessibility checks: " + unchecked);
+    assertTrue(unchecked.isEmpty(), "Routes of App.tsx with no accessibility checks: " + unchecked);
   }
 
   @Test
