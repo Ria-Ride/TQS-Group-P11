@@ -1,6 +1,8 @@
 # Tests outside the default build, against the whole stack started with Docker Compose:
 #   e2e   Playwright for Java journeys in proj/e2e (T4): on every push to main and on manual
 #         runs. The report and the traces are kept as the e2e-report artifact of every run.
+#         The same run checks every page with axe (T8): its findings are kept as the
+#         accessibility-report artifact, and its summary table is shown on the run's page.
 #   load  k6 test of the SLOs in proj/load (T5): on manual runs only, shared runners are slow and
 #         noisy. The results are kept as the load-report artifact of every run.
 # Neither job is a required check, so they never block a pull request.
@@ -72,6 +74,11 @@ jobs:
         working-directory: proj/e2e
         run: sh ./mvnw -B -q surefire-report:report-only
 
+      # One row per page checked with axe (T8), on the summary page of the run.
+      - name: Show the accessibility summary
+        if: always() && hashFiles('proj/e2e/target/axe-reports/summary.md') != ''
+        run: cat proj/e2e/target/axe-reports/summary.md >> "$GITHUB_STEP_SUMMARY"
+
       # What failed on the server side, when a journey fails.
       - name: Show the stack logs
         if: failure() && hashFiles('proj/e2e/pom.xml') != ''
@@ -89,6 +96,17 @@ jobs:
             proj/e2e/target/reports/
             proj/e2e/target/site/
             proj/e2e/target/playwright-traces/
+          if-no-files-found: warn
+          retention-days: 90
+
+      # The axe findings of every page (one JSON file per persona and route) and the summary, kept
+      # for every run so the QA Manual and the T8 row of the compliance table can link one.
+      - name: Keep the accessibility report
+        if: always() && hashFiles('proj/e2e/pom.xml') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: accessibility-report
+          path: proj/e2e/target/axe-reports/
           if-no-files-found: warn
           retention-days: 90
 
