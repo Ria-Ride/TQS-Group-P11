@@ -8,9 +8,9 @@ import java.util.TreeSet;
 import java.util.stream.Stream;
 
 /**
- * Which routes of the web UI each kind of visitor can open, for the accessibility checks (T8). Taken
- * from the menu of the home page, which links each role to its pages, and from the role checks of
- * the pages. {@link UiRoutesTest} keeps it in step with App.tsx.
+ * Which routes of the web UI each kind of visitor can open, for the accessibility checks (T8).
+ * Taken from the menu of the home page, which links each role to its pages, and from the role
+ * checks of the pages. {@link UiRoutesTest} keeps it in step with App.tsx.
  */
 public final class UiRoutes {
 
