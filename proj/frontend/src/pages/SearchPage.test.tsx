@@ -57,8 +57,8 @@ function found(code: string, overrides: Partial<HubVehicle> = {}): HubVehicle {
 }
 
 const DEPOSITS: VehicleTypeDeposit[] = [
-  { type: "E_BIKE", deposit: "30.00", currency: "EUR" },
-  { type: "E_SCOOTER", deposit: "50.00", currency: "EUR" },
+  { type: "E_BIKE", depositAmount: "30.00", currency: "EUR" },
+  { type: "E_SCOOTER", depositAmount: "50.00", currency: "EUR" },
 ];
 
 function started(overrides: Partial<Booking> = {}): Booking {
