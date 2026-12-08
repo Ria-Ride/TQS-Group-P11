@@ -129,7 +129,11 @@ function hub(code: string, name: string): Hub {
   };
 }
 
-const HUBS = [hub("hub-03", "Canal Central"), hub("hub-05", "Hotel Ria Azul"), hub("hub-07", "Forum")];
+const HUBS = [
+  hub("hub-03", "Canal Central"),
+  hub("hub-05", "Hotel Ria Azul"),
+  hub("hub-07", "Forum"),
+];
 
 /** What the actions return; the page reloads the dashboard after them, so only the id matters. */
 const ANY_BOOKING = { id: "changed" } as Booking;
@@ -331,9 +335,7 @@ describe("my rides dashboard (US07)", () => {
   });
 
   it("shows a booking the tourist cancelled", async () => {
-    openDashboard(
-      dashboard([], [{ ...cancelledByAFault("b-3"), cancelReason: "TOURIST" }]),
-    );
+    openDashboard(dashboard([], [{ ...cancelledByAFault("b-3"), cancelReason: "TOURIST" }]));
 
     const card = await bookingCard("b-3");
     expect(card.getByText("You cancelled it.")).toBeInTheDocument();
@@ -449,11 +451,11 @@ describe("ending a ride from the dashboard (US06)", () => {
 
     const card = await bookingCard("b-1");
     const where = await card.findByLabelText("End at hub");
-    expect(within(where).getAllByRole("option").map((o) => o.textContent)).toEqual([
-      "hub-03 · Canal Central",
-      "hub-05 · Hotel Ria Azul",
-      "hub-07 · Forum",
-    ]);
+    expect(
+      within(where)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["hub-03 · Canal Central", "hub-05 · Hotel Ria Azul", "hub-07 · Forum"]);
     expect(card.getByRole("button", { name: "End ride" })).toBeEnabled();
   });
 
@@ -484,7 +486,13 @@ describe("ending a ride from the dashboard (US06)", () => {
           { hubId: "is full" },
           {
             nearbyHubs: [
-              { id: "id-hub-05", code: "hub-05", name: "Hotel Ria Azul", freeSlots: 6, distanceMeters: 245 },
+              {
+                id: "id-hub-05",
+                code: "hub-05",
+                name: "Hotel Ria Azul",
+                freeSlots: 6,
+                distanceMeters: 245,
+              },
             ],
           },
         ),
@@ -498,7 +506,9 @@ describe("ending a ride from the dashboard (US06)", () => {
     expect(await card.findByRole("alert")).toHaveTextContent(
       "This hub is full. End at a nearby hub with room",
     );
-    await user.click(card.getByRole("button", { name: "End at hub-05 · Hotel Ria Azul (6 free, 245 m)" }));
+    await user.click(
+      card.getByRole("button", { name: "End at hub-05 · Hotel Ria Azul (6 free, 245 m)" }),
+    );
 
     expect(endRide).toHaveBeenLastCalledWith("b-1", "id-hub-05", TOKEN);
     expect(await screen.findByText("Ended")).toBeInTheDocument();
@@ -515,7 +525,7 @@ describe("ending a ride from the dashboard (US06)", () => {
     await user.click(await card.findByRole("button", { name: "End ride" }));
 
     expect(await card.findByRole("alert")).toHaveTextContent(
-      "The vehicle could not be locked. Park it inside the hub and try again.",
+      "The vehicle is still on its way between hubs, so it could not be locked. Try again once it is parked.",
     );
     expect(card.getByText("In progress")).toBeInTheDocument();
   });

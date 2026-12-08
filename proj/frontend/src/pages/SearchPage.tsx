@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { TFunction } from "i18next";
 import { Trans, useTranslation } from "react-i18next";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { bookForLater, listVehicleTypes, startRide, type Booking } from "../api/bookings";
 import { ApiError } from "../api/client";
 import {
@@ -13,8 +13,12 @@ import {
 } from "../api/fleet";
 import { listPasses, type Pass } from "../api/passes";
 import { clearSession, loadSession } from "../auth/session";
-import { LanguageSelector } from "../components/LanguageSelector";
-import { Logo } from "../components/Logo";
+import { Bar } from "../components/Bar";
+import { Chip } from "../components/Chip";
+import { Detail } from "../components/Detail";
+import { HubMap } from "../components/HubMap";
+import { Icon } from "../components/Icon";
+import { Page } from "../components/Page";
 import { TableScroll } from "../components/TableScroll";
 import { formatWhen } from "../i18n/format";
 import { hubLabel, VEHICLE_TYPES } from "./fleetLabels";
@@ -117,6 +121,16 @@ interface StartedRide {
   vehicleCode: string;
 }
 
+function rowClass(vehicle: HubVehicle, selected: boolean): string | undefined {
+  if (selected) return "selected";
+  return vehicle.bookable ? undefined : "unbookable";
+}
+
+/** Brings the start of a ride into view when it opens: on a phone it is below the vehicles. */
+function showStart(section: HTMLElement | null) {
+  section?.scrollIntoView?.({ block: "nearest" });
+}
+
 /**
  * US02: a tourist picks a hub, optionally a vehicle type and the length of the ride, and sees the
  * vehicles of the hub with their battery. A vehicle that cannot be booked (BR1, BR2) is listed with
@@ -155,6 +169,10 @@ export function SearchPage() {
   const [startAt, setStartAt] = useState("");
   const [passes, setPasses] = useState<Pass[] | null>(null);
 
+  // The home page links to one hub.
+  const [searchParams] = useSearchParams();
+  const [askedHub] = useState(() => searchParams.get("hub"));
+
   const token = session?.accessToken ?? null;
 
   const logInAgain = useCallback(() => {
@@ -181,7 +199,7 @@ export function SearchPage() {
       .then((loaded) => {
         if (!active) return;
         setHubs(loaded);
-        setHubId(loaded[0]?.id ?? "");
+        setHubId((loaded.find((hub) => hub.id === askedHub) ?? loaded[0])?.id ?? "");
         setState(loaded.length === 0 ? "ready" : "loading");
       })
       .catch((failure: unknown) => {
@@ -190,7 +208,7 @@ export function SearchPage() {
     return () => {
       active = false;
     };
-  }, [token, handleFailure]);
+  }, [token, handleFailure, askedHub]);
 
   // The deposit of each vehicle type, to show it before a ride is started (BR11). Without it the
   // search still works, but no ride can be started.
@@ -309,27 +327,24 @@ export function SearchPage() {
     ride === null ? undefined : hubs.find((hub) => hub.id === ride.booking.startHubId);
 
   return (
-    <main className="page">
-      <Logo />
-      <LanguageSelector />
-      <section className="card card-wide">
-        <h1>{t("common.findVehicle")}</h1>
-        <p className="muted">
-          <Link to="/">{t("common.backToHome")}</Link>
+    <Page title={t("common.findVehicle")}>
+      {state === "error" && (
+        <p role="alert" className="form-error">
+          {t("common.genericError")}
         </p>
+      )}
 
-        {state === "error" && (
-          <p role="alert" className="form-error">
-            {t("common.genericError")}
-          </p>
-        )}
+      {state === "ready" && hubs.length === 0 && <p className="empty">{t("search.noHubs")}</p>}
 
-        {state !== "error" && hubs.length === 0 && state === "ready" && (
-          <p>{t("search.noHubs")}</p>
-        )}
+      {state === "loading" && hubs.length === 0 && <p className="loading">{t("search.loading")}</p>}
 
-        {hubs.length > 0 && (
-          <form className="search-filters" aria-label={t("search.filters")} onSubmit={(e) => e.preventDefault()}>
+      {hubs.length > 0 && (
+        <div className="search-layout">
+          <form
+            className="panel search-filters"
+            aria-label={t("search.filters")}
+            onSubmit={(e) => e.preventDefault()}
+          >
             <div className="field">
               <label htmlFor="search-hub">{t("search.hub")}</label>
               <select id="search-hub" value={hubId} onChange={(e) => setHubId(e.target.value)}>
@@ -345,7 +360,9 @@ export function SearchPage() {
               <select
                 id="search-type"
                 value={type ?? ""}
-                onChange={(e) => setType(e.target.value === "" ? null : (e.target.value as VehicleType))}
+                onChange={(e) =>
+                  setType(e.target.value === "" ? null : (e.target.value as VehicleType))
+                }
               >
                 <option value="">{t("search.allTypes")}</option>
                 {VEHICLE_TYPES.map((option) => (
@@ -370,224 +387,288 @@ export function SearchPage() {
                 ))}
               </select>
             </div>
+            {hubs.length > 1 && <HubMap hubs={hubs} selectedId={hubId} onSelect={setHubId} />}
           </form>
-        )}
 
-        {state === "loading" && <p>{t("search.loading")}</p>}
+          <div className="stack">
+            {state === "loading" && <p className="loading">{t("search.loading")}</p>}
 
-        {nothingToBook && hubs.length > 0 && (
-          <p aria-live="polite">{t("search.nothingToBook")}</p>
-        )}
+            {nothingToBook && (
+              <p className="empty" aria-live="polite">
+                {t("search.nothingToBook")}
+              </p>
+            )}
 
-        {state === "ready" && vehicles.length > 0 && (
-          <TableScroll label={t("search.table")}>
-            <table className="fleet-table stack-on-phone" aria-label={t("search.table")}>
-              <thead>
-                <tr>
-                  <th scope="col">{t("common.vehicle")}</th>
-                  <th scope="col">{t("search.type")}</th>
-                  <th scope="col">{t("search.battery")}</th>
-                  <th scope="col">{t("search.status")}</th>
-                  <th scope="col">
-                    <span className="visually-hidden">{t("search.choose")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {vehicles.map((vehicle) => (
-                  <tr key={vehicle.id} className={vehicle.bookable ? undefined : "unbookable"}>
-                    <th scope="row">{vehicle.code}</th>
-                    <td data-label={t("search.type")}>{t(`vehicleType.${vehicle.type}`)}</td>
-                    <td data-label={t("search.battery")}>
-                      {vehicle.batteryPercent === null
-                        ? t("search.batteryUnknown")
-                        : `${vehicle.batteryPercent}%`}
-                    </td>
-                    <td data-label={t("search.status")}>{unbookableText(vehicle, t)}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="button button-small"
-                        disabled={!vehicle.bookable}
-                        aria-pressed={selected === vehicle.id}
-                        onClick={() => choose(vehicle.id)}
-                      >
-                        {selected === vehicle.id ? t("search.selected") : t("search.select")}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableScroll>
-        )}
+            {state === "ready" && vehicles.length > 0 && (
+              <div className="panel panel-table">
+                <TableScroll label={t("search.table")}>
+                  <table
+                    className="fleet-table vehicle-list stack-on-phone"
+                    aria-label={t("search.table")}
+                  >
+                    <thead>
+                      <tr>
+                        <th scope="col">{t("common.vehicle")}</th>
+                        <th scope="col">{t("search.type")}</th>
+                        <th scope="col">{t("search.battery")}</th>
+                        <th scope="col">{t("search.status")}</th>
+                        <th scope="col">
+                          <span className="visually-hidden">{t("search.choose")}</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {vehicles.map((vehicle) => (
+                        <tr key={vehicle.id} className={rowClass(vehicle, vehicle.id === selected)}>
+                          <th scope="row">
+                            <span className="vehicle-name">
+                              <Icon name={vehicle.type === "E_BIKE" ? "bike" : "scooter"} />
+                              {vehicle.code}
+                            </span>
+                          </th>
+                          <td data-label={t("search.type")}>{t(`vehicleType.${vehicle.type}`)}</td>
+                          <td data-label={t("search.battery")}>
+                            {vehicle.batteryPercent === null
+                              ? t("search.batteryUnknown")
+                              : `${vehicle.batteryPercent}%`}
+                            {vehicle.batteryPercent !== null && (
+                              <Bar
+                                value={vehicle.batteryPercent}
+                                max={100}
+                                tone={
+                                  vehicle.batteryPercent < vehicle.requiredBatteryPercent
+                                    ? "warn"
+                                    : "plain"
+                                }
+                              />
+                            )}
+                          </td>
+                          <td data-label={t("search.status")}>
+                            <Chip tone={vehicle.bookable ? "good" : "idle"}>
+                              {unbookableText(vehicle, t)}
+                            </Chip>
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="button button-select"
+                              disabled={!vehicle.bookable}
+                              aria-pressed={selected === vehicle.id}
+                              onClick={() => choose(vehicle.id)}
+                            >
+                              {selected === vehicle.id ? t("search.selected") : t("search.select")}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </TableScroll>
+              </div>
+            )}
 
-        {refusal !== null && (
-          <div role="alert" className="form-error">
-            <p>{refusal.message}</p>
-            {refusal.buyPass && (
-              <Link className="button button-small" to="/passes/buy">
-                {t("common.buyPass")}
-              </Link>
+            {refusal !== null && (
+              <div role="alert" className="form-error">
+                <p>{refusal.message}</p>
+                {refusal.buyPass && (
+                  <Link className="button button-small" to="/passes/buy">
+                    {t("common.buyPass")}
+                  </Link>
+                )}
+              </div>
+            )}
+
+            {ride !== null && ride.booking.state === "RESERVED" && (
+              <section
+                className="panel confirmation"
+                aria-labelledby="ride-title"
+                aria-live="polite"
+              >
+                <h2 id="ride-title">{t("search.reserved.title")}</h2>
+                <dl className="details">
+                  <Detail term={t("common.vehicle")}>{ride.vehicleCode}</Detail>
+                  <Detail term={t("search.reserved.atHub")}>
+                    {startHub === undefined ? ride.booking.startHubId : hubLabel(startHub)}
+                  </Detail>
+                  <Detail term={t("search.reserved.startBetween")}>
+                    {ride.booking.startWindowEndsAt === null
+                      ? formatWhen(ride.booking.plannedStart, i18n.language)
+                      : t("search.reserved.window", {
+                          start: formatWhen(ride.booking.plannedStart, i18n.language),
+                          end: formatWhen(ride.booking.startWindowEndsAt, i18n.language),
+                        })}
+                  </Detail>
+                  <Detail term={t("common.plannedEnd")}>
+                    {formatWhen(ride.booking.plannedEnd, i18n.language)}
+                  </Detail>
+                  <Detail
+                    term={t("common.depositHeld")}
+                  >{`${ride.booking.deposit} ${ride.booking.currency}`}</Detail>
+                </dl>
+                <p>
+                  <Trans
+                    i18nKey="search.reserved.hint"
+                    components={{ a: <Link to="/bookings" /> }}
+                  />
+                </p>
+              </section>
+            )}
+
+            {ride !== null && ride.booking.state !== "RESERVED" && (
+              <section
+                className="panel confirmation"
+                aria-labelledby="ride-title"
+                aria-live="polite"
+              >
+                <h2 id="ride-title">{t("search.started.title")}</h2>
+                <dl className="details">
+                  <Detail term={t("common.vehicle")}>{ride.vehicleCode}</Detail>
+                  <Detail term={t("common.fromHub")}>
+                    {startHub === undefined ? ride.booking.startHubId : hubLabel(startHub)}
+                  </Detail>
+                  <Detail term={t("common.plannedEnd")}>
+                    {formatWhen(ride.booking.plannedEnd, i18n.language)}
+                  </Detail>
+                  <Detail
+                    term={t("common.depositHeld")}
+                  >{`${ride.booking.deposit} ${ride.booking.currency}`}</Detail>
+                </dl>
+                <p>{t("search.started.unlocking")}</p>
+                <p>
+                  <Trans
+                    i18nKey="search.started.hint"
+                    components={{ a: <Link to="/bookings" /> }}
+                  />
+                </p>
+              </section>
+            )}
+
+            {ride === null && chosen !== undefined && (
+              <section className="panel" aria-labelledby="start-title" ref={showStart}>
+                <h2 id="start-title">{t("search.start.title")}</h2>
+                <p className="muted" aria-live="polite">
+                  {t("search.start.selected", { code: chosen.code })}
+                </p>
+                <form
+                  className="form start-form"
+                  aria-label={t("search.start.title")}
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void start();
+                  }}
+                >
+                  <div className="field">
+                    <span id="start-when-label" className="field-label">
+                      {t("search.start.when")}
+                    </span>
+                    <div
+                      role="radiogroup"
+                      aria-labelledby="start-when-label"
+                      className="choice-list choice-row"
+                    >
+                      <label className="choice">
+                        <input
+                          type="radio"
+                          name="start-when"
+                          checked={!later}
+                          onChange={() => setLater(false)}
+                        />
+                        <span>{t("search.start.now")}</span>
+                      </label>
+                      <label className="choice">
+                        <input
+                          type="radio"
+                          name="start-when"
+                          checked={later}
+                          onChange={chooseLater}
+                        />
+                        <span>{t("search.start.later")}</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  {later && (
+                    <div className="field">
+                      <label htmlFor="start-at">{t("search.start.startAt")}</label>
+                      <input
+                        id="start-at"
+                        type="datetime-local"
+                        value={startAt}
+                        min={toLocalInput(new Date(Date.now() + 60_000))}
+                        max={latest === null ? undefined : toLocalInput(latest)}
+                        onChange={(e) => setStartAt(e.target.value)}
+                      />
+                      {noPassForLater && (
+                        <p className="muted">
+                          {t("search.refusal.noPassForLater")}{" "}
+                          <Link to="/passes/buy">{t("common.buyPass")}</Link>
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="field">
+                    <label htmlFor="start-duration">{t("search.start.duration")}</label>
+                    <select
+                      id="start-duration"
+                      value={String(rideMinutes)}
+                      onChange={(e) => setRideMinutes(Number(e.target.value))}
+                    >
+                      {START_LENGTHS.map((option) => (
+                        <option key={option} value={option}>
+                          {t(`search.start.length.m${option}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {deposit !== undefined && (
+                    <p className="note">{t("search.start.deposit", { deposit })}</p>
+                  )}
+                  {deposit === undefined && depositsFailed && (
+                    <p className="muted">{t("search.depositsUnknown")}</p>
+                  )}
+
+                  <div className="field">
+                    <span id="start-card-label" className="field-label">
+                      {t("common.testCard")}
+                    </span>
+                    <p className="muted">{t("search.start.simulated")}</p>
+                    <div
+                      role="radiogroup"
+                      aria-labelledby="start-card-label"
+                      className="choice-list"
+                    >
+                      {TEST_CARDS.map((option) => (
+                        <label key={option} className="choice">
+                          <input
+                            type="radio"
+                            name="start-card"
+                            value={option}
+                            checked={option === card}
+                            onChange={() => setCard(option)}
+                          />
+                          <span>{t(`testCards.${option}`)}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="button"
+                    disabled={
+                      busy || deposit === undefined || (later && (startAt === "" || noPassForLater))
+                    }
+                  >
+                    {later ? t("search.start.bookForLater") : t("common.startRide")}
+                  </button>
+                </form>
+              </section>
             )}
           </div>
-        )}
-
-        {ride !== null && ride.booking.state === "RESERVED" && (
-          <section aria-labelledby="ride-title" aria-live="polite">
-            <h2 id="ride-title">{t("search.reserved.title")}</h2>
-            <dl className="pass-details">
-              <dt>{t("common.vehicle")}</dt>
-              <dd>{ride.vehicleCode}</dd>
-              <dt>{t("search.reserved.atHub")}</dt>
-              <dd>{startHub === undefined ? ride.booking.startHubId : hubLabel(startHub)}</dd>
-              <dt>{t("search.reserved.startBetween")}</dt>
-              <dd>
-                {ride.booking.startWindowEndsAt === null
-                  ? formatWhen(ride.booking.plannedStart, i18n.language)
-                  : t("search.reserved.window", {
-                      start: formatWhen(ride.booking.plannedStart, i18n.language),
-                      end: formatWhen(ride.booking.startWindowEndsAt, i18n.language),
-                    })}
-              </dd>
-              <dt>{t("common.plannedEnd")}</dt>
-              <dd>{formatWhen(ride.booking.plannedEnd, i18n.language)}</dd>
-              <dt>{t("common.depositHeld")}</dt>
-              <dd>{`${ride.booking.deposit} ${ride.booking.currency}`}</dd>
-            </dl>
-            <p>
-              <Trans i18nKey="search.reserved.hint" components={{ a: <Link to="/bookings" /> }} />
-            </p>
-          </section>
-        )}
-
-        {ride !== null && ride.booking.state !== "RESERVED" && (
-          <section aria-labelledby="ride-title" aria-live="polite">
-            <h2 id="ride-title">{t("search.started.title")}</h2>
-            <dl className="pass-details">
-              <dt>{t("common.vehicle")}</dt>
-              <dd>{ride.vehicleCode}</dd>
-              <dt>{t("common.fromHub")}</dt>
-              <dd>{startHub === undefined ? ride.booking.startHubId : hubLabel(startHub)}</dd>
-              <dt>{t("common.plannedEnd")}</dt>
-              <dd>{formatWhen(ride.booking.plannedEnd, i18n.language)}</dd>
-              <dt>{t("common.depositHeld")}</dt>
-              <dd>{`${ride.booking.deposit} ${ride.booking.currency}`}</dd>
-            </dl>
-            <p>{t("search.started.unlocking")}</p>
-            <p>
-              <Trans i18nKey="search.started.hint" components={{ a: <Link to="/bookings" /> }} />
-            </p>
-          </section>
-        )}
-
-        {ride === null && chosen !== undefined && (
-          <section aria-labelledby="start-title">
-            <h2 id="start-title">{t("search.start.title")}</h2>
-            <p aria-live="polite">{t("search.start.selected", { code: chosen.code })}</p>
-            <form
-              className="form"
-              aria-label={t("search.start.title")}
-              onSubmit={(event) => {
-                event.preventDefault();
-                void start();
-              }}
-            >
-              <div className="field">
-                <span id="start-when-label" className="field-label">
-                  {t("search.start.when")}
-                </span>
-                <div role="radiogroup" aria-labelledby="start-when-label" className="choice-list">
-                  <label className="choice">
-                    <input
-                      type="radio"
-                      name="start-when"
-                      checked={!later}
-                      onChange={() => setLater(false)}
-                    />
-                    <span>{t("search.start.now")}</span>
-                  </label>
-                  <label className="choice">
-                    <input type="radio" name="start-when" checked={later} onChange={chooseLater} />
-                    <span>{t("search.start.later")}</span>
-                  </label>
-                </div>
-              </div>
-
-              {later && (
-                <div className="field">
-                  <label htmlFor="start-at">{t("search.start.startAt")}</label>
-                  <input
-                    id="start-at"
-                    type="datetime-local"
-                    value={startAt}
-                    min={toLocalInput(new Date(Date.now() + 60_000))}
-                    max={latest === null ? undefined : toLocalInput(latest)}
-                    onChange={(e) => setStartAt(e.target.value)}
-                  />
-                  {noPassForLater && (
-                    <p className="muted">
-                      {t("search.refusal.noPassForLater")}{" "}
-                      <Link to="/passes/buy">{t("common.buyPass")}</Link>
-                    </p>
-                  )}
-                </div>
-              )}
-
-              <div className="field">
-                <label htmlFor="start-duration">{t("search.start.duration")}</label>
-                <select
-                  id="start-duration"
-                  value={String(rideMinutes)}
-                  onChange={(e) => setRideMinutes(Number(e.target.value))}
-                >
-                  {START_LENGTHS.map((option) => (
-                    <option key={option} value={option}>
-                      {t(`search.start.length.m${option}`)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {deposit !== undefined && <p>{t("search.start.deposit", { deposit })}</p>}
-              {deposit === undefined && depositsFailed && (
-                <p className="muted">{t("search.depositsUnknown")}</p>
-              )}
-
-              <div className="field">
-                <span id="start-card-label" className="field-label">
-                  {t("common.testCard")}
-                </span>
-                <p className="muted">{t("search.start.simulated")}</p>
-                <div role="radiogroup" aria-labelledby="start-card-label" className="choice-list">
-                  {TEST_CARDS.map((option) => (
-                    <label key={option} className="choice">
-                      <input
-                        type="radio"
-                        name="start-card"
-                        value={option}
-                        checked={option === card}
-                        onChange={() => setCard(option)}
-                      />
-                      <span>{t(`testCards.${option}`)}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="button"
-                disabled={
-                  busy || deposit === undefined || (later && (startAt === "" || noPassForLater))
-                }
-              >
-                {later ? t("search.start.bookForLater") : t("common.startRide")}
-              </button>
-            </form>
-          </section>
-        )}
-      </section>
-    </main>
+        </div>
+      )}
+    </Page>
   );
 }

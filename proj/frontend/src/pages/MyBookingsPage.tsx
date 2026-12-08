@@ -16,8 +16,10 @@ import {
 import { ApiError } from "../api/client";
 import { listHubs, type Hub } from "../api/fleet";
 import { clearSession, loadSession } from "../auth/session";
-import { LanguageSelector } from "../components/LanguageSelector";
-import { Logo } from "../components/Logo";
+import { BOOKING_TONES, Chip } from "../components/Chip";
+import { Detail } from "../components/Detail";
+import { Icon } from "../components/Icon";
+import { Page } from "../components/Page";
 import { formatWhen } from "../i18n/format";
 import { formatElapsed } from "./dashboardLabels";
 import { hubLabel } from "./fleetLabels";
@@ -272,24 +274,32 @@ export function MyBookingsPage() {
     const pastPlannedEnd = now > new Date(booking.plannedEnd).getTime();
     const chosenHub = endHub[booking.id] ?? hubs[0]?.id ?? "";
     return (
-      <article key={booking.id} className="booking-card" aria-label={t("myRides.booking", { id: booking.id })}>
-        <h3>{vehicleName(booking)}</h3>
-        <dl className="pass-details">
-          <dt>{t("myRides.stateLabel")}</dt>
-          <dd>{t(`myRides.state.${booking.state}`)}</dd>
-          <dt>{t("common.fromHub")}</dt>
-          <dd>{hubName(booking.startHub)}</dd>
-          <dt>{t("myRides.elapsed")}</dt>
-          <dd className="elapsed">{formatElapsed(elapsed)}</dd>
-          <dt>{t("common.plannedEnd")}</dt>
-          <dd>{when(booking.plannedEnd)}</dd>
-          <dt>{t("common.depositHeld")}</dt>
-          <dd className="deposit">{money(booking.deposit.amount, booking)}</dd>
+      <article
+        key={booking.id}
+        className="booking-card booking-active"
+        aria-label={t("myRides.booking", { id: booking.id })}
+      >
+        <h3 className="vehicle-name">
+          <Icon name={booking.vehicle.type === "E_BIKE" ? "bike" : "scooter"} />
+          {vehicleName(booking)}
+        </h3>
+        <dl className="details">
+          <Detail term={t("myRides.stateLabel")}>
+            <Chip tone={BOOKING_TONES[booking.state]}>{t(`myRides.state.${booking.state}`)}</Chip>
+          </Detail>
+          <Detail term={t("common.fromHub")}>{hubName(booking.startHub)}</Detail>
+          <Detail term={t("myRides.elapsed")} className="elapsed">
+            {formatElapsed(elapsed)}
+          </Detail>
+          <Detail term={t("common.plannedEnd")}>{when(booking.plannedEnd)}</Detail>
+          <Detail term={t("common.depositHeld")} className="deposit">
+            {money(booking.deposit.amount, booking)}
+          </Detail>
         </dl>
         {pastPlannedEnd && <p className="warning">{t("myRides.overtimeMayApply")}</p>}
         {errorOf(booking)}
         <form
-          className="form"
+          className="form end-form"
           aria-label={t("myRides.endForm")}
           onSubmit={(event) => {
             event.preventDefault();
@@ -342,19 +352,26 @@ export function MyBookingsPage() {
 
   function reservedCard(booking: DashboardBooking) {
     return (
-      <article key={booking.id} className="booking-card" aria-label={t("myRides.booking", { id: booking.id })}>
-        <h3>{vehicleName(booking)}</h3>
-        <dl className="pass-details">
-          <dt>{t("myRides.stateLabel")}</dt>
-          <dd>{t(`myRides.state.${booking.state}`)}</dd>
-          <dt>{t("common.fromHub")}</dt>
-          <dd>{hubName(booking.startHub)}</dd>
-          <dt>{t("myRides.planned")}</dt>
-          <dd>
+      <article
+        key={booking.id}
+        className="booking-card"
+        aria-label={t("myRides.booking", { id: booking.id })}
+      >
+        <h3 className="vehicle-name">
+          <Icon name={booking.vehicle.type === "E_BIKE" ? "bike" : "scooter"} />
+          {vehicleName(booking)}
+        </h3>
+        <dl className="details">
+          <Detail term={t("myRides.stateLabel")}>
+            <Chip tone={BOOKING_TONES[booking.state]}>{t(`myRides.state.${booking.state}`)}</Chip>
+          </Detail>
+          <Detail term={t("common.fromHub")}>{hubName(booking.startHub)}</Detail>
+          <Detail term={t("myRides.planned")} wide>
             {when(booking.plannedStart)} – {when(booking.plannedEnd)}
-          </dd>
-          <dt>{t("common.depositHeld")}</dt>
-          <dd className="deposit">{money(booking.deposit.amount, booking)}</dd>
+          </Detail>
+          <Detail term={t("common.depositHeld")} className="deposit">
+            {money(booking.deposit.amount, booking)}
+          </Detail>
         </dl>
         {booking.startWindowEndsAt !== null && (
           <p>
@@ -403,58 +420,70 @@ export function MyBookingsPage() {
     const ended = booking.state === "COMPLETED";
     const settled = booking.deposit.status !== "HELD";
     return (
-      <article key={booking.id} className="booking-card" aria-label={t("myRides.booking", { id: booking.id })}>
-        <h3>{vehicleName(booking)}</h3>
-        <dl className="pass-details">
-          <dt>{t("myRides.stateLabel")}</dt>
-          <dd>{t(`myRides.state.${booking.state}`)}</dd>
+      <article
+        key={booking.id}
+        className="booking-card booking-past"
+        aria-label={t("myRides.booking", { id: booking.id })}
+      >
+        <h3 className="vehicle-name">
+          <Icon name={booking.vehicle.type === "E_BIKE" ? "bike" : "scooter"} />
+          {vehicleName(booking)}
+        </h3>
+        <dl className="details">
+          <Detail term={t("myRides.stateLabel")}>
+            <Chip tone={BOOKING_TONES[booking.state]}>{t(`myRides.state.${booking.state}`)}</Chip>
+          </Detail>
           {ended && booking.startedAt !== null && booking.endedAt !== null ? (
             <>
-              <dt>{t("myRides.period")}</dt>
-              <dd>
+              <Detail term={t("myRides.period")} wide>
                 {when(booking.startedAt)} – {when(booking.endedAt)}
-              </dd>
-              <dt>{t("myRides.hubs")}</dt>
-              <dd>
+              </Detail>
+              <Detail term={t("myRides.hubs")}>
                 {booking.startHub.code} → {booking.endHub?.code}
-              </dd>
+              </Detail>
             </>
           ) : (
             <>
-              <dt>{t("myRides.planned")}</dt>
-              <dd>
+              <Detail term={t("myRides.planned")} wide>
                 {when(booking.plannedStart)} – {when(booking.plannedEnd)}
-              </dd>
-              <dt>{t("myRides.hub")}</dt>
-              <dd>{hubName(booking.startHub)}</dd>
+              </Detail>
+              <Detail term={t("myRides.hub")}>{hubName(booking.startHub)}</Detail>
             </>
           )}
-          <dt>{t("myRides.deposit")}</dt>
-          <dd className="deposit">{money(booking.deposit.amount, booking)}</dd>
+          <Detail term={t("myRides.deposit")} className="deposit">
+            {money(booking.deposit.amount, booking)}
+          </Detail>
           {ended && (
             <>
-              <dt>{t("myRides.late")}</dt>
-              <dd className="late">{t("myRides.lateMinutes", { count: booking.lateMinutes ?? 0 })}</dd>
-              <dt>{t("myRides.overtime")}</dt>
-              <dd className="overtime">{money(booking.overtimeCharge ?? "0.00", booking)}</dd>
+              <Detail term={t("myRides.late")} className="late">
+                {t("myRides.lateMinutes", { count: booking.lateMinutes ?? 0 })}
+              </Detail>
+              <Detail term={t("myRides.overtime")} className="overtime">
+                {money(booking.overtimeCharge ?? "0.00", booking)}
+              </Detail>
             </>
           )}
           {ended && settled && (
             <>
-              <dt>{t("myRides.taken")}</dt>
-              <dd className="captured">{money(booking.deposit.captured, booking)}</dd>
-              <dt>{t("myRides.givenBack")}</dt>
-              <dd className="released">{money(booking.deposit.released, booking)}</dd>
+              <Detail term={t("myRides.taken")} className="captured">
+                {money(booking.deposit.captured, booking)}
+              </Detail>
+              <Detail term={t("myRides.givenBack")} className="released">
+                {money(booking.deposit.released, booking)}
+              </Detail>
             </>
           )}
           {settled && (
             <>
-              <dt>{t("myRides.total")}</dt>
-              <dd className="total">{money(booking.total, booking)}</dd>
+              <Detail term={t("myRides.total")} className="total">
+                {money(booking.total, booking)}
+              </Detail>
             </>
           )}
         </dl>
-        {booking.cancelReason !== null && <p>{t(`myRides.cancelReason.${booking.cancelReason}`)}</p>}
+        {booking.cancelReason !== null && (
+          <p>{t(`myRides.cancelReason.${booking.cancelReason}`)}</p>
+        )}
         {booking.state === "EXPIRED" && <p>{t("myRides.notStartedInTime")}</p>}
         {depositOf(booking)}
       </article>
@@ -462,52 +491,49 @@ export function MyBookingsPage() {
   }
 
   return (
-    <main className="page">
-      <Logo />
-      <LanguageSelector />
-      <section className="card card-wide">
-        <h1>{t("common.myRides")}</h1>
-        <p className="muted">
-          <Link to="/">{t("common.backToHome")}</Link> ·{" "}
-          <Link to="/vehicles/search">{t("common.findVehicle")}</Link>
+    <Page
+      title={t("common.myRides")}
+      action={
+        <Link className="button" to="/vehicles/search">
+          {t("common.findVehicle")}
+        </Link>
+      }
+    >
+      {state === "loading" && <p className="loading">{t("myRides.loading")}</p>}
+      {state === "error" && (
+        <p role="alert" className="form-error">
+          {t("common.genericError")}
         </p>
+      )}
+      {state === "ready" && empty && <p className="empty">{t("myRides.noRides")}</p>}
 
-        {state === "loading" && <p>{t("myRides.loading")}</p>}
-        {state === "error" && (
-          <p role="alert" className="form-error">
-            {t("common.genericError")}
-          </p>
-        )}
-        {state === "ready" && empty && <p>{t("myRides.noRides")}</p>}
+      {state === "ready" && !empty && (
+        <>
+          <section aria-labelledby="now-heading">
+            <h2 id="now-heading">{t("myRides.now")}</h2>
+            {ongoing.length === 0 && <p className="muted">{t("myRides.nothingNow")}</p>}
+            {ongoing.map((booking) =>
+              booking.state === "ACTIVE" ? activeCard(booking) : reservedCard(booking),
+            )}
+          </section>
 
-        {state === "ready" && !empty && (
-          <>
-            <section aria-labelledby="now-heading">
-              <h2 id="now-heading">{t("myRides.now")}</h2>
-              {ongoing.length === 0 && <p className="muted">{t("myRides.nothingNow")}</p>}
-              {ongoing.map((booking) =>
-                booking.state === "ACTIVE" ? activeCard(booking) : reservedCard(booking),
-              )}
-            </section>
-
-            <section aria-labelledby="history-heading">
-              <h2 id="history-heading">{t("myRides.history")}</h2>
-              {history.items.length === 0 && <p className="muted">{t("myRides.noPast")}</p>}
-              {history.items.map(pastCard)}
-              {history.page + 1 < history.totalPages && (
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  disabled={loadingMore}
-                  onClick={() => void showMore()}
-                >
-                  {t("myRides.showMore")}
-                </button>
-              )}
-            </section>
-          </>
-        )}
-      </section>
-    </main>
+          <section aria-labelledby="history-heading">
+            <h2 id="history-heading">{t("myRides.history")}</h2>
+            {history.items.length === 0 && <p className="muted">{t("myRides.noPast")}</p>}
+            {history.items.map(pastCard)}
+            {history.page + 1 < history.totalPages && (
+              <button
+                type="button"
+                className="button button-secondary"
+                disabled={loadingMore}
+                onClick={() => void showMore()}
+              >
+                {t("myRides.showMore")}
+              </button>
+            )}
+          </section>
+        </>
+      )}
+    </Page>
   );
 }

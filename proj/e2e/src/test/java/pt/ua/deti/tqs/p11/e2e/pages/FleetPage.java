@@ -58,7 +58,8 @@ public final class FleetPage {
   }
 
   public HomePage backHome() {
-    page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Back to home")).click();
+    page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Home").setExact(true))
+        .click();
     return new HomePage(page);
   }
 

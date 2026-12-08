@@ -11,8 +11,8 @@ import {
   type PriceQuote,
 } from "../api/passes";
 import { clearSession, loadSession } from "../auth/session";
-import { LanguageSelector } from "../components/LanguageSelector";
-import { Logo } from "../components/Logo";
+import { Detail } from "../components/Detail";
+import { Page } from "../components/Page";
 import { formatWhen } from "../i18n/format";
 import { TEST_CARDS } from "./testCards";
 
@@ -156,7 +156,9 @@ export function BuyPassPage() {
     setBusy(true);
     setPaymentError(null);
     try {
-      setPass(await buyPass({ passTypeId: chosen.id, stayCode: appliedCode, paymentToken: card }, token));
+      setPass(
+        await buyPass({ passTypeId: chosen.id, stayCode: appliedCode, paymentToken: card }, token),
+      );
     } catch (failure: unknown) {
       const codeMessage = stayCodeMessage(failure);
       if (codeMessage !== null) {
@@ -176,21 +178,19 @@ export function BuyPassPage() {
   if (pass !== null) {
     const name = types.find((type) => type.id === pass.passTypeId)?.name ?? pass.passTypeCode;
     return (
-      <main className="page">
-        <Logo />
-        <LanguageSelector />
-        <section className="card" aria-labelledby="pass-title" aria-live="polite">
-          <h1 id="pass-title">{t("buyPass.yourPass")}</h1>
-          <p className="pass-issued">{t("buyPass.ready", { name })}</p>
-          <dl className="pass-details">
-            <dt>{t("buyPass.paid")}</dt>
-            <dd>
+      <Page title={t("buyPass.yourPass")} live>
+        <section className="panel issued-pass" aria-label={t("buyPass.yourPass")}>
+          <p className="issued-pass-name">{t("buyPass.ready", { name })}</p>
+          <dl className="details">
+            <Detail term={t("buyPass.paid")}>
               {pass.price} {pass.currency}
-            </dd>
-            <dt>{t("buyPass.validFrom")}</dt>
-            <dd>{formatWhen(pass.validFrom, i18n.language)}</dd>
-            <dt>{t("buyPass.validUntil")}</dt>
-            <dd>{formatWhen(pass.validTo, i18n.language)}</dd>
+            </Detail>
+            <Detail term={t("buyPass.validFrom")}>
+              {formatWhen(pass.validFrom, i18n.language)}
+            </Detail>
+            <Detail term={t("buyPass.validUntil")}>
+              {formatWhen(pass.validTo, i18n.language)}
+            </Detail>
           </dl>
           <div className="home-actions">
             <Link className="button" to="/vehicles/search">
@@ -201,134 +201,130 @@ export function BuyPassPage() {
             </Link>
           </div>
         </section>
-      </main>
+      </Page>
     );
   }
 
   return (
-    <main className="page">
-      <Logo />
-      <LanguageSelector />
-      <section className="card">
-        <h1>{t("common.buyPass")}</h1>
-        <p className="muted">
-          <Link to="/">{t("common.backToHome")}</Link>
+    <Page title={t("common.buyPass")}>
+      {state === "loading" && <p className="loading">{t("buyPass.loading")}</p>}
+      {state === "error" && (
+        <p role="alert" className="form-error">
+          {t("common.genericError")}
         </p>
+      )}
 
-        {state === "loading" && <p>{t("buyPass.loading")}</p>}
-        {state === "error" && (
-          <p role="alert" className="form-error">
-            {t("common.genericError")}
-          </p>
-        )}
-
-        {state === "ready" && chosen !== undefined && (
-          <form
-            className="form"
-            aria-label={t("common.buyPass")}
-            onSubmit={(event) => {
-              event.preventDefault();
-              void pay();
-            }}
-          >
-            <div className="field">
-              <span id="pass-type-label" className="field-label">
-                {t("buyPass.pass")}
-              </span>
-              <div role="radiogroup" aria-labelledby="pass-type-label" className="choice-list">
-                {types.map((type) => (
-                  <label key={type.id} className="choice">
-                    <input
-                      type="radio"
-                      name="pass-type"
-                      value={type.id}
-                      checked={type.id === typeId}
-                      onChange={() => setTypeId(type.id)}
-                    />
-                    <span>
-                      <strong>{type.name}</strong> · {type.price} {type.currency} ·{" "}
+      {state === "ready" && chosen !== undefined && (
+        <form
+          className="panel form purchase"
+          aria-label={t("common.buyPass")}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void pay();
+          }}
+        >
+          <div className="field">
+            <span id="pass-type-label" className="field-label">
+              {t("buyPass.pass")}
+            </span>
+            <div role="radiogroup" aria-labelledby="pass-type-label" className="choice-list">
+              {types.map((type) => (
+                <label key={type.id} className="choice">
+                  <input
+                    type="radio"
+                    name="pass-type"
+                    value={type.id}
+                    checked={type.id === typeId}
+                    onChange={() => setTypeId(type.id)}
+                  />
+                  <span className="pass-option">
+                    <strong>{type.name}</strong>{" "}
+                    <span className="pass-price">
+                      {type.price} {type.currency}
+                    </span>{" "}
+                    <span className="muted">
                       {t("buyPass.validity", { count: type.validityDays })}
                     </span>
-                  </label>
-                ))}
-              </div>
+                  </span>
+                </label>
+              ))}
             </div>
+          </div>
 
-            <div className="field">
-              <label htmlFor="stay-code">{t("buyPass.stayCode")}</label>
-              <div className="code-row">
-                <input
-                  id="stay-code"
-                  name="stay-code"
-                  autoComplete="off"
-                  autoCapitalize="characters"
-                  value={codeInput}
-                  aria-invalid={codeError ? true : undefined}
-                  aria-describedby={codeError ? "stay-code-error" : "stay-code-hint"}
-                  onChange={(event) => setCodeInput(event.target.value)}
-                />
-                <button
-                  type="button"
-                  className="button button-secondary button-small"
-                  disabled={busy}
-                  onClick={applyCode}
-                >
-                  {t("buyPass.applyCode")}
-                </button>
-              </div>
-              {codeError === null && (
-                <p id="stay-code-hint" className="muted" aria-live="polite">
-                  {discounted !== null && discounted.discountPercent > 0
-                    ? t("buyPass.codeApplied", {
-                        percent: discounted.discountPercent,
-                        price: `${discounted.basePrice} ${discounted.currency}`,
-                      })
-                    : t("buyPass.stayHint")}
-                </p>
-              )}
-              {codeError !== null && (
-                <div id="stay-code-error" className="field-error">
-                  <p>{codeError}</p>
-                  <button type="button" className="button button-small" onClick={continueWithoutCode}>
-                    {t("buyPass.withoutCode")}
-                  </button>
-                </div>
-              )}
+          <div className="field">
+            <label htmlFor="stay-code">{t("buyPass.stayCode")}</label>
+            <div className="code-row">
+              <input
+                id="stay-code"
+                name="stay-code"
+                autoComplete="off"
+                autoCapitalize="characters"
+                value={codeInput}
+                aria-invalid={codeError ? true : undefined}
+                aria-describedby={codeError ? "stay-code-error" : "stay-code-hint"}
+                onChange={(event) => setCodeInput(event.target.value)}
+              />
+              <button
+                type="button"
+                className="button button-secondary"
+                disabled={busy}
+                onClick={applyCode}
+              >
+                {t("buyPass.applyCode")}
+              </button>
             </div>
-
-            <div className="field">
-              <span id="test-card-label" className="field-label">
-                {t("common.testCard")}
-              </span>
-              <p className="muted">{t("buyPass.simulated")}</p>
-              <div role="radiogroup" aria-labelledby="test-card-label" className="choice-list">
-                {TEST_CARDS.map((option) => (
-                  <label key={option} className="choice">
-                    <input
-                      type="radio"
-                      name="test-card"
-                      value={option}
-                      checked={option === card}
-                      onChange={() => setCard(option)}
-                    />
-                    <span>{t(`testCards.${option}`)}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            {paymentError !== null && (
-              <p role="alert" className="form-error">
-                {paymentError}
+            {codeError === null && (
+              <p id="stay-code-hint" className="muted" aria-live="polite">
+                {discounted !== null && discounted.discountPercent > 0
+                  ? t("buyPass.codeApplied", {
+                      percent: discounted.discountPercent,
+                      price: `${discounted.basePrice} ${discounted.currency}`,
+                    })
+                  : null}
               </p>
             )}
+            {codeError !== null && (
+              <div id="stay-code-error" className="field-error">
+                <p>{codeError}</p>
+                <button type="button" className="button button-small" onClick={continueWithoutCode}>
+                  {t("buyPass.withoutCode")}
+                </button>
+              </div>
+            )}
+          </div>
 
-            <button type="submit" className="button" disabled={busy || codeError !== null}>
-              {t("buyPass.pay", { price: `${price} ${currency}` })}
-            </button>
-          </form>
-        )}
-      </section>
-    </main>
+          <div className="field">
+            <span id="test-card-label" className="field-label">
+              {t("common.testCard")}
+            </span>
+            <p className="muted">{t("buyPass.simulated")}</p>
+            <div role="radiogroup" aria-labelledby="test-card-label" className="choice-list">
+              {TEST_CARDS.map((option) => (
+                <label key={option} className="choice">
+                  <input
+                    type="radio"
+                    name="test-card"
+                    value={option}
+                    checked={option === card}
+                    onChange={() => setCard(option)}
+                  />
+                  <span>{t(`testCards.${option}`)}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {paymentError !== null && (
+            <p role="alert" className="form-error">
+              {paymentError}
+            </p>
+          )}
+
+          <button type="submit" className="button" disabled={busy || codeError !== null}>
+            {t("buyPass.pay", { price: `${price} ${currency}` })}
+          </button>
+        </form>
+      )}
+    </Page>
   );
 }

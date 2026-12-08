@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import { getProfile } from "../api/auth";
 import {
   getRules,
@@ -16,18 +16,16 @@ import { listPassTypes, type PassType } from "../api/passes";
 import { clearSession, loadSession } from "../auth/session";
 import { DepositsTable } from "../components/DepositsTable";
 import { HubRow } from "../components/HubRow";
-import { Logo } from "../components/Logo";
+import { Page, PageStatus } from "../components/Page";
 import { NewHotelForm } from "../components/NewHotelForm";
 import { NewPassTypeForm } from "../components/NewPassTypeForm";
 import { NewStayCodeForm } from "../components/NewStayCodeForm";
 import { PassTypeRow } from "../components/PassTypeRow";
 import { RulesOfUseForm } from "../components/RulesOfUseForm";
 import { TableScroll } from "../components/TableScroll";
-import { GENERIC_ERROR } from "./messages";
 
 type PageState = "loading" | "forbidden" | "ready" | "error";
 
-const NO_ACCESS = "You do not have access to this page.";
 const CLIENT_ROLES = ["CLIENT_MANAGER", "ADMIN"];
 
 interface Data {
@@ -122,136 +120,151 @@ export function ClientPage() {
   const reload = () => void refresh();
 
   return (
-    <main className="page">
-      <Logo />
-      <section className="card card-wide" aria-live="polite">
-        <h1>Client management</h1>
-        <p className="muted">
-          <Link to="/">Back to home</Link>
-        </p>
-        {state === "loading" && <p>Loading…</p>}
-        {state === "forbidden" && (
-          <p role="alert" className="form-error">
-            {NO_ACCESS}
-          </p>
-        )}
-        {state === "error" && (
-          <p role="alert" className="form-error">
-            {GENERIC_ERROR}
-          </p>
-        )}
-        {state === "ready" && data && (
-          <>
+    <Page title="Client management" live>
+      <PageStatus state={state} loading="Loading…" />
+      {state === "ready" && data && (
+        <>
+          <div className="setting">
             <h2>Rules of use</h2>
-            <RulesOfUseForm
-              rules={data.rules}
-              versions={data.versions}
-              token={token}
-              onSaved={reload}
-            />
+            <div className="stack">
+              <RulesOfUseForm
+                rules={data.rules}
+                versions={data.versions}
+                token={token}
+                onSaved={reload}
+              />
+            </div>
+          </div>
 
+          <div className="setting">
             <h2>Deposits</h2>
-            <DepositsTable vehicleTypes={data.rules.vehicleTypes} token={token} onChanged={reload} />
+            <div className="stack">
+              <DepositsTable
+                vehicleTypes={data.rules.vehicleTypes}
+                token={token}
+                onChanged={reload}
+              />
+            </div>
+          </div>
 
+          <div className="setting">
             <h2 id="hubs-title">Hub capacity</h2>
-            {data.hubs.length === 0 && <p className="muted">No hubs yet.</p>}
-            <TableScroll label="Hubs">
-              <table className="fleet-table" aria-label="Hubs">
-                <thead>
-                  <tr>
-                    <th scope="col">Code</th>
-                    <th scope="col">Name</th>
-                    <th scope="col">Vehicles</th>
-                    <th scope="col">Capacity</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.hubs.map((hub) => (
-                    <HubRow key={hub.id} hub={hub} token={token} onChanged={reload} />
-                  ))}
-                </tbody>
-              </table>
-            </TableScroll>
+            <div className="stack">
+              {data.hubs.length === 0 && <p className="muted">No hubs yet.</p>}
+              <div className="panel panel-table">
+                <TableScroll label="Hubs">
+                  <table className="fleet-table" aria-label="Hubs">
+                    <thead>
+                      <tr>
+                        <th scope="col">Code</th>
+                        <th scope="col">Name</th>
+                        <th scope="col">Vehicles</th>
+                        <th scope="col">Capacity</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.hubs.map((hub) => (
+                        <HubRow key={hub.id} hub={hub} token={token} onChanged={reload} />
+                      ))}
+                    </tbody>
+                  </table>
+                </TableScroll>
+              </div>
+            </div>
+          </div>
 
+          <div className="setting">
             <h2>Pass types</h2>
-            <TableScroll label="Pass types">
-              <table className="fleet-table" aria-label="Pass types">
-                <thead>
-                  <tr>
-                    <th scope="col">Code</th>
-                    <th scope="col">Name</th>
-                    <th scope="col">Price</th>
-                    <th scope="col">Days</th>
-                    <th scope="col">Vehicles</th>
-                    <th scope="col">
-                      <span className="visually-hidden">Change</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.passTypes.map((passType) => (
-                    <PassTypeRow
-                      key={passType.id}
-                      passType={passType}
-                      token={token}
-                      onChanged={reload}
-                    />
-                  ))}
-                </tbody>
-              </table>
-            </TableScroll>
-            <NewPassTypeForm token={token} onCreated={reload} />
+            <div className="stack">
+              <div className="panel panel-table">
+                <TableScroll label="Pass types">
+                  <table className="fleet-table" aria-label="Pass types">
+                    <thead>
+                      <tr>
+                        <th scope="col">Code</th>
+                        <th scope="col">Name</th>
+                        <th scope="col">Price</th>
+                        <th scope="col">Days</th>
+                        <th scope="col">Vehicles</th>
+                        <th scope="col">
+                          <span className="visually-hidden">Change</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.passTypes.map((passType) => (
+                        <PassTypeRow
+                          key={passType.id}
+                          passType={passType}
+                          token={token}
+                          onChanged={reload}
+                        />
+                      ))}
+                    </tbody>
+                  </table>
+                </TableScroll>
+              </div>
+              <NewPassTypeForm token={token} onCreated={reload} />
+            </div>
+          </div>
 
+          <div className="setting">
             <h2>Stay codes</h2>
-            <TableScroll label="Hotels">
-              <table className="fleet-table" aria-label="Hotels">
-                <thead>
-                  <tr>
-                    <th scope="col">Hotel</th>
-                    <th scope="col">Discount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.hotels.map((hotel) => (
-                    <tr key={hotel.id}>
-                      <th scope="row">{hotel.name}</th>
-                      <td>{hotel.discountPercent}%</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableScroll>
-            <NewHotelForm token={token} onCreated={reload} />
-            <NewStayCodeForm hotels={data.hotels} token={token} onIssued={reload} />
-            <TableScroll label="Stay codes">
-              <table className="fleet-table" aria-label="Stay codes">
-                <thead>
-                  <tr>
-                    <th scope="col">Code</th>
-                    <th scope="col">Hotel</th>
-                    <th scope="col">Valid</th>
-                    <th scope="col">Discount</th>
-                    <th scope="col">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.stayCodes.map((stay) => (
-                    <tr key={stay.id}>
-                      <th scope="row">{stay.code}</th>
-                      <td>{stay.accommodationName}</td>
-                      <td>
-                        {stay.checkIn} to {stay.checkOut}
-                      </td>
-                      <td>{stay.discountPercent}%</td>
-                      <td>{stay.redeemed ? "Used" : "Not used"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableScroll>
-          </>
-        )}
-      </section>
-    </main>
+            <div className="stack">
+              <div className="panel panel-table">
+                <TableScroll label="Hotels">
+                  <table className="fleet-table" aria-label="Hotels">
+                    <thead>
+                      <tr>
+                        <th scope="col">Hotel</th>
+                        <th scope="col">Discount</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.hotels.map((hotel) => (
+                        <tr key={hotel.id}>
+                          <th scope="row">{hotel.name}</th>
+                          <td>{hotel.discountPercent}%</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </TableScroll>
+              </div>
+              <NewHotelForm token={token} onCreated={reload} />
+              <NewStayCodeForm hotels={data.hotels} token={token} onIssued={reload} />
+              <div className="panel panel-table">
+                <TableScroll label="Stay codes">
+                  <table className="fleet-table" aria-label="Stay codes">
+                    <thead>
+                      <tr>
+                        <th scope="col">Code</th>
+                        <th scope="col">Hotel</th>
+                        <th scope="col">Valid</th>
+                        <th scope="col">Discount</th>
+                        <th scope="col">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.stayCodes.map((stay) => (
+                        <tr key={stay.id}>
+                          <th scope="row">{stay.code}</th>
+                          <td>{stay.accommodationName}</td>
+                          <td>
+                            {stay.checkIn} to {stay.checkOut}
+                          </td>
+                          <td>{stay.discountPercent}%</td>
+                          <td>{stay.redeemed ? "Used" : "Not used"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </TableScroll>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </Page>
   );
 }

@@ -15,6 +15,21 @@ export const pt: Messages = {
     fromHub: "Do ponto",
     startRide: "Iniciar viagem",
   },
+  nav: {
+    label: "Menu principal",
+    skip: "Saltar para o conteúdo",
+    home: "Início",
+    dashboard: "Painel",
+    fleet: "Frota",
+    tickets: "Pedidos",
+    assigned: "Atribuídos a mim",
+    service: "Serviço",
+    kpis: "Indicadores",
+    accounts: "Contas",
+    search: "Procurar",
+    passes: "Passes",
+    rides: "Viagens",
+  },
   language: {
     label: "Idioma",
   },
@@ -47,7 +62,6 @@ export const pt: Messages = {
   },
   register: {
     title: "Criar a sua conta de visitante",
-    intro: "Apenas o seu nome e email. Não precisa de conta institucional.",
     name: "Nome",
     nameInvalid: "Indique o seu nome (até 100 caracteres).",
     emailInvalid: "Indique um email válido, como ana@example.com.",
@@ -58,8 +72,17 @@ export const pt: Messages = {
     haveAccount: "Já tem conta? <a>Iniciar sessão</a>",
   },
   home: {
+    hubs: "Pontos",
+    vehicles_one: "{{count}} veículo",
+    vehicles_other: "{{count}} veículos",
+    assignedToYou: "Atribuídos a si",
+    vehiclesAvailable: "Veículos disponíveis",
+    nearlyEmptyHubs: "Pontos quase vazios",
+    openTickets: "Pedidos abertos",
+    lateTickets: "Pedidos atrasados",
+    availability: "Disponibilidade, últimos 7 dias",
+    rides: "Viagens, últimos 7 dias",
     hello: "Olá, {{name}}",
-    loggedInAs: "Tem sessão iniciada como {{email}}.",
     operatorDashboard: "Painel do operador",
     manageFleet: "Gerir a frota",
     maintenanceTickets: "Pedidos de manutenção",
@@ -71,6 +94,9 @@ export const pt: Messages = {
     logOut: "Terminar sessão",
   },
   search: {
+    map: "Mapa dos pontos",
+    mapHub_one: "{{name}}, {{count}} veículo",
+    mapHub_other: "{{name}}, {{count}} veículos",
     noHubs: "Ainda não há pontos.",
     nothingToBook: "Não há nenhum veículo disponível neste ponto de momento.",
     depositsUnknown: "Não é possível mostrar a caução agora. Tente mais tarde.",
@@ -106,10 +132,12 @@ export const pt: Messages = {
       bookable: "Reservável",
     },
     refusal: {
-      vehicleTaken: "Este veículo acabou de ser levado ou não consegue fazer esta viagem. Escolha outro.",
+      vehicleTaken:
+        "Este veículo acabou de ser levado ou não consegue fazer esta viagem. Escolha outro.",
       needPass: "Precisa de um passe válido que permita este tipo de veículo.",
       rideInProgress: "Já tem uma viagem em curso.",
-      tooLong: "Esta viagem é demasiado longa para as regras ou para o seu passe. Escolha uma mais curta.",
+      tooLong:
+        "Esta viagem é demasiado longa para as regras ou para o seu passe. Escolha uma mais curta.",
       startInFuture: "Escolha uma hora de início no futuro.",
       depositDeclined: "A sua caução foi recusada. Nenhuma viagem foi iniciada e nada foi retido.",
       depositTimeout:
@@ -158,18 +186,15 @@ export const pt: Messages = {
     stayCode: "Código de estadia (opcional)",
     applyCode: "Aplicar código",
     codeApplied: "Código aplicado: {{percent}} % de desconto (era {{price}}).",
-    stayHint: "Está num hotel parceiro? O seu código de estadia dá desconto.",
     withoutCode: "Continuar sem o código",
     codeUnknown:
       "Não conhecemos este código de estadia. Confirme-o com o seu hotel, ou continue sem ele ao preço normal.",
-    codeNotToday:
-      "Este código de estadia não é válido hoje: só funciona do check-in ao check-out.",
+    codeNotToday: "Este código de estadia não é válido hoje: só funciona do check-in ao check-out.",
     codeOtherAccount: "Este código de estadia já é usado por outra conta.",
     simulated:
       "Este pagamento é simulado: não é cobrado dinheiro real. Escolha como o banco responde.",
     paymentDeclined: "O seu pagamento foi recusado. Nenhum passe foi emitido e nada foi cobrado.",
-    paymentTimeout:
-      "O pagamento não respondeu a tempo. Nenhum passe foi emitido; tente novamente.",
+    paymentTimeout: "O pagamento não respondeu a tempo. Nenhum passe foi emitido; tente novamente.",
     pay: "Pagar {{price}}",
     yourPass: "O seu passe",
     ready: "{{name}} está pronto.",
@@ -226,7 +251,8 @@ export const pt: Messages = {
     noLonger: "Esta reserva já não pode ser iniciada nem cancelada. Atualize para ver o estado.",
     hubFull:
       "Este ponto está cheio. Termine num ponto próximo com lugar: se o fizer em breve, o tempo extra só conta até agora.",
-    notLocked: "Não foi possível trancar o veículo. Estacione-o dentro do ponto e tente novamente.",
+    notLocked:
+      "O veículo ainda está a caminho entre pontos, por isso não foi possível trancá-lo. Tente novamente quando estiver estacionado.",
     noAnswer: "O veículo não respondeu. Tente novamente daqui a pouco.",
     notActive: "Esta viagem já terminou. Atualize para a ver.",
   },

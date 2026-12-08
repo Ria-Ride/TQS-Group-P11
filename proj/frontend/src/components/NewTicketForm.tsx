@@ -67,7 +67,7 @@ export function NewTicketForm({ vehicles, token, onCreated }: NewTicketFormProps
 
   return (
     <form
-      className="form"
+      className="panel form form-grid"
       aria-labelledby="new-ticket-title"
       noValidate
       onSubmit={(event) => {

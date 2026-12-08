@@ -1,17 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import { getProfile } from "../api/auth";
 import { ApiError } from "../api/client";
 import { listMyTickets, type TechnicianTicket } from "../api/maintenance";
 import { clearSession, loadSession } from "../auth/session";
-import { Logo } from "../components/Logo";
+import { Page, PageStatus } from "../components/Page";
 import { TableScroll } from "../components/TableScroll";
 import { TechnicianTicketRow } from "../components/TechnicianTicketRow";
-import { GENERIC_ERROR } from "./messages";
 
 type PageState = "loading" | "forbidden" | "ready" | "error";
-
-const NO_ACCESS = "You do not have access to this page.";
 
 /**
  * US11: a field technician sees their open tickets, most urgent first, with where each vehicle
@@ -84,23 +81,11 @@ export function TechnicianTicketsPage() {
   const reload = () => void refresh();
 
   return (
-    <main className="page">
-      <Logo />
-      <section className="card card-wide" aria-live="polite">
-        <h1>My tickets</h1>
-        {state === "loading" && <p>Loading your tickets…</p>}
-        {state === "forbidden" && (
-          <p role="alert" className="form-error">
-            {NO_ACCESS}
-          </p>
-        )}
-        {state === "error" && (
-          <p role="alert" className="form-error">
-            {GENERIC_ERROR}
-          </p>
-        )}
-        {state === "ready" && (
-          <>
+    <Page title="My tickets" live>
+      <PageStatus state={state} loading="Loading your tickets…" />
+      {state === "ready" && (
+        <>
+          <div className="panel panel-table">
             <h2 id="my-tickets-title" className="visually-hidden">
               My tickets
             </h2>
@@ -129,12 +114,9 @@ export function TechnicianTicketsPage() {
                 </tbody>
               </table>
             </TableScroll>
-          </>
-        )}
-        <p className="switch">
-          <Link to="/">Back to home</Link>
-        </p>
-      </section>
-    </main>
+          </div>
+        </>
+      )}
+    </Page>
   );
 }
