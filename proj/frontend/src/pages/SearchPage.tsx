@@ -202,7 +202,7 @@ export function SearchPage() {
         if (!active) return;
         const byType: Partial<Record<VehicleType, string>> = {};
         for (const vehicleType of types) {
-          byType[vehicleType.type] = `${vehicleType.deposit} ${vehicleType.currency}`;
+          byType[vehicleType.type] = `${vehicleType.depositAmount} ${vehicleType.currency}`;
         }
         setDeposits(byType);
       })

@@ -4,7 +4,7 @@ import type { VehicleType } from "./fleet";
 /** A vehicle type and the deposit a ride on it holds (BR11), with cents ("30.00"). */
 export interface VehicleTypeDeposit {
   type: VehicleType;
-  deposit: string;
+  depositAmount: string;
   currency: string;
 }
 
