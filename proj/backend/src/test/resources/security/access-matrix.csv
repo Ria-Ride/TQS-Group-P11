@@ -4,6 +4,11 @@ POST,/auth/guest,Y,Y,Y,Y,Y
 POST,/auth/login,Y,Y,Y,Y,Y
 GET,/actuator/health,Y,Y,Y,Y,Y
 GET,/v3/api-docs,Y,Y,Y,Y,Y
+GET,/gbfs/v3/gbfs.json,Y,Y,Y,Y,Y
+GET,/gbfs/v3/system_information.json,Y,Y,Y,Y,Y
+GET,/gbfs/v3/vehicle_types.json,Y,Y,Y,Y,Y
+GET,/gbfs/v3/station_information.json,Y,Y,Y,Y,Y
+GET,/gbfs/v3/station_status.json,Y,Y,Y,Y,Y
 GET,/users/me,N,Y,Y,Y,Y
 GET,/users/{id},N,OWN,OWN,OWN,Y
 GET,/users/me/bookings,N,Y,N,N,Y

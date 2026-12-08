@@ -37,6 +37,7 @@ Roles: Team Coordinator, Product Owner, QA Engineer, DevOps Master. Every member
 | API documentation (OpenAPI/Swagger)   | [TBD] |
 | Static analysis dashboard (SonarQube) | [Click here](https://sonarcloud.io/project/overview?id=Ad-Qualquer-Coisa_TQS-Group-P11) |
 | Observability dashboard (Grafana)     | [TBD] |
+| Open data feed (GBFS v3.0)            | `<deployed application>/api/gbfs/v3/gbfs.json`, see [Open data feed](#open-data-feed-gbfs-t9) |
 | Deployed application                  | [TBD], how it is deployed: [docs/deployment.md](docs/deployment.md) |
 | Product Specification report          | [docs/](docs/) |
 | QA Manual                             | [docs/](docs/) |
@@ -301,6 +302,42 @@ records it: `HELD` (ongoing, or a settlement that did not go through yet), `CAPT
 with `captured` and `released`; `total` is the amount captured (BR13). States, cancellation reasons
 (`TOURIST`, `VEHICLE_FAULT`) and deposit statuses are stable codes for the frontend to translate.
 The deposits, hubs and vehicles of the bookings shown are read in one query each.
+
+### Open data feed: GBFS (T9)
+
+The fleet is published as a [GBFS v3.0](https://github.com/MobilityData/gbfs/blob/v3.0/gbfs.md)
+feed, so trip planners can show the Ria Ride hubs and what they hold. It is read only, needs no
+token (anyone may read it, the access matrix says `Y` for every caller) and is made from the
+current state at each request. Through nginx it is at `/api/gbfs/v3/`, with
+`Access-Control-Allow-Origin: *` so that sites on other origins can read it.
+
+| File | What it holds | ttl |
+| --- | --- | --- |
+| `gbfs.json` | Discovery: the absolute URL of every other file | 60 s |
+| `system_information.json` | `ria-ride`, name, languages `pt`, `en`, `de` (US16), `Europe/Lisbon`, `24/7`, contact | 60 s |
+| `vehicle_types.json` | `e_bike` (bicycle, electric assist) and `e_scooter` (standing scooter, electric), nominal range, names as in the UI | 60 s |
+| `station_information.json` | Each hub as a virtual station: hub code as `station_id`, name, position, capacity | 60 s |
+| `station_status.json` | Per hub: vehicles available in total and per type, free slots as docks available, `is_returning` false when full | 0 |
+
+Mapping decisions (recorded in the Product Specs): a hub is a **virtual station** (an area where
+vehicles are parked and lock themselves, with no docks); its capacity limits how many vehicles it
+holds (BR14), so its free slots are published as `num_docks_available`. A vehicle counts as
+available exactly when the US02 search marks it bookable (BR1, BR2), because the count is made
+from that search. Timestamps are RFC 3339 in UTC. Only hubs and vehicle types are published: no
+vehicle ids or positions (`vehicle_status.json` is not published, so nobody can follow a ride) and
+no personal data. The system facts are `app.gbfs.*` in `application.properties`.
+
+Tests:
+
+- `GbfsFeedContractApiIT` (T9): every file, fetched without a token, is validated against the
+  official GBFS v3.0 JSON schema of the same name, formats included (`date-time`, `email`). The
+  schemas are copied unchanged in `src/test/resources/gbfs/v3.0`, with their source commit.
+- `GbfsStationStatusApiIT`: the station status of every hub matches the US02 search of that hub,
+  also after the fleet changes.
+- `GbfsFeedPrivacyApiIT`: no file holds a vehicle id or code, or an account's id, name or email.
+- `GbfsFeedMapperTest` and `HubAvailabilityUseCaseTest`: the mapping and the counting.
+- `deploy/smoke.sh`, after every deploy: the feed answers through nginx without a token, with the
+  CORS header, the security headers and the public `/api` prefix in its URLs.
 
 ## Frontend
 

@@ -55,6 +55,15 @@ class SecurityConfiguration {
                     "/swagger-ui.html",
                     "/swagger-ui/**")
                 .permitAll()
+                // Open data (T9): the public GBFS feed, read only, with no personal data.
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/gbfs/v3/gbfs.json",
+                    "/gbfs/v3/system_information.json",
+                    "/gbfs/v3/vehicle_types.json",
+                    "/gbfs/v3/station_information.json",
+                    "/gbfs/v3/station_status.json")
+                .permitAll()
                 // Errors such as malformed JSON are forwarded to /error; keep their status.
                 .requestMatchers("/error")
                 .permitAll()
