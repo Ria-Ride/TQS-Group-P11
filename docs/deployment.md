@@ -65,8 +65,16 @@ synthetic. There is no real personal data.
 | Secrets | GitHub environments `staging` and `production`, never on disk outside a deploy, never in git |
 | Stacks | Compose projects `riaride-staging` (port 8081) and `riaride-prod` (port 80) |
 
-To look at a stack on the VM: `docker compose -p riaride-prod ps`, or
-`docker compose -p riaride-staging logs backend`.
+Capacity, measured on 2026-12-08 with one idle stack: 2 CPUs, 3.7 GiB of memory (2.2 GiB
+available) plus 1 GiB of swap, 51 GB of 63 GB of disk free. One stack uses about 680 MiB (backend
+350 MiB, payment gateway 135 MiB, simulator 130 MiB, database 60 MiB, broker and frontend under
+5 MiB each), so two stacks need about 1.4 GiB and leave about 0.8 GiB. That is enough for staging
+and production, but not much more: Prometheus and Grafana (D6), or tests run on the VM, must be
+measured before they are added. Old images take disk space; `sudo docker image prune -a` removes
+those no container uses. ufw is inactive, so ports 80 and 8081 are open to the UA network.
+
+To look at a stack on the VM: `sudo docker compose -p riaride-prod ps`, or
+`sudo docker compose -p riaride-staging logs backend`.
 
 ## One-time setup of the GitHub environments
 
@@ -129,9 +137,11 @@ not work with the changed tables. Check the migrations between both commits firs
 Before KAN-2277 the VM ran one Compose project, `ria-ride`, on port 80, with its secrets in
 `/opt/ria-ride/.env`. After the GitHub environments exist (above), on the VM:
 
-1. Stop the old stack so production can take port 80:
-   `docker compose -p ria-ride down` (its volume stays, in case something is needed from it).
-2. Run the Deploy workflow on `main` (or merge), and approve the promotion.
-3. When production works, delete the old volume and secrets file:
-   `docker volume rm ria-ride_db-data` and `sudo rm /opt/ria-ride/.env`.
+1. Merge to `main`. Staging starts on port 8081, next to the old stack, with no conflict.
+2. While the promotion waits for approval, stop the old stack so production can take port 80:
+   `sudo docker compose -p ria-ride down` (its volume stays, in case something is needed from it).
+   The application is offline only until the promotion finishes.
+3. Approve the promotion.
+4. When production works, delete the old volume and secrets file:
+   `sudo docker volume rm ria-ride_db-data` and `sudo rm /opt/ria-ride/.env`.
 
