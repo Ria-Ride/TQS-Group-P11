@@ -45,4 +45,11 @@ grep -qi '^x-content-type-options: nosniff' "$headers" ||
   gbfs_fail "the security headers of the proxy are missing"
 printf '%s' "$body" | grep -qE '"url":"https?://[^"]+/api/gbfs/v3/station_status\.json"' ||
   gbfs_fail "the URLs in gbfs.json do not carry the public /api prefix"
+# A path above the feed is an API path like any other: JSON (problem details), never an HTML page
+# such as the redirect nginx makes for a location ending in a slash (KAN-734, ZAP rule 100001).
+parent_type=$(curl -s -o /dev/null --max-time 5 -w '%{content_type}' "$BASE_URL/api/gbfs" || true)
+case "$parent_type" in
+  *json*) ;;
+  *) gbfs_fail "/api/gbfs answered ${parent_type:-nothing}, not JSON" ;;
+esac
 echo "Smoke check passed: GBFS feed public at $BASE_URL/api/gbfs/v3/gbfs.json"
