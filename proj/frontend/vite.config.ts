@@ -17,6 +17,9 @@ export default defineConfig({
     // A simulated browser (DOM, sessionStorage) so components can be tested without a real one.
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
+    // Vitest turns CSS imports into empty strings, "?raw" ones included. theme.test.ts reads the
+    // real theme.css to check the contrast of its colours (T8), so that one file is kept.
+    css: { include: [/theme\.css/] },
     restoreMocks: true,
     // Mocked API functions start every test with no programmed answer.
     mockReset: true,

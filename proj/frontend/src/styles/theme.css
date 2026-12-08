@@ -2,7 +2,9 @@
 :root {
   --color-ria: #0e4f63; /* Azul Ria: text and primary button (white on it ≈ 9:1) */
   --color-agua: #7fc8d6; /* Azul Água: decoration only, never text on white (≈ 1.9:1) */
-  --color-moliceiro: #e2632b; /* Laranja Moliceiro: accent and focus ring, large text only */
+  /* Laranja Moliceiro, a little darker on screen than the brand sheet's #e2632b (2.8:1 on Sal):
+     ≈ 3.2:1 on Sal and 4:1 on white, enough for large text and the focus ring (3:1). */
+  --color-moliceiro: #d8571e;
   --color-sal: #e6e8e5; /* Cinzento Sal: page background */
   --color-surface: #ffffff;
   --color-text: var(--color-ria);
@@ -98,7 +100,7 @@ a:hover {
 }
 
 .logo-ride {
-  color: var(--color-moliceiro); /* bold 32 px: large text, ≈ 4.1:1 is above the 3:1 needed */
+  color: var(--color-moliceiro); /* bold 32 px: large text, 3:1 needed on the Sal page background */
 }
 
 .logo-tagline {

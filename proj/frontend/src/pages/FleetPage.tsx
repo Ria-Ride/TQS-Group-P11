@@ -8,6 +8,7 @@ import { HubRow } from "../components/HubRow";
 import { Logo } from "../components/Logo";
 import { NewHubForm } from "../components/NewHubForm";
 import { NewVehicleForm } from "../components/NewVehicleForm";
+import { TableScroll } from "../components/TableScroll";
 import { VehicleRow } from "../components/VehicleRow";
 import { GENERIC_ERROR } from "./messages";
 
@@ -114,7 +115,7 @@ export function FleetPage() {
           <>
             <h2 id="hubs-title">Hubs</h2>
             {hubs.length === 0 && <p className="muted">No hubs yet.</p>}
-            <div className="table-scroll">
+            <TableScroll label="Hubs">
               <table className="fleet-table" aria-labelledby="hubs-title">
                 <thead>
                   <tr>
@@ -130,12 +131,12 @@ export function FleetPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             <NewHubForm token={session.accessToken} onCreated={reload} />
 
             <h2 id="vehicles-title">Vehicles</h2>
             {vehicles.length === 0 && <p className="muted">No vehicles yet.</p>}
-            <div className="table-scroll">
+            <TableScroll label="Vehicles">
               <table className="fleet-table" aria-labelledby="vehicles-title">
                 <thead>
                   <tr>
@@ -158,7 +159,7 @@ export function FleetPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             <NewVehicleForm hubs={hubs} token={session.accessToken} onCreated={reload} />
           </>
         )}

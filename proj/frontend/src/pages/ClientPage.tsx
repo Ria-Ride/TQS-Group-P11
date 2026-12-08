@@ -22,6 +22,7 @@ import { NewPassTypeForm } from "../components/NewPassTypeForm";
 import { NewStayCodeForm } from "../components/NewStayCodeForm";
 import { PassTypeRow } from "../components/PassTypeRow";
 import { RulesOfUseForm } from "../components/RulesOfUseForm";
+import { TableScroll } from "../components/TableScroll";
 import { GENERIC_ERROR } from "./messages";
 
 type PageState = "loading" | "forbidden" | "ready" | "error";
@@ -154,7 +155,7 @@ export function ClientPage() {
 
             <h2 id="hubs-title">Hub capacity</h2>
             {data.hubs.length === 0 && <p className="muted">No hubs yet.</p>}
-            <div className="table-scroll">
+            <TableScroll label="Hubs">
               <table className="fleet-table" aria-label="Hubs">
                 <thead>
                   <tr>
@@ -170,10 +171,10 @@ export function ClientPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
 
             <h2>Pass types</h2>
-            <div className="table-scroll">
+            <TableScroll label="Pass types">
               <table className="fleet-table" aria-label="Pass types">
                 <thead>
                   <tr>
@@ -198,11 +199,11 @@ export function ClientPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             <NewPassTypeForm token={token} onCreated={reload} />
 
             <h2>Stay codes</h2>
-            <div className="table-scroll">
+            <TableScroll label="Hotels">
               <table className="fleet-table" aria-label="Hotels">
                 <thead>
                   <tr>
@@ -219,10 +220,10 @@ export function ClientPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             <NewHotelForm token={token} onCreated={reload} />
             <NewStayCodeForm hotels={data.hotels} token={token} onIssued={reload} />
-            <div className="table-scroll">
+            <TableScroll label="Stay codes">
               <table className="fleet-table" aria-label="Stay codes">
                 <thead>
                   <tr>
@@ -247,7 +248,7 @@ export function ClientPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </>
         )}
       </section>

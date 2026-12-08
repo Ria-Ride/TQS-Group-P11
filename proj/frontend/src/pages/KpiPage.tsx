@@ -14,6 +14,7 @@ import {
 } from "../api/kpis";
 import { clearSession, loadSession } from "../auth/session";
 import { Logo } from "../components/Logo";
+import { TableScroll } from "../components/TableScroll";
 import { GENERIC_ERROR } from "./messages";
 
 type PageState = "loading" | "forbidden" | "ready" | "error";
@@ -233,7 +234,7 @@ function BusinessSection({ kpis }: { kpis: BusinessKpis }) {
       </p>
 
       <h2 id="kpi-hubs-title">Hubs</h2>
-      <div className="table-scroll">
+      <TableScroll label="Hubs">
         <table className="fleet-table" aria-labelledby="kpi-hubs-title">
           <thead>
             <tr>
@@ -256,10 +257,10 @@ function BusinessSection({ kpis }: { kpis: BusinessKpis }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       <h2 id="kpi-uses-title">Uses per day</h2>
-      <div className="table-scroll">
+      <TableScroll label="Uses per day">
         <table className="fleet-table" aria-labelledby="kpi-uses-title">
           <thead>
             <tr>
@@ -276,7 +277,7 @@ function BusinessSection({ kpis }: { kpis: BusinessKpis }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p>
         Average time to repair:{" "}
         {kpis.averageTimeToRepairHours === null
@@ -360,7 +361,7 @@ function TechnicalSection({ kpis }: { kpis: TechnicalKpis }) {
         Measured since <time dateTime={kpis.since}>{new Date(kpis.since).toLocaleString()}</time>.
         Latency and lag are over the last minutes; the error rate is since then.
       </p>
-      <div className="table-scroll">
+      <TableScroll label="Technical metrics">
         <table className="fleet-table" aria-labelledby="kpi-technical-title">
           <thead>
             <tr>
@@ -376,7 +377,7 @@ function TechnicalSection({ kpis }: { kpis: TechnicalKpis }) {
             {metRow("Telemetry lag (p95)", kpis.telemetryLag)}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </>
   );
 }

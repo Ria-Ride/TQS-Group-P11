@@ -5,6 +5,7 @@ import { ApiError } from "../api/client";
 import { listMyTickets, type TechnicianTicket } from "../api/maintenance";
 import { clearSession, loadSession } from "../auth/session";
 import { Logo } from "../components/Logo";
+import { TableScroll } from "../components/TableScroll";
 import { TechnicianTicketRow } from "../components/TechnicianTicketRow";
 import { GENERIC_ERROR } from "./messages";
 
@@ -104,7 +105,7 @@ export function TechnicianTicketsPage() {
               My tickets
             </h2>
             {tickets.length === 0 && <p className="muted">No tickets assigned to you.</p>}
-            <div className="table-scroll">
+            <TableScroll label="My tickets">
               <table className="fleet-table" aria-labelledby="my-tickets-title">
                 <thead>
                   <tr>
@@ -127,7 +128,7 @@ export function TechnicianTicketsPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </>
         )}
         <p className="switch">

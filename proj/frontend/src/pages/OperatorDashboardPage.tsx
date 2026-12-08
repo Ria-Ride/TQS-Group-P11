@@ -18,6 +18,7 @@ import {
 } from "../api/maintenance";
 import { clearSession, loadSession } from "../auth/session";
 import { Logo } from "../components/Logo";
+import { TableScroll } from "../components/TableScroll";
 import { STATE_LABELS } from "./fleetLabels";
 import { GENERIC_ERROR } from "./messages";
 import { TICKET_STATE_LABELS } from "./ticketLabels";
@@ -148,7 +149,7 @@ function FleetStatus({ fleet }: { fleet: FleetOverview }) {
   return (
     <>
       <h2 id="states-title">Vehicles per state</h2>
-      <div className="table-scroll">
+      <TableScroll label="Vehicles per state">
         <table className="fleet-table" aria-labelledby="states-title">
           <thead>
             <tr>
@@ -165,11 +166,11 @@ function FleetStatus({ fleet }: { fleet: FleetOverview }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       <h2 id="hubs-title">Hubs</h2>
       {fleet.hubs.length === 0 && <p className="muted">No hubs yet.</p>}
-      <div className="table-scroll">
+      <TableScroll label="Hubs">
         <table className="fleet-table" aria-labelledby="hubs-title">
           <thead>
             <tr>
@@ -189,7 +190,7 @@ function FleetStatus({ fleet }: { fleet: FleetOverview }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </>
   );
 }
@@ -228,7 +229,7 @@ function OpenTickets({ dashboard }: { dashboard: Dashboard }) {
     <>
       <h2 id="tickets-title">Open tickets</h2>
       {dashboard.tickets.length === 0 && <p className="muted">No open tickets.</p>}
-      <div className="table-scroll">
+      <TableScroll label="Open tickets">
         <table className="fleet-table" aria-labelledby="tickets-title">
           <thead>
             <tr>
@@ -256,7 +257,7 @@ function OpenTickets({ dashboard }: { dashboard: Dashboard }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p>
         <Link to="/operator/tickets">Manage tickets</Link>
       </p>
