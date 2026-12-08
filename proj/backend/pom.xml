@@ -33,6 +33,8 @@
     <cucumber.version>8.1.0</cucumber.version>
     <!-- 3.2.0 is the springdoc release built on Spring Boot 4.1.2 (Apache 2.0). -->
     <springdoc.version>3.2.1</springdoc.version>
+    <!-- 3.x is the line built on Jackson 3, as Spring Boot 4 uses (Apache 2.0). -->
+    <json-schema-validator.version>3.0.9</json-schema-validator.version>
   </properties>
 
   <dependencyManagement>
@@ -108,6 +110,13 @@
     <dependency>
       <groupId>org.junit.platform</groupId>
       <artifactId>junit-platform-suite</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- T9: contract tests of the GBFS feed against the official JSON schemas (draft-07). -->
+    <dependency>
+      <groupId>com.networknt</groupId>
+      <artifactId>json-schema-validator</artifactId>
+      <version>${json-schema-validator.version}</version>
       <scope>test</scope>
     </dependency>
     <!-- JWT encoding/decoding (Nimbus). Version managed by the Spring Boot BOM. -->
