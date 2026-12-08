@@ -1,9 +1,10 @@
 @startuml deployment
 ' Deployment view (section 4.4 of the Product Specification report).
 ' Planned configuration: the containers match the Docker Compose file (KAN-20).
+' Production and staging (KAN-2277, D5) are two Compose projects on the same VM.
 ' Dashed arrows are not in place yet.
 
-title Deployment view (planned)
+title Deployment view
 
 skinparam shadowing false
 skinparam defaultTextAlignment center
@@ -12,11 +13,16 @@ actor "Web user\n(guest, operator,\nclient manager, admin)" as user
 
 node "GitHub" as github {
   component "GitHub Actions\nCI: build, tests,\nquality gate" as ci
+  component "GitHub Actions\nDeploy: images, staging,\napproved promotion" as cd
+  database "GHCR\nimages tagged\nwith the commit SHA" as ghcr
 }
 
 cloud "SonarCloud\n(static analysis dashboard)" as sonar
 
-node "Department VM (provided by the teaching staff)\nLinux, Docker Engine, Docker Compose" as vm {
+node "Department VM deti-tqs-01 (provided by the teaching staff)\nLinux, Docker Engine, Docker Compose" as vm {
+  component "GitHub runner\n(self-hosted)" as runner
+  node "riaride-staging\n<<Compose project>>\nsame containers as production,\nfrontend on :8081,\ndatabase emptied on every deploy" as staging
+  frame "riaride-prod <<Compose project>>" as prod {
   node "frontend\n<<container>>\nnginx serving the React build" as frontend
   node "backend\n<<container>>\nJava 21, Spring Boot 4" as backend
   database "db\n<<container>>\nPostgreSQL" as db
@@ -24,9 +30,10 @@ node "Department VM (provided by the teaching staff)\nLinux, Docker Engine, Dock
   node "broker\n<<container>>\nMQTT broker [TBD]" as broker
   node "simulator\n<<container>>\nfleet telemetry simulator\n[stack TBD]" as simulator
   node "payment-gateway\n<<container>>\nsimulated payment gateway\nSpring Boot 4" as payment
+  }
 }
 
-user --> frontend : HTTP :80\n(only published port)
+user --> frontend : HTTP :80
 frontend --> backend : HTTP :8080\nreverse proxy /api
 backend --> db : JDBC :5432
 db -- dbdata
@@ -35,11 +42,19 @@ backend --> broker : MQTT subscribe :1883
 backend --> payment : HTTP REST
 
 ci ..> sonar : analysis on PRs and main
-ci ..> vm : CD on merge to main [TBD]
+ci --> cd : CI passed on main
+cd --> ghcr : push images
+runner --> cd : takes deploy jobs\n(connects out)
+runner --> staging : deploy, smoke check
+runner --> prod : same tag,\nafter approval
+staging --> ghcr : pull images
+prod --> ghcr : pull images
+user --> staging : HTTP :8081
 
 legend right
-  Every container joins one private Compose network.
-  Only the frontend publishes a port on the VM.
+  Every container of one Compose project joins
+  that project's private network. Only the frontends
+  publish a port on the VM (80 production, 8081 staging).
   Dashed arrows: not in place yet.
   [TBD]: decided when the related story starts.
 endlegend

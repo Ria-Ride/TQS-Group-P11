@@ -1,11 +1,16 @@
-# Continuous delivery (KAN-730, D4): after CI is green on main, build and push the images to GHCR
-# (tagged with the commit) and deploy them on the deployment VM, then run the smoke check.
-#   images    builds the backend, frontend and payment-gateway images and pushes them
-#   deploy    runs on the VM's own runner (the VM is reachable only from the UA network, so GitHub
-#             cannot connect to it; the runner connects out), updates the stack and checks it
-#   notify    opens an issue when images or deploy failed
-# The VM runner takes jobs from this workflow only, and this workflow starts only for a push to
-# main of this repository (never for a pull request, so a fork cannot run code on the VM).
+# Continuous delivery (KAN-730, D4) through staging to production (KAN-2277, D5). After CI is green
+# on main, build and push the images to GHCR (tagged with the commit), deploy them to staging and
+# check them there; then the same images go to production once a reviewer approves.
+#   images      builds the backend, frontend and payment-gateway images and pushes them
+#   staging     deploys them to staging (port 8081 of the VM, fresh database), with no manual step
+#   production  deploys the same tag to production (port 80, keeps its data) after the approval
+#               asked by the GitHub environment "production"; a failed staging blocks it
+#   notify      opens an issue when a job failed
+# The deploy jobs run on the VM's own runner (deploy-environment.yml). The VM is reachable only from
+# the UA network, so GitHub cannot connect to it; the runner connects out.
+# This workflow starts only for a push to main of this repository, or a manual run on main (never
+# for a pull request, so a fork cannot run code on the VM). A manual run with an image tag skips
+# the build and sends that earlier commit's images through staging to production: the rollback.
 name: Deploy
 
 on:
@@ -14,14 +19,14 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      image-tag:
+        description: Rollback only, full commit SHA of images already on GHCR (empty = build this commit)
+        type: string
+        default: ''
 
 permissions:
   contents: read
-
-# One deploy at a time; a newer commit waits instead of cutting a running deploy in half.
-concurrency:
-  group: deploy
-  cancel-in-progress: false
 
 env:
   # The commit that passed CI (workflow_run), or the one the run was started on (manual run).
@@ -31,7 +36,8 @@ jobs:
   images:
     name: Image (${{ matrix.image }})
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      inputs.image-tag == '') ||
       (github.event_name == 'workflow_run' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
@@ -73,53 +79,45 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
 
-  deploy:
-    name: Deploy to deti-tqs-01
+  # Runs after a build, or with no build on a rollback (a manual run on main with an image tag).
+  # When images was skipped for any other reason (CI failed, a pull request), this is skipped too.
+  staging:
+    name: Staging
     needs: images
-    runs-on: [self-hosted, deti-tqs-01]
+    if: >-
+      !cancelled() &&
+      (needs.images.result == 'success' ||
+      (needs.images.result == 'skipped' && github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' && inputs.image-tag != ''))
     permissions:
       contents: read
-      packages: read # pull the images on the VM
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.SHA }}
+      packages: read
+    uses: ./.github/workflows/deploy-environment.yml
+    with:
+      environment: staging
+      frontend-port: '8081'
+      image-tag: ${{ inputs.image-tag || github.event.workflow_run.head_sha || github.sha }}
+    secrets: inherit
 
-      - name: Image owner
-        run: echo "IMAGE_OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
-
-      # The job token is enough to pull; no extra secret on the VM. The action logs out at the end.
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Update the stack
-        env:
-          IMAGE_TAG: ${{ env.SHA }}
-        run: deploy/deploy.sh
-
-      # /opt/ria-ride/.env is written by hand on the VM as plain KEY=value lines (see
-      # docs/deployment.md), so the shell can read it as well as Docker Compose.
-      - name: Smoke check
-        run: |
-          set -a; . /opt/ria-ride/.env; set +a
-          deploy/smoke.sh "http://localhost:${FRONTEND_PORT:-80}"
-
-      # Demo accounts for each role. Runs only when the VM's .env has DEMO_USERS_PASSWORD.
-      - name: Demo accounts
-        run: |
-          set -a; . /opt/ria-ride/.env; set +a
-          if [ -n "${DEMO_USERS_PASSWORD:-}" ] && [ -n "${ADMIN_EMAIL:-}" ]; then
-            deploy/seed-demo-users.sh "http://localhost:${FRONTEND_PORT:-80}"
-          else
-            echo "::notice::DEMO_USERS_PASSWORD or ADMIN_EMAIL not set in /opt/ria-ride/.env, demo accounts skipped"
-          fi
+  # The same tag as staging, only when staging passed its smoke check, and only after a reviewer of
+  # the GitHub environment "production" approves it (Settings, Environments).
+  production:
+    name: Production
+    needs: staging
+    if: ${{ !cancelled() && needs.staging.result == 'success' }}
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/deploy-environment.yml
+    with:
+      environment: production
+      frontend-port: '80'
+      image-tag: ${{ inputs.image-tag || github.event.workflow_run.head_sha || github.sha }}
+    secrets: inherit
 
   notify:
     name: Tell the team
-    needs: [images, deploy]
+    needs: [images, staging, production]
     if: failure()
     runs-on: ubuntu-latest
     permissions:
@@ -129,8 +127,9 @@ jobs:
       - name: Open an issue
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.image-tag || env.SHA }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           gh issue create --repo "$GITHUB_REPOSITORY" \
-            --title "Deploy of ${SHA::7} failed" \
-            --body "The Deploy workflow failed for commit $SHA. The previous version may still be running. Logs: $RUN_URL"
+            --title "Deploy of ${TAG::7} failed" \
+            --body "The Deploy workflow failed for commit $TAG. The previous version may still be running in staging or production. Logs: $RUN_URL"

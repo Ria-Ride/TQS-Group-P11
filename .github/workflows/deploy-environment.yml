@@ -1,0 +1,103 @@
+# Deploys the images of one commit to one environment of the deployment VM (KAN-2277, D5), then
+# checks it. Called by deploy.yml, once for staging and once for production; never started alone.
+#   environment    GitHub environment, staging or production: its secrets, and for production the
+#                  required reviewer, who must approve before this job starts
+#   frontend-port  port of the VM where the web app of that environment is published
+#   image-tag      commit SHA of the images on GHCR (the same tag in both environments)
+name: Deploy to one environment
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+      frontend-port:
+        type: string
+        required: true
+      image-tag:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.image-tag }}
+    runs-on: [self-hosted, deti-tqs-01]
+    environment:
+      name: ${{ inputs.environment }}
+      url: http://deti-tqs-01.ua.pt:${{ inputs.frontend-port }}
+    # One deploy at a time per environment. A deploy of production waiting for approval does not
+    # hold staging back; a newer commit waits instead of cutting a running deploy in half.
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read # pull the images on the VM
+    env:
+      DEPLOY_ENV: ${{ inputs.environment }}
+      IMAGE_TAG: ${{ inputs.image-tag }}
+      FRONTEND_PORT: ${{ inputs.frontend-port }}
+    steps:
+      # The tag can be typed by hand (rollback), so only a full commit SHA is accepted.
+      - name: Check the image tag
+        run: |
+          if [[ ! "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::image tag must be a full commit SHA (40 hex characters), not '$IMAGE_TAG'"
+            exit 1
+          fi
+
+      # The Compose files of that commit, so they match its images (also on a rollback).
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.image-tag }}
+
+      # GHCR names must be lower case; the organisation name is not. The env file goes to the
+      # runner's temporary folder, which the runner empties after every job.
+      - name: Job variables
+        run: |
+          echo "IMAGE_OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+          echo "ENV_FILE=$RUNNER_TEMP/riaride-$DEPLOY_ENV.env" >> "$GITHUB_ENV"
+
+      # The job token is enough to pull; no extra secret on the VM. The action logs out at the end.
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The secrets of this GitHub environment, for Docker Compose; deleted by the last step.
+      - name: Write the env file
+        env:
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          APP_JWT_SECRET: ${{ secrets.APP_JWT_SECRET }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          DEMO_USERS_PASSWORD: ${{ secrets.DEMO_USERS_PASSWORD }}
+        run: deploy/write-env.sh "$ENV_FILE"
+
+      - name: Update the stack
+        run: deploy/deploy.sh
+
+      - name: Smoke check
+        run: deploy/smoke.sh "http://localhost:$FRONTEND_PORT"
+
+      # Demo accounts for each role. Runs only when the environment has DEMO_USERS_PASSWORD.
+      - name: Demo accounts
+        env:
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          DEMO_USERS_PASSWORD: ${{ secrets.DEMO_USERS_PASSWORD }}
+        run: |
+          if [ -n "$DEMO_USERS_PASSWORD" ]; then
+            deploy/seed-demo-users.sh "http://localhost:$FRONTEND_PORT"
+          else
+            echo "::notice::DEMO_USERS_PASSWORD is not set in the $DEPLOY_ENV environment, demo accounts skipped"
+          fi
+
+      - name: Delete the env file
+        if: always()
+        run: rm -f "$ENV_FILE"

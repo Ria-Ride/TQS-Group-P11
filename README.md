@@ -38,7 +38,7 @@ Roles: Team Coordinator, Product Owner, QA Engineer, DevOps Master. Every member
 | Static analysis dashboard (SonarQube) | [Click here](https://sonarcloud.io/project/overview?id=Ad-Qualquer-Coisa_TQS-Group-P11) |
 | Observability dashboard (Grafana)     | [TBD] |
 | Open data feed (GBFS v3.0)            | `<deployed application>/api/gbfs/v3/gbfs.json`, see [Open data feed](#open-data-feed-gbfs-t9) |
-| Deployed application                  | [TBD], how it is deployed: [docs/deployment.md](docs/deployment.md) |
+| Deployed application                  | Production: http://deti-tqs-01.ua.pt, staging: http://deti-tqs-01.ua.pt:8081 (UA network or VPN only), how it is deployed: [docs/deployment.md](docs/deployment.md) |
 | Product Specification report          | [docs/](docs/) |
 | QA Manual                             | [docs/](docs/) |
 
