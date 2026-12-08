@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Smoke check after a deploy (KAN-730): fails when the application does not answer.
 #   deploy/smoke.sh [base-url]      default http://localhost:80
-# It checks the web page and the backend's health through the proxy, as a browser would reach them.
+# It checks the web page and the backend's health through the proxy, as a browser would reach them,
+# then the public GBFS feed (T9) as a trip planner on another site would.
 set -euo pipefail
 
 BASE_URL="${1:-http://localhost:80}"
@@ -13,11 +14,35 @@ for attempt in $(seq 1 "$ATTEMPTS"); do
   health=$(curl -s --max-time 5 "$BASE_URL/api/actuator/health" || true)
   if [ "$page" = "200" ] && printf '%s' "$health" | grep -q '"status":"UP"'; then
     echo "Smoke check passed (attempt $attempt): page 200, backend UP"
-    exit 0
+    up=true
+    break
   fi
   echo "Attempt $attempt/$ATTEMPTS: page=$page health=${health:-none}"
   sleep "$PAUSE"
 done
 
-echo "::error::Smoke check failed: the application did not answer at $BASE_URL"
-exit 1
+if [ "${up:-false}" != true ]; then
+  echo "::error::Smoke check failed: the application did not answer at $BASE_URL"
+  exit 1
+fi
+
+# T9 (KAN-2275): the GBFS feed answers through the proxy without a token, other sites may read it
+# (CORS), its URLs carry the public /api prefix, and the security headers of KAN-732 are still sent.
+gbfs_fail() {
+  echo "::error::Smoke check failed: GBFS feed: $1"
+  exit 1
+}
+headers=$(mktemp)
+trap 'rm -f "$headers"' EXIT
+body=$(curl -s --max-time 5 -D "$headers" "$BASE_URL/api/gbfs/v3/gbfs.json" || true)
+status=$(head -n 1 "$headers" | tr -d '\r' | cut -d ' ' -f 2)
+[ "$status" = "200" ] || gbfs_fail "gbfs.json answered ${status:-nothing} without a token"
+grep -qi '^access-control-allow-origin: \*' "$headers" ||
+  gbfs_fail "no Access-Control-Allow-Origin: *, so sites on other origins cannot read it"
+grep -qi '^cross-origin-resource-policy: cross-origin' "$headers" ||
+  gbfs_fail "Cross-Origin-Resource-Policy is not cross-origin"
+grep -qi '^x-content-type-options: nosniff' "$headers" ||
+  gbfs_fail "the security headers of the proxy are missing"
+printf '%s' "$body" | grep -qE '"url":"https?://[^"]+/api/gbfs/v3/station_status\.json"' ||
+  gbfs_fail "the URLs in gbfs.json do not carry the public /api prefix"
+echo "Smoke check passed: GBFS feed public at $BASE_URL/api/gbfs/v3/gbfs.json"
