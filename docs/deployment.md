@@ -1,26 +1,55 @@
 # Deployment
 
-Continuous delivery of `main` to the deployment VM (KAN-730, D4). A merge to `main` that passes CI
-builds the images, deploys them and checks the result, with no manual step.
+Continuous delivery of `main` to the deployment VM (KAN-730, D4), through a staging environment
+to production (KAN-2277, D5). A merge to `main` that passes CI reaches **staging** with no manual
+step. **Production** gets the exact same images only after a reviewer approves the promotion, and
+only when they passed the smoke check on staging.
+
+## Environments
+
+Both run on the same VM, each as a Docker Compose project of its own: their own containers,
+network, database volume, MQTT broker and simulator.
+
+| | Staging | Production |
+| --- | --- | --- |
+| Compose project | `riaride-staging` | `riaride-prod` |
+| Web app | http://deti-tqs-01.ua.pt:8081 | http://deti-tqs-01.ua.pt |
+| Reaches it | every merge to `main` that passes CI, automatically | the same image tag, after approval |
+| Database | emptied on every deploy, then seeded again | kept across deploys |
+| Secrets | GitHub environment `staging` | GitHub environment `production` |
+| Used by | the team, the extended tests | the teaching staff, the demo |
+
+Both are reachable only from the UA network or the UA VPN.
 
 ## How it works
 
 1. The **CI** workflow passes on a push to `main`.
 2. The **Deploy** workflow (`.github/workflows/deploy.yml`) starts:
    - `images` builds the backend, frontend and payment-gateway images and pushes them to GHCR as
-     `ghcr.io/<owner>/ria-ride-<service>:<commit SHA>`.
-   - `deploy` runs on the VM's own GitHub runner. The VM is reachable only from the UA network
-     (or the UA VPN), so GitHub cannot connect to it; the runner connects out instead. It runs
-     `deploy/deploy.sh` (pull the images, `docker compose up -d --wait`), then
-     `deploy/smoke.sh`, then `deploy/seed-demo-users.sh`.
-   - `notify` opens an issue when a job failed.
-3. `docker-compose.deploy.yml` replaces the local builds of `docker-compose.yml` with the pushed
+     `ghcr.io/<owner>/ria-ride-<service>:<commit SHA>`. Images are never tagged `latest`, so each
+     environment names the exact build it runs.
+   - `staging` deploys that tag to staging, checks it with `deploy/smoke.sh` and creates the demo
+     accounts (`deploy/seed-demo-users.sh`).
+   - `production` waits for a reviewer of the GitHub environment `production` to approve, then
+     does the same with the **same tag** on production. When staging failed, it does not start.
+   - `notify` opens an issue when a job failed (a rejected promotion counts as failed too).
+3. Both deploy jobs run `.github/workflows/deploy-environment.yml` on the VM's own GitHub runner.
+   The VM is reachable only from the UA network (or the UA VPN), so GitHub cannot connect to it;
+   the runner connects out instead. The job writes the environment's secrets to a temporary env
+   file (`deploy/write-env.sh`, mode 600), runs `deploy/deploy.sh` (pull the images,
+   `docker compose up -d --wait`; on staging, `down --volumes` first), and deletes the file at the
+   end. The running containers keep the values they started with.
+4. `docker-compose.deploy.yml` replaces the local builds of `docker-compose.yml` with the pushed
    images, so the running stack is exactly the build that passed CI.
+
+The run page shows which tag each job deployed (job name `Deploy <SHA>`), so it is visible that
+production runs what passed on staging. Each GitHub environment also lists its deployments
+(repository page, Environments).
 
 The smoke check fails the job when the web page does not answer 200, or when
 `/api/actuator/health` (the backend, through the proxy) is not `UP`, after two minutes of trying.
 
-Data: the migrations create the pass types, the partner hotel and demo stay codes; the backend
+Data (the same in both environments): the migrations create the pass types, the partner hotel and demo stay codes; the backend
 registers the simulator's 20 vehicles and hubs on start (`APP_DEMO_SEED_FLEET`); the admin comes
 from `ADMIN_EMAIL` and `ADMIN_PASSWORD`; `deploy/seed-demo-users.sh` adds one demo account for each
 other role (operator, field technician, client manager, tourist), at `*@demo.example`. All of it is
@@ -33,12 +62,31 @@ synthetic. There is no real personal data.
 | Access | `ssh <user>@deti-tqs-01.ua.pt`, only from the UA network or the UA VPN |
 | System | Ubuntu 24.04, Docker Engine and Docker Compose from Docker's apt repository |
 | Runner user | `gha-runner` (system user, member of the `docker` group), home `/opt/actions-runner` |
-| Secrets | `/opt/ria-ride/.env`, mode 600, owner `gha-runner`. Never in git |
-| Stack | Compose project `ria-ride`; the web app is published on `FRONTEND_PORT` (80) |
+| Secrets | GitHub environments `staging` and `production`, never on disk outside a deploy, never in git |
+| Stacks | Compose projects `riaride-staging` (port 8081) and `riaride-prod` (port 80) |
 
-`/opt/ria-ride/.env` has the variables of `.env.example`, plus `DEMO_USERS_PASSWORD`. Write plain
-`KEY=value` lines (quote a value that has a space, and avoid `$`): Docker Compose and the shell
-both read the file. To read a value: `sudo grep ADMIN_PASSWORD /opt/ria-ride/.env`.
+To look at a stack on the VM: `docker compose -p riaride-prod ps`, or
+`docker compose -p riaride-staging logs backend`.
+
+## One-time setup of the GitHub environments
+
+A member with admin rights does this once, in Settings, Environments.
+
+1. Create `staging` and `production`. For both, under "Deployment branches and tags", allow only
+   `main`.
+2. In `production`, tick "Required reviewers" and add the members who may approve a promotion.
+3. Add these secrets to **each** environment, with different values in each:
+
+   | Secret | Value |
+   | --- | --- |
+   | `POSTGRES_PASSWORD` | database password, e.g. `openssl rand -hex 24` |
+   | `APP_JWT_SECRET` | token signing key, e.g. `openssl rand -base64 48` |
+   | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | the platform admin account |
+   | `DEMO_USERS_PASSWORD` | password of the demo accounts (optional; without it there are none) |
+
+   A value must not contain a single quote or a line break (`deploy/write-env.sh` refuses it).
+   The database password is set when a database is first created: changing it later in
+   `production` needs the database's password changed too, or a new volume.
 
 ## One-time setup of the runner
 
@@ -57,7 +105,7 @@ Members of the `Ria-Ride` organisation with admin rights do this once.
 GitHub warns against self-hosted runners on public repositories, because a pull request from a
 fork could run its own code on the VM. Here:
 
-- Only the `deploy` job uses the runner, and the Deploy workflow starts only from a finished CI run
+- Only the `staging` and `production` jobs use the runner, and the Deploy workflow starts only from a finished CI run
   of a **push to `main` of this repository** (`workflow_run` with `event == push`, the same
   repository, `head_branch == main`), or a manual run on `main`. Pull requests never reach it.
 - Set Settings, Actions, General, "Fork pull request workflows" to **Require approval for all
@@ -67,6 +115,23 @@ fork could run its own code on the VM. Here:
 
 ## Rolling back
 
-Revert the change on `main`: the pipeline then deploys the reverted version. In an emergency, on
-the VM, from a checkout of an earlier commit:
-`IMAGE_OWNER=<owner> IMAGE_TAG=<earlier SHA> ENV_FILE=/opt/ria-ride/.env deploy/deploy.sh`.
+Promote the previous image tag: Actions, Deploy, "Run workflow" on `main`, with `image-tag` set to
+the full SHA of the last good commit (the job name of its earlier run shows it). The build is
+skipped; those images go to staging, are checked, and reach production after the approval, as
+usual. Then revert or fix the change on `main`, so the next merge does not bring the problem back.
+
+A rollback across a database migration is a risk: the older backend meets a schema that a newer
+migration changed. Flyway ignores the newer migrations it does not know, but the older code may
+not work with the changed tables. Check the migrations between both commits first.
+
+## Migrating from the single stack of KAN-730 (once)
+
+Before KAN-2277 the VM ran one Compose project, `ria-ride`, on port 80, with its secrets in
+`/opt/ria-ride/.env`. After the GitHub environments exist (above), on the VM:
+
+1. Stop the old stack so production can take port 80:
+   `docker compose -p ria-ride down` (its volume stays, in case something is needed from it).
+2. Run the Deploy workflow on `main` (or merge), and approve the promotion.
+3. When production works, delete the old volume and secrets file:
+   `docker volume rm ria-ride_db-data` and `sudo rm /opt/ria-ride/.env`.
+

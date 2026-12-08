@@ -320,6 +320,6 @@ The database keeps its data in the named volume `db-data`, so data survives a re
 - [TBD] VM host name or IP address, and whether the frontend is served over HTTPS.
 - [TBD] How `main` reaches the VM (continuous delivery, D4): the deployment job in GitHub Actions and how it connects to the VM.
 - [TBD] Representative data loaded on deployment (D4).
-- [TBD] Staging next to production (D5, valued): for example a second Compose project on the same VM with other ports.
+- Staging next to production (D5, KAN-2277): two Compose projects on the same VM, `riaride-staging` (port 8081, database emptied on every deploy) and `riaride-prod` (port 80). A merge to `main` reaches staging automatically; production gets the same image tag after an approved promotion. See [docs/deployment.md](deployment.md).
 - [TBD] MQTT broker product, simulator stack, and image versions.
 - [TBD] Observability containers if adopted (D6, valued: Prometheus and Grafana).
