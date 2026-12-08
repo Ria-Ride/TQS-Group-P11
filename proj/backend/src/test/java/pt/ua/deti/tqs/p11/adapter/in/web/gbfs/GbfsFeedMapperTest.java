@@ -28,7 +28,7 @@ class GbfsFeedMapperTest {
 
   private static final GbfsSystem SYSTEM =
       new GbfsSystem(
-          "ria-ride", "Ria Ride", "opendata@riaride.example", ZoneId.of("Europe/Lisbon"), "24/7");
+          "ria-ride", "Ria Ride", "opendata@example.com", ZoneId.of("Europe/Lisbon"), "24/7");
 
   /** Fractions of a second are dropped from the timestamps. */
   private static final Instant NOW = Instant.parse("2026-12-08T11:40:00.123Z");
@@ -117,7 +117,7 @@ class GbfsFeedMapperTest {
     assertThat(data.systemId()).isEqualTo("ria-ride");
     assertThat(data.languages()).containsExactly("pt", "en", "de");
     assertThat(data.name()).isEqualTo(inEveryLanguage("Ria Ride"));
-    assertThat(data.feedContactEmail()).isEqualTo("opendata@riaride.example");
+    assertThat(data.feedContactEmail()).isEqualTo("opendata@example.com");
     assertThat(data.timezone()).isEqualTo("Europe/Lisbon");
     assertThat(data.openingHours()).isEqualTo("24/7");
   }
