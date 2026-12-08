@@ -65,7 +65,7 @@ export function NewPassTypeForm({ token, onCreated }: NewPassTypeFormProps) {
 
   return (
     <form
-      className="form"
+      className="panel form form-grid"
       aria-label="New pass type"
       noValidate
       onSubmit={(event) => {
@@ -74,8 +74,20 @@ export function NewPassTypeForm({ token, onCreated }: NewPassTypeFormProps) {
       }}
     >
       <h3>New pass type</h3>
-      <TextField id="pass-type-code" label="Code" value={code} onChange={setCode} error={fieldErrors.code} />
-      <TextField id="pass-type-name" label="Name" value={name} onChange={setName} error={fieldErrors.name} />
+      <TextField
+        id="pass-type-code"
+        label="Code"
+        value={code}
+        onChange={setCode}
+        error={fieldErrors.code}
+      />
+      <TextField
+        id="pass-type-name"
+        label="Name"
+        value={name}
+        onChange={setName}
+        error={fieldErrors.name}
+      />
       <TextField
         id="pass-type-days"
         label="Valid for (days)"

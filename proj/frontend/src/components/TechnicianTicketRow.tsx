@@ -10,6 +10,7 @@ import {
   WORK_DONE_MAX,
   WORK_DONE_MESSAGE,
 } from "../pages/ticketLabels";
+import { Chip, TICKET_TONES } from "./Chip";
 
 interface TechnicianTicketRowProps {
   ticket: TechnicianTicket;
@@ -65,7 +66,7 @@ export function TechnicianTicketRow({ ticket, token, onChanged }: TechnicianTick
     run(() => closeTicket(ticket.id, workDone, token), NOT_STARTED, WORK_DONE_MESSAGE);
 
   return (
-    <tr className={ticket.breached ? "late" : undefined}>
+    <tr>
       <td>{ticket.vehicleCode}</td>
       <td>
         <strong>{ticket.faultCode}</strong>
@@ -74,9 +75,11 @@ export function TechnicianTicketRow({ ticket, token, onChanged }: TechnicianTick
       <td>{whereIs(ticket)}</td>
       <td>
         <time dateTime={ticket.slaDeadline}>{new Date(ticket.slaDeadline).toLocaleString()}</time>
-        {ticket.breached && <span className="late-label">Late</span>}
+        {ticket.breached && <Chip tone="bad">Late</Chip>}
       </td>
-      <td>{TICKET_STATE_LABELS[ticket.state]}</td>
+      <td>
+        <Chip tone={TICKET_TONES[ticket.state]}>{TICKET_STATE_LABELS[ticket.state]}</Chip>
+      </td>
       <td>
         {ticket.state === "ASSIGNED" && (
           <button

@@ -1,20 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import { getProfile } from "../api/auth";
 import { ApiError } from "../api/client";
 import { listHubs, listVehicles, type Hub, type Vehicle } from "../api/fleet";
 import { clearSession, loadSession } from "../auth/session";
 import { HubRow } from "../components/HubRow";
-import { Logo } from "../components/Logo";
+import { Page, PageStatus } from "../components/Page";
 import { NewHubForm } from "../components/NewHubForm";
 import { NewVehicleForm } from "../components/NewVehicleForm";
 import { TableScroll } from "../components/TableScroll";
 import { VehicleRow } from "../components/VehicleRow";
-import { GENERIC_ERROR } from "./messages";
 
 type PageState = "loading" | "forbidden" | "ready" | "error";
 
-const NO_ACCESS = "You do not have access to this page.";
 const FLEET_ROLES = ["OPERATOR", "ADMIN"];
 
 /**
@@ -96,48 +94,46 @@ export function FleetPage() {
   const reload = () => void refresh();
 
   return (
-    <main className="page">
-      <Logo />
-      <section className="card card-wide" aria-live="polite">
-        <h1>Fleet</h1>
-        {state === "loading" && <p>Loading the fleet…</p>}
-        {state === "forbidden" && (
-          <p role="alert" className="form-error">
-            {NO_ACCESS}
-          </p>
-        )}
-        {state === "error" && (
-          <p role="alert" className="form-error">
-            {GENERIC_ERROR}
-          </p>
-        )}
-        {state === "ready" && (
-          <>
-            <h2 id="hubs-title">Hubs</h2>
-            {hubs.length === 0 && <p className="muted">No hubs yet.</p>}
-            <TableScroll label="Hubs">
-              <table className="fleet-table" aria-labelledby="hubs-title">
-                <thead>
-                  <tr>
-                    <th scope="col">Code</th>
-                    <th scope="col">Name</th>
-                    <th scope="col">Vehicles</th>
-                    <th scope="col">Capacity</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {hubs.map((hub) => (
-                    <HubRow key={hub.id} hub={hub} token={session.accessToken} onChanged={reload} />
-                  ))}
-                </tbody>
-              </table>
-            </TableScroll>
+    <Page title="Fleet" live>
+      <PageStatus state={state} loading="Loading the fleet…" />
+      {state === "ready" && (
+        <>
+          <div className="with-form">
+            <div className="panel panel-table">
+              <h2 id="hubs-title">Hubs</h2>
+              {hubs.length === 0 && <p className="muted">No hubs yet.</p>}
+              <TableScroll label="Hubs">
+                <table className="fleet-table" aria-labelledby="hubs-title">
+                  <thead>
+                    <tr>
+                      <th scope="col">Code</th>
+                      <th scope="col">Name</th>
+                      <th scope="col">Vehicles</th>
+                      <th scope="col">Capacity</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {hubs.map((hub) => (
+                      <HubRow
+                        key={hub.id}
+                        hub={hub}
+                        token={session.accessToken}
+                        onChanged={reload}
+                      />
+                    ))}
+                  </tbody>
+                </table>
+              </TableScroll>
+            </div>
             <NewHubForm token={session.accessToken} onCreated={reload} />
+          </div>
 
+          <NewVehicleForm hubs={hubs} token={session.accessToken} onCreated={reload} />
+          <div className="panel panel-table">
             <h2 id="vehicles-title">Vehicles</h2>
             {vehicles.length === 0 && <p className="muted">No vehicles yet.</p>}
             <TableScroll label="Vehicles">
-              <table className="fleet-table" aria-labelledby="vehicles-title">
+              <table className="fleet-table vehicle-table" aria-labelledby="vehicles-title">
                 <thead>
                   <tr>
                     <th scope="col">Code</th>
@@ -160,13 +156,9 @@ export function FleetPage() {
                 </tbody>
               </table>
             </TableScroll>
-            <NewVehicleForm hubs={hubs} token={session.accessToken} onCreated={reload} />
-          </>
-        )}
-        <p className="switch">
-          <Link to="/">Back to home</Link>
-        </p>
-      </section>
-    </main>
+          </div>
+        </>
+      )}
+    </Page>
   );
 }

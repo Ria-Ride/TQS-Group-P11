@@ -15,6 +15,21 @@ export const de: Messages = {
     fromHub: "Ab Station",
     startRide: "Fahrt starten",
   },
+  nav: {
+    label: "Hauptmenü",
+    skip: "Zum Inhalt springen",
+    home: "Start",
+    dashboard: "Übersicht",
+    fleet: "Flotte",
+    tickets: "Aufträge",
+    assigned: "Mir zugewiesen",
+    service: "Service",
+    kpis: "Kennzahlen",
+    accounts: "Konten",
+    search: "Suchen",
+    passes: "Pässe",
+    rides: "Fahrten",
+  },
   language: {
     label: "Sprache",
   },
@@ -47,7 +62,6 @@ export const de: Messages = {
   },
   register: {
     title: "Gastkonto erstellen",
-    intro: "Nur dein Name und deine E-Mail. Kein institutionelles Konto nötig.",
     name: "Name",
     nameInvalid: "Gib deinen Namen ein (bis zu 100 Zeichen).",
     emailInvalid: "Gib eine gültige E-Mail-Adresse ein, z. B. ana@example.com.",
@@ -58,8 +72,17 @@ export const de: Messages = {
     haveAccount: "Schon ein Konto? <a>Zur Anmeldung</a>",
   },
   home: {
+    hubs: "Stationen",
+    vehicles_one: "{{count}} Fahrzeug",
+    vehicles_other: "{{count}} Fahrzeuge",
+    assignedToYou: "Dir zugewiesen",
+    vehiclesAvailable: "Verfügbare Fahrzeuge",
+    nearlyEmptyHubs: "Fast leere Stationen",
+    openTickets: "Offene Aufträge",
+    lateTickets: "Verspätete Aufträge",
+    availability: "Verfügbarkeit, letzte 7 Tage",
+    rides: "Fahrten, letzte 7 Tage",
     hello: "Hallo, {{name}}",
-    loggedInAs: "Du bist angemeldet als {{email}}.",
     operatorDashboard: "Betreiber-Übersicht",
     manageFleet: "Flotte verwalten",
     maintenanceTickets: "Wartungsaufträge",
@@ -71,6 +94,9 @@ export const de: Messages = {
     logOut: "Abmelden",
   },
   search: {
+    map: "Karte der Stationen",
+    mapHub_one: "{{name}}, {{count}} Fahrzeug",
+    mapHub_other: "{{name}}, {{count}} Fahrzeuge",
     noHubs: "Es gibt noch keine Stationen.",
     nothingToBook: "An dieser Station ist gerade kein Fahrzeug verfügbar.",
     depositsUnknown: "Die Kaution kann gerade nicht angezeigt werden. Bitte versuche es später.",
@@ -110,8 +136,7 @@ export const de: Messages = {
         "Dieses Fahrzeug wurde gerade genommen oder schafft diese Fahrt nicht. Wähle ein anderes.",
       needPass: "Du brauchst einen gültigen Pass, der diesen Fahrzeugtyp erlaubt.",
       rideInProgress: "Du hast bereits eine laufende Fahrt.",
-      tooLong:
-        "Diese Fahrt ist zu lang für die Regeln oder deinen Pass. Wähle eine kürzere.",
+      tooLong: "Diese Fahrt ist zu lang für die Regeln oder deinen Pass. Wähle eine kürzere.",
       startInFuture: "Wähle eine Startzeit in der Zukunft.",
       depositDeclined:
         "Deine Kaution wurde abgelehnt. Es wurde keine Fahrt gestartet und nichts einbehalten.",
@@ -161,7 +186,6 @@ export const de: Messages = {
     stayCode: "Aufenthaltscode (optional)",
     applyCode: "Code anwenden",
     codeApplied: "Code angewendet: {{percent}} % Rabatt (vorher {{price}}).",
-    stayHint: "Wohnst du in einem Partnerhotel? Dein Aufenthaltscode gibt Rabatt.",
     withoutCode: "Ohne Code fortfahren",
     codeUnknown:
       "Wir kennen diesen Aufenthaltscode nicht. Prüfe ihn mit deinem Hotel oder fahre ohne ihn zum normalen Preis fort.",
@@ -232,7 +256,7 @@ export const de: Messages = {
     hubFull:
       "Diese Station ist voll. Beende an einer Station in der Nähe mit Platz: Wenn du es bald tust, zählen Zusatzkosten nur bis jetzt.",
     notLocked:
-      "Das Fahrzeug konnte nicht gesperrt werden. Parke es innerhalb der Station und versuche es erneut.",
+      "Das Fahrzeug ist noch zwischen zwei Stationen unterwegs und konnte nicht gesperrt werden. Versuche es erneut, sobald es geparkt ist.",
     noAnswer: "Das Fahrzeug hat nicht geantwortet. Versuche es gleich noch einmal.",
     notActive: "Diese Fahrt ist bereits beendet. Aktualisiere, um sie zu sehen.",
   },

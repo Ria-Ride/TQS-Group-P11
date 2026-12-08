@@ -131,16 +131,13 @@ describe("vehicle search page", () => {
     openSearch([hub03, hub05], [found("bike-0001")]);
 
     const hubSelect = await screen.findByLabelText("Hub");
-    expect(within(hubSelect).getAllByRole("option").map((o) => o.textContent)).toEqual([
-      "hub-03 · Canal Central",
-      "hub-05 · Hotel Ria Azul",
-    ]);
+    expect(
+      within(hubSelect)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["hub-03 · Canal Central", "hub-05 · Hotel Ria Azul"]);
     await vehiclesTable();
-    expect(searchHubVehicles).toHaveBeenCalledWith(
-      hub03.id,
-      { type: null, minutes: null },
-      TOKEN,
-    );
+    expect(searchHubVehicles).toHaveBeenCalledWith(hub03.id, { type: null, minutes: null }, TOKEN);
   });
 
   it("says so when there is no hub at all", async () => {
@@ -178,9 +175,10 @@ describe("vehicle search page", () => {
     await user.click(bike.getByRole("button", { name: "Select" }));
 
     expect(await screen.findByText("Selected: bike-0001")).toBeInTheDocument();
-    expect(
-      (await row("bike-0001")).getByRole("button", { name: "Selected" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    expect((await row("bike-0001")).getByRole("button", { name: "Selected" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   // BR1
@@ -287,7 +285,13 @@ describe("vehicle search page", () => {
   it("shows the same message when no vehicle of the hub can be booked, and still lists them", async () => {
     openSearch(
       [hub03],
-      [found("bike-0002", { state: "RESERVED", bookable: false, unbookableReason: "NOT_AVAILABLE" })],
+      [
+        found("bike-0002", {
+          state: "RESERVED",
+          bookable: false,
+          unbookableReason: "NOT_AVAILABLE",
+        }),
+      ],
     );
 
     expect(
@@ -322,12 +326,57 @@ describe("vehicle search page", () => {
     );
   });
 
+  it("searches the hub chosen on the map, and the hub list follows it", async () => {
+    openSearch([hub03, hub05], []);
+    const map = within(await screen.findByRole("group", { name: "Map of the hubs" }));
+    expect(map.getByRole("link", { name: "© OpenStreetMap" })).toHaveAttribute(
+      "href",
+      "https://www.openstreetmap.org/copyright",
+    );
+    expect(map.getByRole("button", { name: "Canal Central, 2 vehicles" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await userEvent.setup().click(map.getByRole("button", { name: "Hotel Ria Azul, 0 vehicles" }));
+
+    await waitFor(() =>
+      expect(searchHubVehicles).toHaveBeenLastCalledWith(
+        hub05.id,
+        { type: null, minutes: null },
+        TOKEN,
+      ),
+    );
+    expect(screen.getByLabelText("Hub")).toHaveValue(hub05.id);
+  });
+
+  it("hides a street tile that does not load, and keeps the hubs", async () => {
+    openSearch([hub03, hub05], []);
+    const map = await screen.findByRole("group", { name: "Map of the hubs" });
+    const tile = map.querySelector("img") as HTMLImageElement;
+    expect(tile.crossOrigin).toBe("anonymous");
+
+    fireEvent.error(tile);
+
+    expect(tile).not.toBeVisible();
+    expect(within(map).getByRole("button", { name: "Canal Central, 2 vehicles" })).toBeVisible();
+  });
+
+  it("shows no map for a single hub, where there is nothing to choose", async () => {
+    openSearch([hub03], [found("bike-0001")]);
+
+    await vehiclesTable();
+    expect(screen.queryByRole("group", { name: "Map of the hubs" })).not.toBeInTheDocument();
+  });
+
   it("filters by vehicle type and goes back to every type", async () => {
     openSearch([hub03], [found("bike-0001")]);
     const user = userEvent.setup();
     const typeSelect = await screen.findByLabelText("Vehicle type");
     expect(
-      within(typeSelect).getAllByRole("option").map((option) => option.textContent),
+      within(typeSelect)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
     ).toEqual(["All types", "E-bike", "E-scooter"]);
 
     await user.selectOptions(typeSelect, "E_SCOOTER");
@@ -354,7 +403,9 @@ describe("vehicle search page", () => {
     const user = userEvent.setup();
     const ride = await screen.findByLabelText("Ride length");
     expect(
-      within(ride).getAllByRole("option").map((option) => option.textContent),
+      within(ride)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
     ).toEqual([
       "Not sure yet",
       "Up to 30 minutes",
@@ -442,13 +493,11 @@ describe("starting a ride from the search (US04)", () => {
     await selectVehicle("bike-0001");
 
     const duration = within(await startPanel()).getByLabelText("Ride duration");
-    expect(within(duration).getAllByRole("option").map((o) => o.textContent)).toEqual([
-      "30 minutes",
-      "1 hour",
-      "2 hours",
-      "3 hours",
-      "4 hours",
-    ]);
+    expect(
+      within(duration)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["30 minutes", "1 hour", "2 hours", "3 hours", "4 hours"]);
     expect(duration).toHaveValue("60");
   });
 
@@ -673,7 +722,9 @@ describe("booking a vehicle for later (US05)", () => {
     await user.click((await row("bike-0001")).getByRole("button", { name: "Select" }));
     await user.click(screen.getByRole("radio", { name: "Later" }));
 
-    expect(await screen.findByText("You need a pass that is valid when the ride starts.")).toBeVisible();
+    expect(
+      await screen.findByText("You need a pass that is valid when the ride starts."),
+    ).toBeVisible();
     expect(screen.getByRole("button", { name: "Book for later" })).toBeDisabled();
   });
 
@@ -688,7 +739,9 @@ describe("booking a vehicle for later (US05)", () => {
     });
     await user.click(screen.getByRole("button", { name: "Book for later" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Choose a start time in the future.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Choose a start time in the future.",
+    );
   });
 });
 
@@ -696,14 +749,17 @@ describe("booking a vehicle for later (US05)", () => {
 describe("search page in German", () => {
   it("shows the page and the reason a vehicle cannot be booked in German", async () => {
     await i18n.changeLanguage("de");
-    openSearch([hub03], [
-      found("bike-0002", {
-        batteryPercent: 15,
-        requiredBatteryPercent: 20,
-        bookable: false,
-        unbookableReason: "LOW_BATTERY",
-      }),
-    ]);
+    openSearch(
+      [hub03],
+      [
+        found("bike-0002", {
+          batteryPercent: 15,
+          requiredBatteryPercent: 20,
+          bookable: false,
+          unbookableReason: "LOW_BATTERY",
+        }),
+      ],
+    );
 
     expect(await screen.findByRole("heading", { name: "Fahrzeug finden" })).toBeInTheDocument();
     const table = within(await screen.findByRole("table", { name: "Fahrzeuge an dieser Station" }));

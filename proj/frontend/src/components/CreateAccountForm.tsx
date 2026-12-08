@@ -60,7 +60,7 @@ export function CreateAccountForm({ token, onCreated }: CreateAccountFormProps) 
 
   return (
     <form
-      className="form"
+      className="panel form form-grid"
       aria-labelledby="new-account-title"
       noValidate
       onSubmit={(event) => {
