@@ -1,6 +1,7 @@
 package pt.ua.deti.tqs.p11.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
@@ -96,7 +97,7 @@ class DemoActivityIT {
   /** Helena and Martha are wired too; with no account and no KPIs to fail on, nothing breaks. */
   @Test
   void touristAndClientManager_runWithoutFailing() {
-    job.tourist();
-    job.clientManager();
+    assertThatCode(job::tourist).doesNotThrowAnyException();
+    assertThatCode(job::clientManager).doesNotThrowAnyException();
   }
 }
