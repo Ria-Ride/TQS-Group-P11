@@ -19,11 +19,12 @@ services:
       retries: 10
     restart: unless-stopped
 
-  # MQTT broker between the simulator and the backend (US09). Same version as the simulator's own
-  # tests. The image ships this no-authentication configuration; the broker is internal to the
-  # Compose network (no published port), so it is not reachable from outside.
+  # MQTT broker between the simulator and the backend (US09): the official Mosquitto image with the
+  # latest Alpine security fixes (proj/broker, KAN-2347). The image ships this no-authentication
+  # configuration; the broker is internal to the Compose network (no published port), so it is not
+  # reachable from outside.
   broker:
-    image: eclipse-mosquitto:2.0.23
+    build: ./proj/broker
     command: ["mosquitto", "-c", "/mosquitto-no-auth.conf"]
     healthcheck:
       test: ["CMD-SHELL", "mosquitto_sub -h localhost -t '$$SYS/#' -C 1 -i healthcheck -W 3"]

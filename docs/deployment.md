@@ -25,9 +25,9 @@ Both are reachable only from the UA network or the UA VPN.
 
 1. The **CI** workflow passes on a push to `main`.
 2. The **Deploy** workflow (`.github/workflows/deploy.yml`) starts:
-   - `images` builds the backend, frontend and payment-gateway images and pushes them to GHCR as
-     `ghcr.io/<owner>/ria-ride-<service>:<commit SHA>`. Images are never tagged `latest`, so each
-     environment names the exact build it runs.
+   - `images` builds the backend, frontend, payment-gateway and broker images and pushes them to
+     GHCR as `ghcr.io/<owner>/ria-ride-<service>:<commit SHA>`. Images are never tagged `latest`,
+     so each environment names the exact build it runs.
    - `staging` deploys that tag to staging, checks it with `deploy/smoke.sh` and creates the demo
      accounts (`deploy/seed-demo-users.sh`).
    - `production` waits for a reviewer of the GitHub environment `production` to approve, then

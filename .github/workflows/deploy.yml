@@ -1,7 +1,7 @@
 # Continuous delivery (KAN-730, D4) through staging to production (KAN-2277, D5). After CI is green
 # on main, build and push the images to GHCR (tagged with the commit), deploy them to staging and
 # check them there; then the same images go to production once a reviewer approves.
-#   images      builds the backend, frontend and payment-gateway images and pushes them
+#   images      builds the backend, frontend, payment-gateway and broker images and pushes them
 #   staging     deploys them to staging (port 8081 of the VM, fresh database), with no manual step
 #   production  deploys the same tag to production (port 80, keeps its data) after the approval
 #               asked by the GitHub environment "production"; a failed staging blocks it
@@ -50,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [backend, frontend, payment-gateway]
+        image: [backend, frontend, payment-gateway, broker]
     steps:
       - uses: actions/checkout@v7
         with:
