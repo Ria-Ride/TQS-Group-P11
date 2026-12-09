@@ -100,6 +100,11 @@ public class TechnicianTicketsUseCase {
           }
           return new Closing(closed, repaired ? vehicle.code() : null);
         });
+    // KAN-2351: only after the commit, so a closing that failed never clears the vehicle's fault.
+    // Also during a ride: else the next reading of the fault would open a ticket again.
+    if (closing.repairedVehicle() != null) {
+      commands.repair(closing.repairedVehicle());
+    }
     return closing.ticket();
   }
 

@@ -44,7 +44,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class MqttVehicleCommandPublisher implements VehicleCommandPort {
 
   private static final Logger LOG = LoggerFactory.getLogger(MqttVehicleCommandPublisher.class);
-  private static final String SCHEMA_VERSION = "1.0.0";
+  private static final String SCHEMA_VERSION = "1.1.0";
   private static final String UNLOCK = "unlock";
   private static final String LOCK = "lock";
   private static final String REPAIR = "repair";
@@ -156,7 +156,16 @@ public class MqttVehicleCommandPublisher implements VehicleCommandPort {
 
   @Override
   public void repair(FleetCode vehicle) {
-    // Not implemented yet (red step of KAN-2351).
+    UUID commandId = ids.get();
+    publish(vehicle, REPAIR, commandId)
+        .whenComplete((sent, error) -> {
+          if (error != null) {
+            LOG.warn(
+                "Repair {} of {} not sent: {}", commandId, vehicle.value(), error.getMessage());
+          } else {
+            LOG.info("Repair {} sent to {}", commandId, vehicle.value());
+          }
+        });
   }
 
   /** Never throws: a broken publish shows as a failed future, as the client's own does. */

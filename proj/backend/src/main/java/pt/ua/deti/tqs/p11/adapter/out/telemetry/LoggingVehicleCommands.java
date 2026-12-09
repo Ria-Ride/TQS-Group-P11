@@ -28,6 +28,6 @@ public class LoggingVehicleCommands implements VehicleCommandPort {
 
   @Override
   public void repair(FleetCode vehicle) {
-    // Not implemented yet (red step of KAN-2351).
+    LOG.warn("Telemetry is off: the repair of {} was not sent", vehicle.value());
   }
 }
