@@ -34,11 +34,11 @@ services:
     restart: unless-stopped
 
   # Fleet telemetry simulator (separate repository, public image, pinned release). It publishes the
-  # readings of the 20 vehicles of its default scenario (fleet-01) on the broker, as in contract 1.0.0.
-  # 1.0.2: same behaviour as 1.0.0, with the Alpine security fixes up to 2026-12-08 in the image
-  # (KAN-732, KAN-2342).
+  # readings of the 20 vehicles of its default scenario (fleet-01) on the broker, as in contract 1.1.0.
+  # 1.1.0: the repair command, so a vehicle whose last ticket is closed stops reporting its fault
+  # (KAN-2350, KAN-2351).
   simulator:
-    image: ghcr.io/o-reis/tqs-telemetry-simulator:${SIMULATOR_VERSION:-1.0.2}
+    image: ghcr.io/o-reis/tqs-telemetry-simulator:${SIMULATOR_VERSION:-1.1.0}
     environment:
       SIMULATOR_MQTT_HOST: broker
       SIMULATOR_SCENARIO_FILE: ${SIMULATOR_SCENARIO_FILE:-classpath:scenarios/ria-ride.yml}
@@ -72,10 +72,11 @@ services:
       APP_TELEMETRY_HOST: broker
       APP_DEMO_SEED_FLEET: ${APP_DEMO_SEED_FLEET:-true}
       # KAN-752: 14 days of past rides, repairs and tickets, so the dashboards are not empty. The
-      # demo tourist is the one deploy/seed-demo-users.sh creates, with DEMO_USERS_PASSWORD; without
-      # it, the history is still seeded but no tourist can log in to see it.
+      # demo tourist is Martha, the persona deploy/seed-demo-users.sh also creates (KAN-2351), with
+      # DEMO_USERS_PASSWORD; without it, the history is still seeded but nobody can log in to see it.
       APP_DEMO_SEED_HISTORY: ${APP_DEMO_SEED_HISTORY:-true}
-      DEMO_TOURIST_EMAIL: ${DEMO_TOURIST_EMAIL:-tourist@demo.example}
+      DEMO_TOURIST_NAME: ${DEMO_TOURIST_NAME:-Martha Keller}
+      DEMO_TOURIST_EMAIL: ${DEMO_TOURIST_EMAIL:-martha.keller@demo.example}
       DEMO_TOURIST_PASSWORD: ${DEMO_USERS_PASSWORD:-}
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}

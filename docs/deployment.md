@@ -51,9 +51,23 @@ The smoke check fails the job when the web page does not answer 200, or when
 
 Data (the same in both environments): the migrations create the pass types, the partner hotel and demo stay codes; the backend
 registers the simulator's 20 vehicles and hubs on start (`APP_DEMO_SEED_FLEET`); the admin comes
-from `ADMIN_EMAIL` and `ADMIN_PASSWORD`; `deploy/seed-demo-users.sh` adds one demo account for each
-other role (operator, field technician, client manager, tourist), at `*@demo.example`. All of it is
-synthetic. There is no real personal data.
+from `ADMIN_EMAIL` and `ADMIN_PASSWORD`; `deploy/seed-demo-users.sh` adds the four personas of the
+Product Specs, at `*@demo.example`: Rui Carvalho (operator), Inês Duarte (field technician), Helena
+Sousa (client manager) and Martha Keller (tourist). All of it is synthetic. There is no real
+personal data.
+
+The personas also work on their own (KAN-2351, `APP_DEMO_ACTIVITY_ENABLED`, set only in
+`docker-compose.deploy.yml`), so the fleet does not end stuck in maintenance:
+
+| Persona | Every | Does |
+| --- | --- | --- |
+| Rui | 5 min | Assigns the new tickets to Inês, nearest deadline first |
+| Inês | 1 min | Starts her tickets and closes each one 10 to 40 min later; closing the last ticket of a vehicle sends `repair` to the simulator (contract 1.1.0) |
+| Martha | 1 min | Rides a vehicle for 5 to 20 min to another hub, 15 min after her last ride, buying a pass when she needs one |
+| Helena | 15 min | Reads the KPIs of the last 7 days (logged); changes nothing |
+
+The times are `app.demo.activity.*` properties. Their accounts come from the script, so they only
+work when `DEMO_USERS_PASSWORD` is set.
 
 ## The VM (`deti-tqs-01`)
 

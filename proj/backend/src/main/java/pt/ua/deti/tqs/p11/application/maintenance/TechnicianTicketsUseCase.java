@@ -8,9 +8,11 @@ import java.util.Optional;
 import java.util.UUID;
 import pt.ua.deti.tqs.p11.application.TransactionRunner;
 import pt.ua.deti.tqs.p11.application.fleet.HubRepository;
+import pt.ua.deti.tqs.p11.application.fleet.VehicleCommandPort;
 import pt.ua.deti.tqs.p11.application.fleet.VehicleNotFoundException;
 import pt.ua.deti.tqs.p11.application.fleet.VehicleRepository;
 import pt.ua.deti.tqs.p11.application.fleet.VehicleStateChangeRepository;
+import pt.ua.deti.tqs.p11.domain.fleet.FleetCode;
 import pt.ua.deti.tqs.p11.domain.fleet.Hub;
 import pt.ua.deti.tqs.p11.domain.fleet.Vehicle;
 import pt.ua.deti.tqs.p11.domain.fleet.VehicleState;
@@ -30,6 +32,7 @@ public class TechnicianTicketsUseCase {
   private final VehicleRepository vehicles;
   private final HubRepository hubs;
   private final VehicleStateChangeRepository history;
+  private final VehicleCommandPort commands;
   private final TransactionRunner transactions;
   private final Clock clock;
 
@@ -38,12 +41,14 @@ public class TechnicianTicketsUseCase {
       VehicleRepository vehicles,
       HubRepository hubs,
       VehicleStateChangeRepository history,
+      VehicleCommandPort commands,
       TransactionRunner transactions,
       Clock clock) {
     this.tickets = Objects.requireNonNull(tickets, "tickets");
     this.vehicles = Objects.requireNonNull(vehicles, "vehicles");
     this.hubs = Objects.requireNonNull(hubs, "hubs");
     this.history = Objects.requireNonNull(history, "history");
+    this.commands = Objects.requireNonNull(commands, "commands");
     this.transactions = Objects.requireNonNull(transactions, "transactions");
     this.clock = Objects.requireNonNull(clock, "clock");
   }
@@ -78,22 +83,33 @@ public class TechnicianTicketsUseCase {
    * @throws TicketNotFoundException if the ticket is unknown
    */
   public MaintenanceTicket close(CloseTicketCommand command) {
-    return transactions.inTransaction(() -> {
-      Locked locked = lock(command.ticketId());
-      Instant now = clock.instant();
-      MaintenanceTicket closed =
-          locked.ticket().close(command.technicianId(), command.workDone(), now);
-      tickets.save(closed);
-      Vehicle vehicle = locked.vehicle();
-      // Saved and flushed above, so the closed ticket no longer counts as open.
-      if (vehicle.state() == VehicleState.MAINTENANCE && !tickets.existsOpenFor(vehicle.id())) {
-        Vehicle back = vehicle.returnToService();
-        vehicles.save(back);
-        history.save(VehicleStateChange.between(vehicle, back, now));
-      }
-      return closed;
-    });
+    Closing closing =
+        transactions.inTransaction(() -> {
+          Locked locked = lock(command.ticketId());
+          Instant now = clock.instant();
+          MaintenanceTicket closed =
+              locked.ticket().close(command.technicianId(), command.workDone(), now);
+          tickets.save(closed);
+          Vehicle vehicle = locked.vehicle();
+          // Saved and flushed above, so the closed ticket no longer counts as open.
+          boolean repaired = !tickets.existsOpenFor(vehicle.id());
+          if (repaired && vehicle.state() == VehicleState.MAINTENANCE) {
+            Vehicle back = vehicle.returnToService();
+            vehicles.save(back);
+            history.save(VehicleStateChange.between(vehicle, back, now));
+          }
+          return new Closing(closed, repaired ? vehicle.code() : null);
+        });
+    // KAN-2351: only after the commit, so a closing that failed never clears the vehicle's fault.
+    // Also during a ride: else the next reading of the fault would open a ticket again.
+    if (closing.repairedVehicle() != null) {
+      commands.repair(closing.repairedVehicle());
+    }
+    return closing.ticket();
   }
+
+  /** A closed ticket, and the vehicle to repair when no other ticket is open for it (or null). */
+  private record Closing(MaintenanceTicket ticket, FleetCode repairedVehicle) {}
 
   /** A ticket and its vehicle, read with the vehicle locked. */
   private record Locked(MaintenanceTicket ticket, Vehicle vehicle) {}
