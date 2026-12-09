@@ -59,7 +59,7 @@ vulnerabilities:
   - {id: CVE-2026-78669, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
   - {id: CVE-2026-97031, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
 
-  # postgres:18-alpine, eclipse-mosquitto:2.0.23, tqs-telemetry-simulator:1.0.1: Alpine 3.24
+  # postgres:18-alpine, eclipse-mosquitto:2.0.23: Alpine 3.24
   # published the fixes on 2026-12-01 (busybox 1.37.0-r32, openssl 3.5.10-r0) but these images are
   # not rebuilt yet. Our own images install them (apk upgrade in the runtime stage).
   - id: CVE-2026-140044
