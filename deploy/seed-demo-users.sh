@@ -28,7 +28,9 @@ create() { # name email role fieldTechnician
   esac
 }
 
-create "Demo Operator" "operator@demo.example" OPERATOR false
-create "Demo Technician" "technician@demo.example" OPERATOR true
-create "Demo Client Manager" "manager@demo.example" CLIENT_MANAGER false
-create "Demo Tourist" "tourist@demo.example" END_USER false
+# The personas of the Product Specs (KAN-2351). In staging and production the backend makes Ines,
+# Rui and Martha work on their own (app.demo.activity), and Helena read the KPIs.
+create "Rui Carvalho" "rui.carvalho@demo.example" OPERATOR false
+create "Inês Duarte" "ines.duarte@demo.example" OPERATOR true
+create "Helena Sousa" "helena.sousa@demo.example" CLIENT_MANAGER false
+create "Martha Keller" "martha.keller@demo.example" END_USER false

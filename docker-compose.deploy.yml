@@ -10,5 +10,9 @@ services:
     image: ghcr.io/${IMAGE_OWNER:?set by the Deploy workflow}/ria-ride-payment-gateway:${IMAGE_TAG:?set by the Deploy workflow}
   backend:
     image: ghcr.io/${IMAGE_OWNER:?set by the Deploy workflow}/ria-ride-backend:${IMAGE_TAG:?set by the Deploy workflow}
+    environment:
+      # KAN-2351: the demo personas work on their own (Rui assigns tickets, Ines repairs, Martha
+      # rides, Helena reads the KPIs), so the deployed fleet does not end stuck in maintenance.
+      APP_DEMO_ACTIVITY_ENABLED: "true"
   frontend:
     image: ghcr.io/${IMAGE_OWNER:?set by the Deploy workflow}/ria-ride-frontend:${IMAGE_TAG:?set by the Deploy workflow}
