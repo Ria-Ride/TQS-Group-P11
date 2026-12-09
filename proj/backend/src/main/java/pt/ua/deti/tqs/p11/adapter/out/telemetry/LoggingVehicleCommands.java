@@ -25,4 +25,9 @@ public class LoggingVehicleCommands implements VehicleCommandPort {
     LOG.warn("Telemetry is off: the lock of {} was not sent; taken as locked", vehicle.value());
     return new LockResult.Locked();
   }
+
+  @Override
+  public void repair(FleetCode vehicle) {
+    // Not implemented yet (red step of KAN-2351).
+  }
 }

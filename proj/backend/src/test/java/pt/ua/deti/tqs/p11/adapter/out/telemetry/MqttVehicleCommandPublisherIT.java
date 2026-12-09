@@ -108,6 +108,37 @@ class MqttVehicleCommandPublisherIT {
         .doesNotThrowAnyException();
   }
 
+  // ------------------------------------------- KAN-2351: repair (simulator contract 1.1.0)
+
+  @Test
+  void repair_isReceivedOnTheVehiclesRepairTopic() throws InterruptedException {
+    publisher(platform).repair(FleetCode.of("bike-0002"));
+
+    Mqtt5Publish received =
+        commands
+            .receive(5, TimeUnit.SECONDS)
+            .orElseThrow(() -> new AssertionError("No command reached the simulator"));
+    assertThat(received.getTopic())
+        .hasToString("fleet/fleet-01/vehicles/bike-0002/commands/repair");
+    assertThat(received.getQos()).isEqualTo(MqttQos.AT_LEAST_ONCE);
+    assertThat(received.isRetain()).isFalse();
+    assertThat(new String(received.getPayloadAsBytes(), StandardCharsets.UTF_8))
+        .contains("\"schemaVersion\":\"1.1.0\"")
+        .contains("\"type\":\"command\"")
+        .contains("\"vehicleId\":\"bike-0002\"")
+        .contains("\"expiresAt\":\"2026-11-26T10:00:30Z\"");
+  }
+
+  /** The ticket is already closed; a broker that is not there is only logged. */
+  @Test
+  void repair_withoutAConnection_doesNotThrow() {
+    Mqtt5AsyncClient neverConnected =
+        Mqtt5Client.builder().serverHost(BROKER.host()).serverPort(BROKER.port()).buildAsync();
+
+    assertThatCode(() -> publisher(neverConnected).repair(FleetCode.of("bike-0001")))
+        .doesNotThrowAnyException();
+  }
+
   // ------------------------------------------------------------- US06: lock, with the answer
 
   private static final JsonMapper JSON = JsonMapper.builder().build();

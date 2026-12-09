@@ -26,16 +26,17 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * VehicleCommandPort over MQTT, as the simulator contract 1.0.0 defines commands: published on
+ * VehicleCommandPort over MQTT, as the simulator contract 1.1.0 defines commands: published on
  * fleet/{fleetId}/vehicles/{vehicleId}/commands/{command}, QoS 1, not retained, with a new
  * messageId and commandId each time and an expiresAt, so a command delayed in the broker is
  * rejected by the vehicle instead of applied late.
  *
- * <p>An unlock is not waited for (US04). A lock is (US06): the vehicle answers on
- * fleet/{fleetId}/vehicles/{vehicleId}/responses with the commandId it was sent, so each lock waits
- * for the answer with its own id, up to the response timeout (the contract recommends 10 s). The
- * subscription to the responses is made again on every connection ({@link #listenForResponses}).
- * Answers to other commands, or that break the contract (topic and payload disagree), are ignored.
+ * <p>An unlock is not waited for (US04), nor is a repair (KAN-2351, contract 1.1.0). A lock is
+ * (US06): the vehicle answers on fleet/{fleetId}/vehicles/{vehicleId}/responses with the commandId
+ * it was sent, so each lock waits for the answer with its own id, up to the response timeout (the
+ * contract recommends 10 s). The subscription to the responses is made again on every connection
+ * ({@link #listenForResponses}). Answers to other commands, or that break the contract (topic and
+ * payload disagree), are ignored.
  *
  * <p>The command is written by hand: every value is a UUID, a UTC instant or a contract identifier
  * ([A-Za-z0-9_-]), so none needs escaping inside a JSON string. Answers are read with Jackson.
@@ -46,6 +47,7 @@ public class MqttVehicleCommandPublisher implements VehicleCommandPort {
   private static final String SCHEMA_VERSION = "1.0.0";
   private static final String UNLOCK = "unlock";
   private static final String LOCK = "lock";
+  private static final String REPAIR = "repair";
   private static final String COMPLETED = "COMPLETED";
   private static final Duration CONTRACT_RESPONSE_TIMEOUT = Duration.ofSeconds(10);
   private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -150,6 +152,11 @@ public class MqttVehicleCommandPublisher implements VehicleCommandPort {
     } finally {
       waiting.remove(commandId);
     }
+  }
+
+  @Override
+  public void repair(FleetCode vehicle) {
+    // Not implemented yet (red step of KAN-2351).
   }
 
   /** Never throws: a broken publish shows as a failed future, as the client's own does. */
