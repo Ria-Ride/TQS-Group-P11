@@ -43,7 +43,7 @@ export function NewHotelForm({ token, onCreated }: NewHotelFormProps) {
 
   return (
     <form
-      className="form"
+      className="panel form form-grid"
       aria-label="New hotel"
       noValidate
       onSubmit={(event) => {
@@ -52,7 +52,13 @@ export function NewHotelForm({ token, onCreated }: NewHotelFormProps) {
       }}
     >
       <h3>New partner hotel</h3>
-      <TextField id="hotel-name" label="Hotel name" value={name} onChange={setName} error={fieldErrors.name} />
+      <TextField
+        id="hotel-name"
+        label="Hotel name"
+        value={name}
+        onChange={setName}
+        error={fieldErrors.name}
+      />
       <TextField
         id="hotel-discount"
         label="Discount (%)"

@@ -65,7 +65,7 @@ export function NewHubForm({ token, onCreated }: NewHubFormProps) {
 
   return (
     <form
-      className="form"
+      className="panel form"
       aria-labelledby="new-hub-title"
       noValidate
       onSubmit={(event) => {

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { changeRole, setActive, type Account, type Role } from "../api/admin";
 import { ASSIGNABLE_ROLES, ROLE_LABELS } from "../pages/roles";
 import { GENERIC_ERROR } from "../pages/messages";
+import { Chip } from "./Chip";
 
 interface AccountRowProps {
   account: Account;
@@ -69,7 +70,11 @@ export function AccountRow({ account, token, onChanged }: AccountRowProps) {
           </label>
         )}
       </td>
-      <td>{account.active ? "Active" : "Inactive"}</td>
+      <td>
+        <Chip tone={account.active ? "good" : "idle"}>
+          {account.active ? "Active" : "Inactive"}
+        </Chip>
+      </td>
       <td>
         {!isAdmin && (
           <div className="row-actions">

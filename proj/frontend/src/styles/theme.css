@@ -1,26 +1,52 @@
-/* Ria Ride brand palette and type. Contrast checked against WCAG AA (see comments). */
+/* Ria Ride brand palette and type. theme.test.ts checks the contrast of these pairs (WCAG AA). */
 :root {
-  --color-ria: #0e4f63; /* Azul Ria: text and primary button (white on it ≈ 9:1) */
-  --color-agua: #7fc8d6; /* Azul Água: decoration only, never text on white (≈ 1.9:1) */
-  /* Laranja Moliceiro, a little darker on screen than the brand sheet's #e2632b (2.8:1 on Sal):
-     ≈ 3.2:1 on Sal and 4:1 on white, enough for large text and the focus ring (3:1). */
+  /* Brand */
+  --color-ria: #0e4f63; /* Azul Ria: text and primary button */
+  --color-ria-deep: #0a3644; /* the staff sidebar, and buttons under the pointer */
+  --color-agua: #7fc8d6; /* Azul Água: decoration only, never text on white */
+  --color-agua-light: #d9eef3; /* selected things, and quiet buttons */
+  /* Laranja Moliceiro, a little darker on screen than the brand sheet's #e2632b: enough for large
+     text and the focus ring (3:1), not for small text. */
   --color-moliceiro: #d8571e;
-  --color-sal: #e6e8e5; /* Cinzento Sal: page background */
+  --color-moliceiro-light: #ff8f5c; /* the same accent on the dark sidebar */
+  --color-sal: #e6e8e5; /* Cinzento Sal: lines and empty bars */
+
+  /* Surfaces and text */
+  --color-page: #f3f7f8;
   --color-surface: #ffffff;
-  --color-text: var(--color-ria);
-  --color-text-muted: #3f5f69; /* ≈ 6.9:1 on white */
-  --color-border: #6b8790; /* ≈ 3.8:1 on white, enough for input borders */
-  --color-error: #b42318; /* ≈ 6.6:1 on white; distinct from the brand orange */
-  --color-error-surface: #fef3f2;
+  --color-text: #12333e;
+  --color-text-muted: #47626c;
+  --color-border: #6b8790; /* input borders: 3:1 */
+  --color-line: #dbe4e7; /* separators only */
+  --color-error: #b42318;
+  --color-error-surface: #fdebe9;
+
+  /* Status chips: text on its own surface */
+  --color-good: #12603f;
+  --color-good-surface: #dff3e8;
+  --color-busy: #0a4a82;
+  --color-busy-surface: #dfebf8;
+  --color-warn: #7f4006;
+  --color-warn-surface: #fdecd3;
+  --color-idle-surface: #e8eef0;
+
   --font-body: "Outfit", system-ui, sans-serif;
-  --radius-card: 20px;
-  --radius-control: 10px;
+  --radius-panel: 14px;
+  --radius-control: 8px;
+  --sidebar: 232px;
+  --tabs: 64px;
 }
+
+/* ---------------------------------------------------------------- base */
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -29,19 +55,39 @@ body {
   font-weight: 400;
   line-height: 1.5;
   color: var(--color-text);
-  background: var(--color-sal);
+  background: var(--color-page);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-ria);
+  text-wrap: balance;
 }
 
 h1 {
-  margin: 0 0 0.5rem;
-  font-size: 1.6rem;
-  font-weight: 700;
-  line-height: 1.2;
+  font-size: 2rem;
+  letter-spacing: -0.015em;
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+h3 {
+  font-size: 1.1rem;
+}
+
+p {
+  margin: 0;
 }
 
 a {
   color: var(--color-ria);
-  font-weight: 700;
+  font-weight: 500;
   text-underline-offset: 3px;
 }
 
@@ -54,304 +100,13 @@ a:hover {
   outline-offset: 2px;
 }
 
-/* Layout: one centred column, comfortable on a 360 px phone. */
-.page {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
-  min-height: 100dvh;
-  padding: 24px 16px;
-}
-
-.card {
-  width: 100%;
-  max-width: 420px;
-  padding: 28px 24px;
-  background: var(--color-surface);
-  border-radius: var(--radius-card);
-  box-shadow: 0 1px 3px rgb(14 79 99 / 10%);
-}
-
-/* Logo */
-.logo {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.logo-mark {
+.icon {
   flex: none;
-  width: 56px;
-  height: 56px;
-}
-
-.logo-word {
-  margin: 0;
-  font-size: 2rem;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.02em;
-}
-
-.logo-ria {
-  color: var(--color-ria);
-}
-
-.logo-ride {
-  color: var(--color-moliceiro); /* bold 32 px: large text, 3:1 needed on the Sal page background */
-}
-
-.logo-tagline {
-  margin: 4px 0 0;
-  color: var(--color-text-muted);
-}
-
-/* Forms */
-.form {
-  display: grid;
-  gap: 16px;
-  margin-top: 16px;
-}
-
-.field {
-  display: grid;
-  /* minmax(0, ...): a long option in a select cannot widen the field past its container (US16) */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
-}
-
-.field label {
-  font-weight: 700;
-}
-
-.field input {
-  width: 100%;
-  min-height: 48px;
-  padding: 10px 14px;
-  font: inherit; /* 16 px or more: phones do not zoom in on focus */
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: 2px solid var(--color-border);
-  border-radius: var(--radius-control);
-}
-
-.field input[aria-invalid="true"] {
-  border-color: var(--color-error);
-}
-
-.field-error {
-  margin: 0;
-  font-size: 0.95rem;
-  color: var(--color-error);
-}
-
-.form-error {
-  margin: 0;
-  padding: 12px 14px;
-  color: var(--color-error);
-  background: var(--color-error-surface);
-  border: 1px solid var(--color-error);
-  border-radius: var(--radius-control);
-}
-
-.button {
-  min-height: 48px;
-  padding: 12px 20px;
-  font: inherit;
-  font-weight: 700;
-  color: #ffffff;
-  background: var(--color-ria);
-  border: 2px solid var(--color-ria);
-  border-radius: var(--radius-control);
-  cursor: pointer;
-}
-
-.button:hover {
-  background: #0b3f4f;
-}
-
-.button:disabled {
-  cursor: progress;
-  opacity: 0.7;
-}
-
-.button-secondary {
-  color: var(--color-ria);
-  background: transparent;
-}
-
-.button-secondary:hover {
-  color: #ffffff;
-}
-
-.switch {
-  margin: 20px 0 0;
-  text-align: center;
+  width: 22px;
+  height: 22px;
 }
 
 .muted {
-  color: var(--color-text-muted);
-}
-
-@media (min-width: 640px) {
-  .card {
-    padding: 36px 40px;
-  }
-}
-
-/* US13: account management page */
-.card-wide {
-  max-width: 1120px;
-  width: 100%;
-}
-
-.field select {
-  min-width: 0;
-  max-width: 100%;
-  font: inherit;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
-.checkbox {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-/* Wide tables scroll inside the card, so the page itself never scrolls sideways on a phone. */
-.table-scroll {
-  overflow-x: auto;
-}
-
-.accounts {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.accounts th,
-.accounts td {
-  text-align: left;
-  padding: 0.5rem 0.6rem;
-  border-bottom: 1px solid var(--color-sal);
-  vertical-align: middle;
-}
-
-.accounts select {
-  font: inherit;
-  padding: 0.3rem 0.5rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-}
-
-.row-actions {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 0.5rem;
-}
-
-.button-small {
-  padding: 0.35rem 0.75rem;
-  font-size: 0.9rem;
-}
-
-/* Keep each cell on one line; the table scrolls inside the card when it does not fit. */
-.accounts .checkbox,
-.accounts td:nth-child(5),
-.row-actions {
-  white-space: nowrap;
-}
-
-.row-actions .field-error {
-  white-space: normal;
-}
-/* US08: fleet page */
-.card-wide h2 {
-  margin: 28px 0 8px;
-  font-size: 1.25rem;
-}
-
-.card-wide h3 {
-  margin: 0;
-  font-size: 1.05rem;
-}
-
-.home-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.field-pair {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 16px;
-}
-
-.fleet-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.fleet-table th,
-.fleet-table td {
-  text-align: left;
-  padding: 0.5rem 0.6rem;
-  border-bottom: 1px solid var(--color-sal);
-  vertical-align: top;
-}
-
-.fleet-table select,
-.inline-input {
-  font: inherit;
-  padding: 0.3rem 0.5rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
-.inline-input {
-  width: 5rem;
-}
-
-.fleet-table .row-actions {
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.history {
-  margin: 0.5rem 0 0;
-  padding-left: 1.25rem;
-  color: var(--color-text-muted);
-  font-size: 0.9rem;
-}
-
-.history time {
-  margin-left: 0.25rem;
-}
-
-/* US02: the search of a hub's vehicles */
-.search-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin: 1rem 0;
-}
-
-.search-filters .field {
-  flex: 1 1 12rem;
-  /* A flex item is otherwise as wide as its longest content, such as a long hub name (US16). */
-  min-width: 0;
-}
-
-.fleet-table tr.unbookable {
   color: var(--color-text-muted);
 }
 
@@ -364,17 +119,683 @@ a:hover {
   white-space: nowrap;
 }
 
-/* US03: buy a pass page */
-.field-label {
-  font-weight: 700;
+/* ---------------------------------------------------------------- logo and language */
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.choice-list {
-  display: grid;
+.logo-mark {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+.logo-word {
+  font-size: 1.5rem; /* bold 24 px: large text, 3:1 needed */
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.logo-ria {
+  color: var(--color-ria);
+}
+
+.logo-ride {
+  color: var(--color-moliceiro);
+}
+
+.logo-tagline {
+  color: var(--color-text-muted);
+}
+
+.language-selector {
+  display: flex;
+  align-items: center;
   gap: 8px;
 }
 
-/* A whole row is the tap target (at least 48 px tall), not only the small radio button. */
+.language-selector label {
+  color: var(--color-text-muted);
+}
+
+/* ---------------------------------------------------------------- shell */
+
+.shell {
+  min-height: 100dvh;
+}
+
+.shell-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 10px 24px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.shell-logo {
+  text-decoration: none;
+}
+
+.shell .logo-tagline {
+  display: none;
+}
+
+.shell-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.shell-nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 14px;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: var(--radius-control);
+}
+
+.shell-nav a:hover {
+  color: var(--color-ria);
+  background: var(--color-page);
+}
+
+.shell-nav a[aria-current="page"] {
+  color: var(--color-ria);
+  font-weight: 600;
+  background: var(--color-agua-light);
+}
+
+.shell-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.log-out {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--color-ria);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.log-out:hover {
+  background: var(--color-agua-light);
+}
+
+.shell-content:focus {
+  outline: none;
+}
+
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 10;
+  padding: 10px 16px;
+  background: var(--color-surface);
+  border-radius: var(--radius-control);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* Staff on a wide screen: a sidebar, since some roles have eight pages. */
+@media (min-width: 960px) {
+  .shell-staff {
+    display: grid;
+    grid-template-columns: var(--sidebar) minmax(0, 1fr);
+  }
+
+  .shell-staff .shell-bar {
+    position: sticky;
+    top: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 28px;
+    height: 100dvh;
+    padding: 24px 14px 16px;
+    overflow-y: auto;
+    background: var(--color-ria-deep);
+    border: 0;
+  }
+
+  .shell-staff .shell-logo {
+    padding: 0 10px;
+  }
+
+  .shell-staff .logo-ria {
+    color: #ffffff;
+  }
+
+  .shell-staff .logo-ride {
+    color: var(--color-moliceiro-light);
+  }
+
+  .shell-staff .shell-nav {
+    flex-direction: column;
+  }
+
+  .shell-staff .shell-nav a,
+  .shell-staff .log-out,
+  .shell-staff .language-selector label {
+    color: #cfe3e9;
+  }
+
+  .shell-staff .shell-nav a:hover,
+  .shell-staff .log-out:hover {
+    color: #ffffff;
+    background: rgb(255 255 255 / 8%);
+  }
+
+  .shell-staff .shell-nav a[aria-current="page"] {
+    color: #ffffff;
+    background: var(--color-ria);
+  }
+
+  .shell-staff .shell-nav a[aria-current="page"] .icon {
+    color: var(--color-moliceiro-light);
+  }
+
+  .shell-staff .shell-account {
+    flex-direction: column;
+    align-items: stretch;
+    margin: auto 0 0;
+  }
+
+  .shell-staff .language-selector {
+    flex-wrap: wrap;
+    padding: 0 12px;
+  }
+
+  .shell-staff .language-selector select {
+    width: 100%;
+  }
+
+  .shell-staff .shell-bar :focus-visible {
+    outline-color: var(--color-moliceiro-light);
+  }
+}
+
+/* Staff on a narrow screen: the menu is a strip that scrolls sideways under the logo. */
+@media (max-width: 959px) {
+  .shell-staff .shell-bar {
+    flex-wrap: wrap;
+    padding-bottom: 0;
+  }
+
+  .shell-staff .shell-nav {
+    order: 1;
+    width: calc(100% + 48px);
+    margin: 0 -24px;
+    padding: 4px 24px 8px;
+    overflow-x: auto;
+  }
+}
+
+/* Any narrow screen: log out keeps its name for screen readers, the language its select. */
+@media (max-width: 719px) {
+  .shell-bar {
+    padding: 8px 16px;
+  }
+
+  .shell-staff .shell-nav {
+    width: calc(100% + 32px);
+    margin: 0 -16px;
+    padding: 4px 16px 8px;
+  }
+
+  .shell-account {
+    gap: 4px;
+  }
+
+  .shell .language-selector label,
+  .log-out span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Tourists get tabs at the bottom, where the thumb is. */
+  .shell-tourist {
+    padding-bottom: var(--tabs);
+  }
+
+  .shell-tourist .shell-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    gap: 0;
+    height: var(--tabs);
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-line);
+  }
+
+  .shell-tourist .shell-nav a {
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 6px 2px;
+    font-size: 0.85rem;
+    border-radius: 0;
+  }
+
+  .shell-tourist .shell-nav a:focus-visible {
+    outline-offset: -3px;
+  }
+
+  html:has(.shell-tourist) {
+    scroll-padding-bottom: calc(var(--tabs) + 16px);
+  }
+}
+
+/* ---------------------------------------------------------------- page */
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 32px 32px 64px;
+  overflow-wrap: break-word;
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-body,
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 24px;
+}
+
+.panel {
+  min-width: 0;
+  padding: 24px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+}
+
+.panel > h2 {
+  margin-bottom: 12px;
+}
+
+.panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+/* The table reaches the panel's edges; its first and last cells keep the panel's padding. */
+.panel-table {
+  padding-bottom: 8px;
+}
+
+.panel-table > p {
+  margin-bottom: 12px;
+}
+
+.panel-table > .table-scroll {
+  margin: 0 -24px;
+}
+
+.panel-table > .table-scroll:first-child {
+  margin-top: -12px;
+}
+
+.loading,
+.empty {
+  padding: 32px 24px;
+  color: var(--color-text-muted);
+  text-align: center;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-panel);
+}
+
+.loading {
+  border-color: transparent;
+}
+
+@media (max-width: 719px) {
+  h1 {
+    font-size: 1.65rem;
+  }
+
+  .page {
+    gap: 20px;
+    padding: 20px 16px 40px;
+  }
+
+  .page-body,
+  .stack {
+    gap: 16px;
+  }
+
+  .panel {
+    padding: 20px 16px;
+  }
+
+  .panel-table > .table-scroll {
+    margin-inline: -16px;
+  }
+}
+
+/* A table and the form that adds to it, side by side when there is room for both. */
+.with-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+@media (min-width: 1240px) {
+  .with-form {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+}
+
+/* ---------------------------------------------------------------- forms */
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.form > h2 {
+  margin: 0;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  font-weight: 500;
+}
+
+.form-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  align-items: start;
+}
+
+.form-grid > :is(h2, h3, p, .form-error) {
+  grid-column: 1 / -1;
+}
+
+/* The button takes the next free place, in line with the fields and not with their labels. */
+.form-grid > .button {
+  align-self: end;
+}
+
+/* Where a ride ends and the button that ends it, on one line. */
+.end-form {
+  grid-template-columns: minmax(0, 420px) auto;
+  justify-content: start;
+  align-items: end;
+  gap: 12px;
+}
+
+.end-form > .choice-list {
+  grid-column: 1 / -1;
+}
+
+.form > .button {
+  justify-self: start;
+}
+
+.field {
+  display: grid;
+  /* minmax(0, ...): a long option in a select cannot widen the field past its container (US16) */
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field label,
+.field-label {
+  font-weight: 500;
+}
+
+.field-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 16px;
+}
+
+/* One look for every input, wherever it is. 16 px text: phones do not zoom in on focus. */
+:where(input:not([type="radio"], [type="checkbox"]), select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+:is(input, select, textarea):hover:not(:disabled) {
+  border-color: var(--color-ria);
+}
+
+:is(input, select, textarea):disabled {
+  color: var(--color-text-muted);
+  background-color: var(--color-idle-surface);
+}
+
+:is(input, select)[aria-invalid="true"] {
+  border-color: var(--color-error);
+  box-shadow: inset 0 0 0 1px var(--color-error);
+}
+
+select {
+  padding-right: 34px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%230e4f63' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px;
+  text-overflow: ellipsis;
+}
+
+/* Browsers that can style the list of options get ours, which slides open; the others keep their
+   own list under the same closed look. It stays a real select: keyboard, phone and screen reader. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+
+  select {
+    align-items: center;
+    padding-right: 12px;
+    background-image: none;
+    cursor: pointer;
+  }
+
+  select::picker-icon {
+    display: block;
+    width: 12px;
+    height: 8px;
+    margin-left: auto;
+    line-height: 0;
+    content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%230e4f63' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E");
+    transition: rotate 180ms ease-out;
+  }
+
+  select:open {
+    border-color: var(--color-ria);
+  }
+
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  ::picker(select) {
+    max-height: min(340px, 60dvh);
+    margin-block: 6px;
+    padding: 6px;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgb(10 54 68 / 18%);
+    clip-path: inset(0 0 100% 0 round 12px);
+    translate: 0 -8px;
+    transition:
+      clip-path 180ms ease-out,
+      translate 180ms ease-out,
+      overlay 180ms allow-discrete,
+      display 180ms allow-discrete;
+  }
+
+  select:open::picker(select) {
+    clip-path: inset(-40px -40px -48px -40px round 12px);
+    translate: 0 0;
+  }
+
+  @starting-style {
+    select:open::picker(select) {
+      clip-path: inset(0 0 100% 0 round 12px);
+      translate: 0 -8px;
+    }
+  }
+
+  option {
+    min-height: 42px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  option:is(:hover, :focus-visible) {
+    background: var(--color-page);
+  }
+
+  option:focus-visible {
+    outline: 2px solid var(--color-moliceiro);
+    outline-offset: -2px;
+  }
+
+  option:checked {
+    font-weight: 600;
+    color: var(--color-ria);
+    background: var(--color-agua-light);
+  }
+
+  option::checkmark {
+    order: 1;
+    margin-left: auto;
+  }
+
+  /* The closed select is as wide as its choice; in a table they all get the same width. */
+  .fleet-table select {
+    min-width: 150px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    select::picker-icon,
+    ::picker(select) {
+      transition: none;
+    }
+  }
+}
+
+.field > :is(input, select, textarea) {
+  width: 100%;
+}
+
+input:is([type="radio"], [type="checkbox"]) {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-ria);
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.field-error {
+  color: var(--color-error);
+}
+
+.field-error p {
+  margin-bottom: 8px;
+}
+
+.form-error {
+  padding: 12px 16px;
+  color: var(--color-error);
+  background: var(--color-error-surface);
+  border-radius: var(--radius-control);
+}
+
+.form-error .button {
+  margin-top: 10px;
+}
+
+.note {
+  padding: 12px 16px;
+  background: var(--color-agua-light);
+  border-radius: var(--radius-control);
+}
+
+/* Radio choices: the whole row is the target, not only the small circle. */
+.choice-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .choice {
   display: flex;
   align-items: center;
@@ -383,24 +804,1017 @@ a:hover {
   padding: 10px 14px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
-  background: var(--color-surface);
   cursor: pointer;
 }
 
-.choice:has(input:checked) {
-  border-width: 2px;
+.field .choice {
+  font-weight: 400;
+}
+
+.choice:hover {
   border-color: var(--color-ria);
 }
 
-/* .field input makes text inputs full width; radios keep their own size. */
-.field .choice input {
-  width: auto;
-  min-height: 0;
-  margin: 0;
+.choice:has(input:checked) {
+  background: var(--color-agua-light);
+  border-color: var(--color-ria);
+  box-shadow: inset 0 0 0 1px var(--color-ria);
+}
+
+.choice-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ---------------------------------------------------------------- buttons */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 10px 20px;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  color: #ffffff;
+  background: var(--color-ria);
+  border: 1px solid var(--color-ria);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--color-ria-deep);
+}
+
+.button-secondary {
+  color: var(--color-ria);
+  background: var(--color-surface);
+}
+
+.button-secondary:hover {
+  background: var(--color-agua-light);
+}
+
+/* In table rows: quiet, because there is one in every row. */
+.button-small {
+  min-height: 36px;
+  padding: 5px 12px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--color-ria);
+  background: var(--color-agua-light);
+  border-color: transparent;
+}
+
+.button-small:hover {
+  color: #ffffff;
+  background: var(--color-ria);
+}
+
+.button-small.button-secondary {
+  background: none;
+}
+
+.button-small.button-secondary:hover {
+  color: var(--color-ria);
+  background: var(--color-idle-surface);
+}
+
+.button-danger,
+.button-danger:hover {
+  color: #ffffff;
+  background: var(--color-error);
+}
+
+.button-select {
+  min-width: 104px;
+  min-height: 42px;
+  padding: 8px 16px;
+}
+
+.button-select[aria-pressed="true"] {
+  color: var(--color-ria);
+  background: var(--color-surface);
+}
+
+.button:disabled {
+  color: var(--color-text-muted);
+  background: var(--color-idle-surface);
+  border-color: transparent;
+  cursor: not-allowed;
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* ---------------------------------------------------------------- tables */
+
+/* A wide table scrolls inside its panel, so the page itself never scrolls sideways. */
+.table-scroll {
+  position: relative; /* keeps visually hidden column names inside the scrolling box */
+  overflow-x: auto;
+}
+
+.table-scroll:focus-visible {
+  outline-offset: -3px;
+}
+
+.fleet-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.fleet-table :is(th, td) {
+  padding: 10px;
+  text-align: left;
+  vertical-align: middle;
+  border-top: 1px solid var(--color-line);
+}
+
+.ticket-table :is(th, td) {
+  padding-inline: 7px;
+}
+
+.fleet-table :is(th, td):first-child {
+  padding-left: 24px;
+}
+
+.fleet-table :is(th, td):last-child {
+  padding-right: 24px;
+}
+
+.fleet-table thead th {
+  padding-block: 8px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  border-top: 0;
+}
+
+.fleet-table tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fleet-table tbody tr:hover {
+  background: var(--color-page);
+}
+
+.fleet-table :is(input:not([type="checkbox"]), select) {
+  min-height: 36px;
+  padding-block: 4px;
+}
+
+.fleet-table time,
+.fleet-table .checkbox,
+.fleet-table td:first-child,
+.ticket-table td:nth-child(6),
+.vehicle-table td {
+  white-space: nowrap;
+}
+
+.fleet-table .chip + .chip,
+.fleet-table time + .chip {
+  margin-left: 6px;
+}
+
+.inline-input {
+  width: 5.5rem;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* One line of controls per row; the table scrolls if they do not fit. */
+.fleet-table .row-actions {
+  flex-wrap: nowrap;
+}
+
+.fleet-table .row-actions select {
   flex: none;
 }
 
-/* The stay code and its button side by side; stacked on narrow phones. */
+.row-actions textarea {
+  flex: 1 1 200px;
+  min-width: 180px;
+}
+
+.history {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 0;
+  padding-left: 1.25rem;
+  color: var(--color-text-muted);
+}
+
+.history time {
+  margin-left: 4px;
+}
+
+@media (max-width: 719px) {
+  .fleet-table :is(th, td):first-child {
+    padding-left: 16px;
+  }
+
+  .fleet-table :is(th, td):last-child {
+    padding-right: 16px;
+  }
+}
+
+/* ---------------------------------------------------------------- status */
+
+.chip {
+  display: inline-block;
+  padding: 2px 10px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  border-radius: 6px;
+}
+
+.fleet-table .chip {
+  white-space: nowrap;
+}
+
+.chip-good {
+  color: var(--color-good);
+  background: var(--color-good-surface);
+}
+
+.chip-info {
+  color: var(--color-ria);
+  background: var(--color-agua-light);
+}
+
+.chip-busy {
+  color: var(--color-busy);
+  background: var(--color-busy-surface);
+}
+
+.chip-warn {
+  color: var(--color-warn);
+  background: var(--color-warn-surface);
+}
+
+.chip-bad {
+  color: var(--color-error);
+  background: var(--color-error-surface);
+}
+
+.chip-idle {
+  color: var(--color-text-muted);
+  background: var(--color-idle-surface);
+}
+
+/* A thin bar under the number it draws. */
+.bar {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 72px;
+  max-width: 140px;
+  height: 6px;
+  margin-top: 5px;
+  background: var(--color-sal);
+  border-radius: 3px;
+}
+
+.bar-fill {
+  display: block;
+  height: 100%;
+  background: #1c7f9c;
+  border-radius: 3px;
+}
+
+.bar-warn .bar-fill {
+  background: var(--color-moliceiro);
+}
+
+.bar-target {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  background: var(--color-text);
+}
+
+/* The vehicle states of the dashboard. Neighbours in the bar were checked for colour blindness. */
+.state-AVAILABLE {
+  background: #1f9268;
+}
+
+.state-RESERVED {
+  background: #3590d0;
+}
+
+.state-IN_USE {
+  background: #0a5a9e;
+}
+
+.state-IN_TRANSIT {
+  background: #9a5fc4;
+}
+
+.state-MAINTENANCE {
+  background: #d8571e;
+}
+
+.state-DEACTIVATED {
+  background: #8b9ca3;
+}
+
+.state-RETIRED {
+  background: none;
+  border: 2px solid #8b9ca3;
+}
+
+.fleet-status {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+/* Beside the hubs only when their table, the widest one, still fits. */
+@media (min-width: 1540px) {
+  .page:has(.fleet-status) {
+    max-width: 1400px;
+  }
+
+  .fleet-status {
+    grid-template-columns: 290px minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 720px) and (max-width: 1539px) {
+  .fleet-states {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    align-items: start;
+    gap: 48px;
+  }
+}
+
+.headline strong {
+  margin-right: 6px;
+  font-size: 2.75rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--color-ria);
+}
+
+.fleet-bar {
+  display: flex;
+  gap: 2px;
+  height: 16px;
+  margin: 16px 0 12px;
+}
+
+.fleet-bar span {
+  flex: 0 1 0;
+  min-width: 4px;
+}
+
+.fleet-bar span:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.fleet-bar span:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.fleet-bar span:only-child {
+  border-radius: 4px;
+}
+
+.state-table :is(th, td) {
+  padding: 6px 0;
+}
+
+.state-table :is(th, td):first-child {
+  padding-left: 0;
+}
+
+.state-table :is(th, td):last-child {
+  padding-right: 0;
+  text-align: right;
+}
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 10px;
+  vertical-align: -1px;
+  border-radius: 3px;
+}
+
+/* ---------------------------------------------------------------- KPIs */
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  align-items: end;
+  gap: 12px 16px;
+}
+
+.filters > .form-error {
+  grid-column: 1 / -1;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 20px 32px;
+  margin: 16px 0 0;
+}
+
+.figures.panel {
+  margin: 0;
+}
+
+.figures dt {
+  color: var(--color-text-muted);
+}
+
+.figures dd {
+  margin: 0;
+}
+
+.figures dt + dd {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--color-ria);
+}
+
+.kpi-tables {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+@media (min-width: 1240px) {
+  .kpi-tables {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  }
+}
+
+.uses-table td:first-child {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.uses-table .bar {
+  max-width: none;
+}
+
+/* ---------------------------------------------------------------- client management */
+
+.setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px 32px;
+  padding-top: 28px;
+  border-top: 1px solid var(--color-line);
+}
+
+.setting:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+@media (min-width: 1100px) {
+  .setting {
+    grid-template-columns: 160px minmax(0, 1fr);
+  }
+}
+
+/* ---------------------------------------------------------------- home */
+
+.welcome-scene {
+  position: relative;
+  min-height: 340px;
+  overflow: hidden;
+  background: #d3ebf0;
+  border-radius: 20px;
+}
+
+.welcome-scene h1 {
+  position: relative;
+  max-width: 60%;
+  padding: 32px 36px;
+  font-size: 2.75rem;
+}
+
+.lagoon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tasks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The link covers its whole box, so all of it can be clicked. */
+.task {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+}
+
+.task:hover {
+  border-color: var(--color-ria);
+}
+
+.task-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--color-ria);
+  background: var(--color-agua-light);
+  border-radius: 10px;
+}
+
+.task a {
+  font-size: 1.15rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.task a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  border-radius: var(--radius-panel);
+}
+
+.task a:focus-visible {
+  outline: none;
+}
+
+.task a:focus-visible::after {
+  outline: 3px solid var(--color-moliceiro);
+  outline-offset: 2px;
+}
+
+.home-live,
+.home-mine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 24px;
+}
+
+.home-rides,
+.hub-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-rides li + li {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-line);
+}
+
+.home-ride-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.home-pass {
+  border-top: 6px solid var(--color-moliceiro);
+}
+
+.home-pass .details {
+  margin-top: 12px;
+}
+
+.hub-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.hub-list li:first-child {
+  border-top: 0;
+}
+
+.hub-list span {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 720px) {
+  .home-hubs {
+    display: grid;
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+    align-items: center;
+    gap: 12px 40px;
+  }
+
+  .home-hubs > h2 {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .home-hubs > .hub-list:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1040px) {
+  .home-live:has(.home-mine) {
+    grid-template-columns: 380px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 719px) {
+  .home-hubs .hub-map {
+    max-width: 260px;
+  }
+
+  .welcome-scene {
+    min-height: 260px;
+  }
+
+  .welcome-scene h1 {
+    max-width: none;
+    padding: 20px;
+    font-size: 1.75rem;
+  }
+
+  .tasks {
+    gap: 12px;
+  }
+}
+
+/* ---------------------------------------------------------------- login and registration */
+
+.auth {
+  display: grid;
+  grid-template-rows: 210px 1fr;
+  min-height: 100dvh;
+  background: var(--color-surface);
+}
+
+.auth-scene {
+  position: relative;
+  overflow: hidden;
+  background: #d3ebf0;
+}
+
+.auth-scene .logo {
+  position: relative;
+  padding: 20px;
+}
+
+/* On a phone the scene is a low strip, where the sun would touch the logo. */
+@media (max-width: 859px) {
+  .lagoon-sun {
+    display: none;
+  }
+}
+
+.auth-side {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+  padding: 20px;
+}
+
+.auth-side .language-selector {
+  justify-self: end;
+}
+
+.auth-form {
+  align-self: start;
+  width: 100%;
+  max-width: 380px;
+  padding: 20px 0;
+}
+
+.auth-form .form {
+  margin-top: 24px;
+}
+
+.auth-form .form > .button {
+  justify-self: stretch;
+}
+
+.switch {
+  margin-top: 24px;
+}
+
+@media (min-width: 860px) {
+  .auth {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1.25fr) minmax(420px, 1fr);
+  }
+
+  .auth-scene .logo {
+    padding: 40px 48px;
+  }
+
+  .auth-scene .logo-mark {
+    width: 64px;
+    height: 64px;
+  }
+
+  .auth-scene .logo-word {
+    font-size: 2.5rem;
+  }
+
+  .auth-side {
+    padding: 28px 40px;
+  }
+
+  .auth-form {
+    align-self: center;
+    padding-bottom: 72px;
+  }
+}
+
+/* ---------------------------------------------------------------- search */
+
+.search-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.search-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+@media (min-width: 960px) {
+  .search-layout {
+    grid-template-columns: 350px minmax(0, 1fr);
+  }
+}
+
+/* The hub, then the two filters side by side, so the vehicles are not far down on a phone. */
+@media (max-width: 959px) {
+  .search-layout {
+    gap: 16px;
+  }
+
+  .search-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .search-filters > :is(:first-child, .hub-map) {
+    grid-column: 1 / -1;
+  }
+
+  .search-filters .hub-map {
+    max-width: 260px;
+  }
+}
+
+/* The hubs over the streets; until the tiles load, over the squares of the salt pans. */
+.hub-map {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.hub-area {
+  position: relative;
+  aspect-ratio: 1;
+  background-color: #d3ebf0;
+  background-image:
+    linear-gradient(#ffffff 3px, transparent 3px),
+    linear-gradient(90deg, #ffffff 3px, transparent 3px);
+  background-position: -2px -2px;
+  background-size: 20% 12.5%;
+  border-radius: 10px;
+}
+
+.hub-tiles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+/* Softer than the marks on top of them. */
+.hub-tiles img {
+  position: absolute;
+  aspect-ratio: 1;
+  filter: saturate(0.75);
+}
+
+.hub-map-foot {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+.hub-mark {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-ria);
+  background: var(--color-surface);
+  border: 2px solid var(--color-ria);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.hub-mark:is(:hover, :focus-visible) {
+  z-index: 2;
+}
+
+.hub-mark[aria-pressed="true"] {
+  z-index: 1;
+  color: #ffffff;
+  background: var(--color-ria);
+  box-shadow: 0 0 0 4px var(--color-moliceiro);
+}
+
+/* Only the chosen hub and the one under the pointer show their name, so names never overlap. */
+.hub-name {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 10px);
+  display: none;
+  width: max-content;
+  max-width: 170px;
+  padding: 3px 10px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+  background: var(--color-ria-deep);
+  border-radius: 6px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.hub-name-left {
+  right: calc(100% + 10px);
+  left: auto;
+}
+
+.hub-mark:is(:hover, :focus-visible, [aria-pressed="true"]) .hub-name {
+  display: block;
+}
+
+@media (max-width: 959px) {
+  .hub-name {
+    max-width: 120px;
+  }
+}
+
+.hub-scale {
+  color: var(--color-text-muted);
+  text-align: center;
+  border: solid var(--color-border);
+  border-width: 0 2px 2px;
+}
+
+.vehicle-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vehicle-list :is(th, td) {
+  padding-block: 14px;
+}
+
+.vehicle-list thead th {
+  padding-block: 8px;
+}
+
+.vehicle-list td:last-child {
+  text-align: right;
+}
+
+.vehicle-list .vehicle-name .icon {
+  width: 30px;
+  height: 30px;
+}
+
+.fleet-table tr.unbookable {
+  color: var(--color-text-muted);
+}
+
+.fleet-table tr.unbookable .bar-fill {
+  background: #8b9ca3;
+}
+
+.fleet-table tbody tr.selected {
+  background: var(--color-agua-light);
+}
+
+.start-form {
+  margin-top: 16px;
+}
+
+.confirmation {
+  border-color: var(--color-good);
+  box-shadow: inset 0 4px 0 var(--color-good);
+}
+
+.confirmation p {
+  margin-top: 12px;
+}
+
+/* ---------------------------------------------------------------- passes */
+
+.purchase,
+.issued-pass {
+  max-width: 640px;
+}
+
+.purchase {
+  gap: 28px;
+}
+
+@media (min-width: 960px) {
+  .purchase {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 48px;
+    max-width: none;
+  }
+
+  .purchase > :nth-child(n + 3) {
+    grid-column: 2;
+  }
+
+  .purchase > :nth-child(3) {
+    grid-row: 1 / span 2;
+  }
+}
+
+.pass-option {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr auto;
+  gap: 0 16px;
+}
+
+.pass-option strong,
+.pass-price {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.pass-option .muted {
+  grid-row: 2;
+}
+
 .code-row {
   display: flex;
   flex-wrap: wrap;
@@ -411,110 +1825,89 @@ a:hover {
   flex: 1 1 12rem;
 }
 
-.field-error p {
-  margin: 0 0 8px;
+.purchase > .button {
+  justify-self: stretch;
 }
 
-.pass-details {
+.issued-pass {
   display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 6px 16px;
-  margin: 0 0 16px;
+  gap: 20px;
+  border-top: 6px solid var(--color-moliceiro);
 }
 
-.pass-details dt {
-  font-weight: 700;
+.issued-pass-name {
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: var(--color-ria);
 }
 
-.pass-details dd {
+/* ---------------------------------------------------------------- details and rides */
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  gap: 14px 24px;
   margin: 0;
 }
 
-/* US05: one booking in My bookings. */
-.booking-card {
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  padding: 12px 16px;
-  margin: 0 0 16px;
+.detail-wide {
+  grid-column: span 2;
 }
 
-.booking-card h2,
-.booking-card h3 {
-  margin: 0 0 8px;
-  font-size: 1.1rem;
+.details dt {
+  color: var(--color-text-muted);
 }
 
-/* US07: the elapsed time of the active ride; fixed-width digits, so it does not jump. */
-.elapsed {
-  font-weight: 700;
+.details dd {
+  margin: 0;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
-/* US07: past the planned end of a ride. The words carry the meaning, not the colour alone. */
+.booking-card {
+  display: grid;
+  gap: 16px;
+  margin-top: 12px;
+  padding: 20px 24px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+}
+
+.booking-card + .button {
+  margin-top: 16px;
+}
+
+/* The ride going on is the one thing that matters on this page. */
+.booking-active {
+  border: 2px solid var(--color-ria);
+}
+
+.booking-active .elapsed {
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--color-ria);
+}
+
+.details dd.total {
+  font-weight: 700;
+  color: var(--color-ria);
+}
+
 .warning {
   color: var(--color-error);
-  font-weight: 700;
+  font-weight: 600;
 }
 
-/* US11: a ticket past its SLA deadline (BR19). The "Late" label carries the meaning, not the colour
-   alone. */
-.fleet-table tr.late {
-  background: var(--color-error-surface);
-}
-
-.late-label {
-  margin-left: 0.4rem;
-  color: var(--color-error);
-  font-weight: 700;
-}
-
-/* US12: a hub that is nearly empty (BR24) or full (BR14). The labels carry the meaning, not the
-   colour alone. */
-.fleet-table tr.attention {
-  background: color-mix(in srgb, var(--color-moliceiro) 12%, var(--color-surface));
-}
-
-.flag-label {
-  margin-right: 0.4rem;
-  font-weight: 700;
-}
-
-/* US16: the language selector, small and under the logo on every tourist page. */
-.language-selector {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.language-selector label {
-  font-weight: 700;
-}
-
-.language-selector select {
-  min-height: 44px;
-  font: inherit;
-  padding: 0.4rem 0.6rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
-/* US16: long words (German compounds, emails, hub names) break inside the card instead of
-   widening the page past a phone's screen. */
-.card {
-  overflow-wrap: break-word;
-}
-
-/* US16: on a phone, label/value pairs stack, so a long label never pushes its value off screen. */
 @media (max-width: 479px) {
-  .pass-details {
-    grid-template-columns: 1fr;
-    gap: 0;
+  .booking-card {
+    padding: 16px;
   }
 
-  .pass-details dd {
-    margin: 0 0 8px;
+  .details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
   }
 }
 
@@ -531,31 +1924,47 @@ a:hover {
   }
 
   .stack-on-phone,
-  .stack-on-phone tbody,
-  .stack-on-phone tr,
-  .stack-on-phone th,
-  .stack-on-phone td {
+  .stack-on-phone :is(tbody, tr, th, td) {
     display: block;
   }
 
   .stack-on-phone tr {
-    padding: 8px 0;
-    border-bottom: 1px solid var(--color-border);
+    padding: 16px;
+    border-top: 1px solid var(--color-line);
   }
 
-  .stack-on-phone th,
-  .stack-on-phone td {
-    padding: 2px 0;
-    border-bottom: none;
+  .stack-on-phone tr:first-child {
+    border-top: 0;
+  }
+
+  .fleet-table.stack-on-phone tr :is(th, td) {
+    padding: 3px 0;
+    text-align: left;
+    white-space: normal;
+    border: 0;
   }
 
   .stack-on-phone td[data-label]::before {
     content: attr(data-label) ": ";
-    font-weight: 700;
+    color: var(--color-text-muted);
+  }
+
+  .stack-on-phone .bar {
+    max-width: none;
+  }
+
+  .stack-on-phone td .chip {
+    white-space: normal;
   }
 
   .stack-on-phone td .button {
-    margin-top: 6px;
     width: 100%;
+    margin-top: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }

@@ -48,7 +48,7 @@ export function NewStayCodeForm({ hotels, token, onIssued }: NewStayCodeFormProp
 
   return (
     <form
-      className="form"
+      className="panel form form-grid"
       aria-label="New stay code"
       noValidate
       onSubmit={(event) => {
@@ -73,7 +73,9 @@ export function NewStayCodeForm({ hotels, token, onIssued }: NewStayCodeFormProp
             </option>
           ))}
         </select>
-        {fieldErrors.accommodationId && <p className="field-error">{fieldErrors.accommodationId}</p>}
+        {fieldErrors.accommodationId && (
+          <p className="field-error">{fieldErrors.accommodationId}</p>
+        )}
       </div>
       <TextField
         id="stay-check-in"

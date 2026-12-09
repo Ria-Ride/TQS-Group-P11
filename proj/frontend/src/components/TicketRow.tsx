@@ -8,6 +8,7 @@ import {
   TICKET_STATE_LABELS,
   WORK_STARTED,
 } from "../pages/ticketLabels";
+import { Chip, TICKET_TONES } from "./Chip";
 
 interface TicketRowProps {
   ticket: Ticket;
@@ -56,7 +57,9 @@ export function TicketRow({ ticket, vehicleCode, technicians, token, onChanged }
         {ticket.description && <p className="muted">{ticket.description}</p>}
       </td>
       <td>{ticket.automatic ? "Telemetry" : "Operator"}</td>
-      <td>{TICKET_STATE_LABELS[ticket.state]}</td>
+      <td>
+        <Chip tone={TICKET_TONES[ticket.state]}>{TICKET_STATE_LABELS[ticket.state]}</Chip>
+      </td>
       <td>
         <time dateTime={ticket.slaDeadline}>{new Date(ticket.slaDeadline).toLocaleString()}</time>
       </td>
