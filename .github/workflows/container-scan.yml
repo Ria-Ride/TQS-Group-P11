@@ -1,7 +1,7 @@
 # Container image scanning with Trivy (Q6, KAN-732).
-#   own-images          builds the backend, frontend and payment-gateway images (not pushed) and
-#                       scans them
-#   third-party-images  scans the images Docker Compose pulls (database, broker, simulator), at the
+#   own-images          builds the backend, frontend, payment-gateway and broker images (not
+#                       pushed) and scans them
+#   third-party-images  scans the images Docker Compose pulls (database, simulator), at the
 #                       versions pinned in docker-compose.yml, so there is no second list to update
 #   dockerfiles         checks the configuration of every Dockerfile (for example, running as root)
 #   container-scan      one result for branch protection: fails when any job above failed
@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false # scan every image even when one fails
       matrix:
-        image: [backend, frontend, payment-gateway]
+        image: [backend, frontend, payment-gateway, broker]
     steps:
       - uses: actions/checkout@v7
 

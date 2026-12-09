@@ -4,6 +4,8 @@
 # so the deployed stack is exactly the build that passed CI. IMAGE_OWNER and IMAGE_TAG are set by
 # the workflow (the owner in lower case, as GHCR requires; the tag is the commit SHA).
 services:
+  broker:
+    image: ghcr.io/${IMAGE_OWNER:?set by the Deploy workflow}/ria-ride-broker:${IMAGE_TAG:?set by the Deploy workflow}
   payment-gateway:
     image: ghcr.io/${IMAGE_OWNER:?set by the Deploy workflow}/ria-ride-payment-gateway:${IMAGE_TAG:?set by the Deploy workflow}
   backend:

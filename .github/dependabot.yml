@@ -43,6 +43,7 @@ updates:
       - /proj/backend
       - /proj/frontend
       - /proj/payment-gateway
+      - /proj/broker
     schedule:
       interval: weekly
       day: monday
