@@ -3,15 +3,26 @@
 #         runs. The report and the traces are kept as the e2e-report artifact of every run.
 #         The same run checks every page with axe (T8): its findings are kept as the
 #         accessibility-report artifact, and its summary table is shown on the run's page.
-#   load  k6 test of the SLOs in proj/load (T5): on manual runs only, shared runners are slow and
-#         noisy. The results are kept as the load-report artifact of every run.
+#   load  k6 tests in proj/load: the load test of the SLOs (T5) every night and on manual runs; the
+#         stress and soak tests (T10) on manual runs only, chosen with the "test" input. Not on
+#         every push: a run takes from 8 to 40 minutes, and shared runners are slow and noisy.
+#         The results are kept as the <test>-report artifact of every run.
 # Neither job is a required check, so they never block a pull request.
 name: Extended tests
 
 on:
   push:
     branches: [main]
+  # Every night at 03:00 UTC: the load test, and the e2e journeys once more.
+  schedule:
+    - cron: "0 3 * * *"
   workflow_dispatch:
+    inputs:
+      test:
+        description: "k6 test to run"
+        type: choice
+        options: [load, stress, soak]
+        default: load
 
 permissions:
   contents: read
@@ -115,24 +126,39 @@ jobs:
         run: docker compose down --volumes
 
   load:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The soak test alone holds its load for 30 minutes.
+    timeout-minutes: 60
     env:
       # The normal stack plus k6 and the fleet of the load test. Compose reads this variable.
       COMPOSE_FILE: docker-compose.yml:proj/load/compose.yml
+      # The night run has no inputs, so it runs the load test.
+      TEST: ${{ inputs.test || 'load' }}
     steps:
       - uses: actions/checkout@v7
 
       - name: Create .env
         run: scripts/ci-env.sh
 
+      # The script and the fleet of the chosen test, for Compose.
+      - name: Choose the test
+        run: |
+          case "$TEST" in
+            load)   echo "LOAD_SCRIPT=booking-flow.js" >> "$GITHUB_ENV"; echo "LOAD_SCENARIO=scenario.yml" >> "$GITHUB_ENV" ;;
+            stress) echo "LOAD_SCRIPT=stress.js" >> "$GITHUB_ENV"; echo "LOAD_SCENARIO=stress-scenario.yml" >> "$GITHUB_ENV" ;;
+            soak)   echo "LOAD_SCRIPT=soak.js" >> "$GITHUB_ENV"; echo "LOAD_SCENARIO=soak-scenario.yml" >> "$GITHUB_ENV" ;;
+          esac
+
       - name: Start the stack
         run: docker compose up --build --detach --wait
 
-      # k6 fails the step when a threshold (taken from the SLOs) is not met.
-      - name: Run the load test
-        run: docker compose run --rm k6
+      # k6 fails the step when a threshold (taken from the SLOs) is not met. Meanwhile the memory of
+      # the backend and the database, and the database connections, go to results/stack.csv.
+      - name: Run the ${{ env.TEST }} test
+        run: |
+          proj/load/sample-stack.sh &
+          docker compose run --rm k6
 
       # The rate the simulator really reached, which SLO2 depends on.
       - name: Show the telemetry rate
@@ -148,7 +174,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: load-report
+          name: ${{ env.TEST }}-report
           path: proj/load/results/
           if-no-files-found: error
           retention-days: 90
