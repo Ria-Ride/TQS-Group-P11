@@ -62,10 +62,10 @@ Status legend: items marked **[TBD]** are not decided yet. Do not invent a value
 | Frontend              | React + Vite + TypeScript                                                           |
 | E2E tests             | Playwright for Java with JUnit 5, in `proj/e2e` (own Maven module, own wrapper)     |
 | DB                    | PostgreSQL (Testcontainers for integration tests)                                   |
-| Messaging / telemetry | MQTT, following the simulator contract v1.0.0 (`contract/` in the simulator repository); simulator behind **one port + adapter**; broker Eclipse Mosquitto 2.0.22 |
+| Messaging / telemetry | MQTT, following the simulator contract v1.0.0 (`contract/` in the simulator repository); simulator behind **one port + adapter**; broker Eclipse Mosquitto 2.0.23 (own image, `proj/broker`) |
 | Telemetry simulator   | Separate repository [o-reis/tqs-telemetry-simulator](https://github.com/o-reis/tqs-telemetry-simulator): Java 21, Spring Boot, Maven, HiveMQ MQTT Client (Mosquitto in integration tests); own CI at the same level as the backend; image published to GHCR from `main` |
-| Payments              | Sandbox (e.g. Stripe test mode) or simulated gateway, behind a port + adapter       |
-| Tests                 | JUnit 5, Mockito, AssertJ, Cucumber (BDD), Testcontainers, k6 (load)                |
+| Payments              | Simulated gateway (`proj/payment-gateway`, Java 21, Spring Boot), behind a port + adapter |
+| Tests                 | JUnit 5, Mockito, AssertJ, Cucumber (BDD), Testcontainers, Playwright, k6 (load, stress, soak) |
 | Quality               | SonarQube/SonarCloud + JaCoCo, quality gate on new code **[TBD thresholds]**        |
 | Management            | Jira + Xray; story key in branch, commits and PRs                                   |
 | CI/CD                 | GitHub Actions (`.github/workflows/`)                                               |
@@ -79,34 +79,43 @@ Cross-platform rules (Windows and Linux):
 - Paths use forward slashes, and file names are case-sensitive: match the exact case, no spaces in new names.
 - Commands in docs and CI examples use `./mvnw`; nothing may depend on an OS-specific tool. Docker and Testcontainers must work on both.
 
-### Repo layout (proposed shape, confirm in architecture task)
+### Repo layout
 
 ```
 README.md                  abstract, team + roles, bookmarks (Jira, Sonar, API docs, deployed app)
 AGENTS.md                  this file
 docker-compose.yml         IaC for the whole stack (D3)
+docker-compose.deploy.yml  the deployed stack: staging and production on the VM (D5)
+deploy/                    scripts the Deploy workflow runs on the VM (deploy.sh, smoke.sh, ...)
+scripts/                   Bash helpers, e.g. ci-env.sh creates a .env for CI and local runs
 .github/                   workflows/, PULL_REQUEST_TEMPLATE.md, CODEOWNERS
 docs/                      reports (PDF + sources), AI-POLICY.md, diagrams as text sources (PlantUML/Mermaid)
 localDocs/                 PRIVATE, git-ignored: personal AI log, prototypes, inputs
 proj/
   backend/                 Spring Boot, Maven (own pom.xml, mvnw)
-  frontend/                React + Vite + TypeScript
+  frontend/                React + Vite + TypeScript, served by nginx
+  payment-gateway/         simulated payment gateway (own pom.xml, mvnw)
+  broker/                  Eclipse Mosquitto image
   simulator/               fleet telemetry simulator: separate repository, cloned here locally, git-ignored
   e2e/                     Playwright for Java end-to-end tests (own pom.xml), NOT in default build
-  load/                    k6 scripts + thresholds from the SLOs
+  load/                    k6 load, stress and soak tests, thresholds from the SLOs
 ```
 
-Backend package shape (proposal; base package fictional/team-owned **[TBD]**, e.g. `pt.ua.tqs.fleet`):
+Backend package shape (base package `pt.ua.deti.tqs.p11`):
 
 ```
 domain/          entities, value objects, domain services, rules (no Spring, no vendor types)
-  vehicle/ booking/ hub/ maintenance/ user/ ...   (package by feature)
+  fleet/ booking/ billing/ pass/ maintenance/ rules/ kpi/ user/   (package by feature)
 application/     use cases + ports (interfaces): TelemetryPort, PaymentPort, repositories
 adapter/
   in/web/        REST controllers, DTOs, @ControllerAdvice
-  in/telemetry/  telemetry subscriber (MQTT or other) -> calls use case
+  in/telemetry/  telemetry subscriber (MQTT) -> calls use case
+  in/scheduling/ scheduled jobs (reservations that expire, demo activity)
   out/persistence/  JPA entities, repository adapters
-  out/payment/   payment-sandbox adapter (+ fake adapter for tests)
+  out/payment/   payment-gateway adapter (+ fake adapter for tests)
+  out/telemetry/ commands to the simulator (e.g. repaired vehicle)
+  out/security/ out/token/   password hashing, JWT
+  metrics/       Micrometer: API latency, errors, telemetry lag
 config/          Spring wiring
 ```
 
@@ -117,12 +126,11 @@ Tests mirror the same packages under `src/test/java`; Cucumber features in `src/
 
 ## 3. Build, test and run commands
 
-Run from the backend project directory **[TBD path, e.g. `proj/backend`]**.
+Run from the backend project directory, `proj/backend`.
 
 ```bash
 ./mvnw clean verify                 # full build: unit + integration + coverage (what CI runs)
 ./mvnw test                         # unit tests only (fast, no containers)
-./mvnw verify -DskipUnitTests       # integration tests only  [TBD profile/flag]
 ./mvnw test -Dtest=BookingServiceTest            # one class
 ./mvnw test -Dtest=BookingServiceTest#rejects_low_battery   # one method
 ./mvnw jacoco:report                # coverage report -> target/site/jacoco/index.html
@@ -194,9 +202,9 @@ Test rules:
 
 ### Architecture
 
-- Style: **[TBD — decided in architecture task; hexagonal/ports-and-adapters is the likely candidate; options will be presented to the team]**.
+- Style: **hexagonal architecture (ports and adapters), as a modular monolith**, decided in the architecture task; see [docs/architecture.md](docs/architecture.md).
 - Non-negotiable from the assignment: telemetry simulator and payment gateway are accessed **only through a port (interface) with one adapter each**. Business logic never imports adapter/vendor types. Swapping simulator = new adapter, zero business-logic change.
-- Layering: controller (web) → service/use case (business logic) → port → adapter/repository. No business logic in controllers or entities' persistence annotations leaking into the domain API **[confirm with team]**.
+- Layering: controller (web) → service/use case (business logic) → port → adapter/repository. No business logic in controllers, and no persistence annotations in the domain: JPA entities live in `adapter/out/persistence` (architecture driver K5).
 - REST: resource-oriented (`/vehicles`, `/hubs`, `/bookings`), proper HTTP verbs/status codes, DTOs at the boundary (no entities in API), OpenAPI documented.
 
 ### Design patterns
