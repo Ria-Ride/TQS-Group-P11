@@ -1,6 +1,8 @@
 /*
  * Load test of the critical flow against the SLOs (KAN-753, T5): 50 tourists at the same time search
  * a vehicle, start a ride and end it, while telemetry arrives at 20 readings/s (scenario.yml).
+ * Then two shorter phases, one after the other (KAN-2391): 100 users searching vehicles (SLO3) and
+ * 20 users buying passes (SLO4). Each phase runs alone, so each SLO is measured with its own load.
  * k6 exits with an error when a threshold is missed. How to run it: README.md.
  */
 import { check, fail, sleep } from "k6";
@@ -15,12 +17,25 @@ const LATENCY_SLO = "p(95)<500";
 const ERROR_SLO = "rate<0.01";
 const LAG_SLO = "max<5000";
 
+// SLO3: p95 of the vehicle search under 300 ms with 100 concurrent users. A peak above the
+// reference load of 50 tourists (Product Spec 4.2).
+// SLO4: p95 of POST /passes under 1 s with 20 concurrent users.
+const SEARCHERS = 100;
+const SEARCH_SLO = "p(95)<300";
+const BUYERS = 20;
+const PURCHASE_SLO = "p(95)<1000";
+
 // Must match scenario.yml: the simulator only answers for the vehicles it knows.
 const HUB_CODE = "load-hub";
 const VEHICLES = 100;
 
 const RAMP_SECONDS = 30;
 const HOLD_SECONDS = Number(__ENV.HOLD_SECONDS || 180);
+const RAMP_DOWN_SECONDS = 10;
+// Length of each of the search and purchase phases.
+const PEAK_SECONDS = Number(__ENV.PEAK_SECONDS || 60);
+const SEARCH_START = RAMP_SECONDS + HOLD_SECONDS + RAMP_DOWN_SECONDS;
+const PURCHASE_START = SEARCH_START + PEAK_SECONDS;
 const RIDE_MINUTES = 30;
 const TELEMETRY_PATIENCE_SECONDS = 60;
 
@@ -29,6 +44,10 @@ const BASE_URL = __ENV.BASE_URL;
 // A tourist who pauses 1 to 3 s twice per ride books at least once every 10 s. Fewer bookings mean
 // the load was not really applied; without this, a run with no bookings could pass.
 const MIN_BOOKINGS = Math.floor((TOURISTS * HOLD_SECONDS) / 10);
+// The same for the searchers and buyers: one request and one pause of at most 3 s per turn, so at
+// least one request every 5 s, with room for slow answers.
+const MIN_SEARCHES = Math.floor((SEARCHERS * PEAK_SECONDS) / 5);
+const MIN_PURCHASES = Math.floor((BUYERS * PEAK_SECONDS) / 5);
 
 /** The p95 lag the backend measures (GET /kpis/technical), read again and again during the run. */
 const telemetryLag = new Trend("telemetry_lag_p95", true);
@@ -44,7 +63,7 @@ export const options = {
       stages: [
         { duration: `${RAMP_SECONDS}s`, target: TOURISTS },
         { duration: `${HOLD_SECONDS}s`, target: TOURISTS },
-        { duration: "10s", target: 0 },
+        { duration: `${RAMP_DOWN_SECONDS}s`, target: 0 },
       ],
     },
     // The back office stays open meanwhile: one user refreshing the dashboards every 2 s.
@@ -56,10 +75,34 @@ export const options = {
       duration: `${HOLD_SECONDS}s`,
       tags: { phase: "hold" },
     },
+    // After the tourists: 100 users searching (SLO3), then 20 buying passes (SLO4). Both start at
+    // full load, so all their requests are phase:hold.
+    searchers: {
+      executor: "constant-vus",
+      exec: "searchVehicles",
+      vus: SEARCHERS,
+      startTime: `${SEARCH_START}s`,
+      duration: `${PEAK_SECONDS}s`,
+      tags: { phase: "hold" },
+    },
+    buyers: {
+      executor: "constant-vus",
+      exec: "buyPass",
+      vus: BUYERS,
+      startTime: `${PURCHASE_START}s`,
+      duration: `${PEAK_SECONDS}s`,
+      tags: { phase: "hold" },
+    },
   },
-  // Only requests tagged phase:hold count, those sent while all 50 tourists are there. The ramp also
-  // warms up the JVM, and its few users would make the p95 look better than it is.
+  // Only requests tagged phase:hold count: those sent while all 50 tourists are there, and those of
+  // the search and purchase phases. The ramp also warms up the JVM, and its few users would make the
+  // p95 look better than it is.
   thresholds: {
+    // SLO3 and SLO4 are judged on their own phase only, with the load the SLO names.
+    "http_req_duration{scenario:searchers}": [SEARCH_SLO],
+    "http_reqs{scenario:searchers}": [`count>=${MIN_SEARCHES}`],
+    "http_req_duration{scenario:buyers}": [PURCHASE_SLO],
+    "http_reqs{scenario:buyers}": [`count>=${MIN_PURCHASES}`],
     "http_req_duration{phase:hold,name:POST /bookings}": [LATENCY_SLO],
     "http_reqs{phase:hold,name:POST /bookings}": [`count>=${MIN_BOOKINGS}`],
     "http_req_failed{phase:hold}": [ERROR_SLO],
@@ -102,7 +145,7 @@ export function setup() {
     must(post("/passes", token, { passTypeId: dayPass.id, paymentToken: "tok_approve" }));
     return { token, vehicleId: vehicle.id };
   });
-  return { admin, hubId, tourists };
+  return { admin, hubId, tourists, passTypeId: dayPass.id };
 }
 
 /** The hub and vehicles of scenario.yml. Those left by an earlier run on the same stack are kept. */
@@ -205,6 +248,29 @@ export function watchDashboards({ admin }) {
     telemetryLag.add(lag);
   }
   sleep(2);
+}
+
+/**
+ * One search of one of the 100 searchers (SLO3). Search is read-only and open to any signed-in user,
+ * so they reuse the tourists' accounts; the tourists are done by then.
+ */
+export function searchVehicles({ hubId, tourists }) {
+  const { token } = tourists[(exec.vu.idInTest - 1) % TOURISTS];
+  const path = `/hubs/${hubId}/vehicles?minutes=${RIDE_MINUTES}`;
+  check(get(path, token, "GET /hubs/{id}/vehicles"), {
+    "search answered": (response) => response.status === 200,
+  });
+  pause();
+}
+
+/** One purchase of one of the 20 buyers (SLO4). An account may hold several passes. */
+export function buyPass({ tourists, passTypeId }) {
+  const { token } = tourists[(exec.vu.idInTest - 1) % BUYERS];
+  const body = { passTypeId, paymentToken: "tok_approve" };
+  check(post("/passes", token, body, "POST /passes"), {
+    "pass bought": (response) => response.status === 201,
+  });
+  pause();
 }
 
 /**

@@ -45,6 +45,7 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL in .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
       HOLD_SECONDS: ${HOLD_SECONDS:-180}
+      PEAK_SECONDS: ${PEAK_SECONDS:-60}
       # An HTML page with the charts of the run.
       K6_WEB_DASHBOARD: "true"
       K6_WEB_DASHBOARD_EXPORT: /load/results/report.html
