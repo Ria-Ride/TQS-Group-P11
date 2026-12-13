@@ -171,6 +171,7 @@ export const pt: Messages = {
         m120: "2 horas",
         m180: "3 horas",
         m240: "4 horas",
+        m480: "8 horas",
       },
       deposit: "Caução retida durante a viagem: {{deposit}}",
       simulated:

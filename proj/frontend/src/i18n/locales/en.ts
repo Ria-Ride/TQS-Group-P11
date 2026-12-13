@@ -170,6 +170,7 @@ export const en = {
         m120: "2 hours",
         m180: "3 hours",
         m240: "4 hours",
+        m480: "8 hours",
       },
       deposit: "Deposit held during the ride: {{deposit}}",
       simulated: "This is a simulated deposit: no real money is held. Choose how the bank answers.",
