@@ -66,11 +66,21 @@ Status legend: items marked **[TBD]** are not decided yet. Do not invent a value
 | Telemetry simulator   | Separate repository [o-reis/tqs-telemetry-simulator](https://github.com/o-reis/tqs-telemetry-simulator): Java 21, Spring Boot, Maven, HiveMQ MQTT Client (Mosquitto in integration tests); own CI at the same level as the backend; image published to GHCR from `main` |
 | Payments              | Simulated gateway (`proj/payment-gateway`, Java 21, Spring Boot), behind a port + adapter |
 | Tests                 | JUnit 5, Mockito, AssertJ, Cucumber (BDD), Testcontainers, Playwright, k6 (load, stress, soak) |
-| Quality               | SonarQube/SonarCloud + JaCoCo, quality gate on new code **[TBD thresholds]**        |
+| Quality               | SonarCloud + JaCoCo + PIT; thresholds in the quality gate below                     |
 | Management            | Jira + Xray; story key in branch, commits and PRs                                   |
 | CI/CD                 | GitHub Actions (`.github/workflows/`)                                               |
 | Language              | Code, comments, commits, docs: English. Do not mix languages in a document          |
 | Dev OS                | Windows 11 and Linux (the team uses both). Write cross-platform commands, scripts and paths |
+
+Quality gate (SonarCloud, backend; details and reasons in [docs/sqa-tools.md](docs/sqa-tools.md)):
+
+| Scope    | Condition                                                                 |
+| -------- | ------------------------------------------------------------------------- |
+| New code | ratings A for reliability, security and maintainability; coverage ≥ 80 %; duplicated lines ≤ 3 %; security hotspots 100 % reviewed |
+| Overall  | the same four conditions                                                  |
+| Maven    | JaCoCo ≥ 90 % lines and branches on `domain` and `application` (fails `verify`); PIT mutation score ≥ 80 % on `domain` (pull requests, `-Pmutation`) |
+
+Changing a threshold is a team decision, written in docs/sqa-tools.md with its reason. Never loosen one to make a build pass (1.3).
 
 Cross-platform rules (Windows and Linux):
 
@@ -260,19 +270,24 @@ Use patterns deliberately and **name them** in the PR description/Javadoc. Good 
 
 ---
 
-## 7. Definition of Done (per story) **[draft — must be agreed by the team, mirrored in QA Manual]**
+## 7. Definition of Done (per story, mirrored in the QA Manual)
 
-- [ ] Acceptance criteria met and accepted by the Product Owner.
+Before the merge:
+
+- [ ] Acceptance criteria covered by automated tests (Cucumber for core stories) and checked by the reviewer.
 - [ ] Tests written **first** (TDD), reviewed for tautology/duplication; unit tests for business logic, integration tests where adapters/persistence/API are touched, Gherkin for core stories (tagged with `BR` ids + Xray key).
 - [ ] Boundary values of affected business rules tested.
-- [ ] `./mvnw clean verify` green locally; CI green.
-- [ ] Sonar quality gate on new code passes (coverage, reliability, security, hotspots reviewed) **[thresholds TBD]**; no new critical/blocker issues.
-- [ ] No new dependency vulnerabilities.
-- [ ] Peer code review approved by another member (+ AI review findings triaged, section 8).
+- [ ] Backend: `./mvnw clean verify` green locally (tests, JaCoCo check, Spotless).
+- [ ] Frontend, if touched: `npm run build` and `npm test` green; tests for new or changed components and pages; every new text in the `en`, `pt` and `de` locales.
+- [ ] E2E, load and accessibility tests, if touched: a story that changes a journey covered by `proj/e2e`, a path with an SLO in `proj/load`, or a page the accessibility checks visit, updates the matching test and runs it once (Extended tests workflow, manual run).
+- [ ] CI green: required checks `backend` (including the SonarCloud quality gate, section 2), `frontend` and `dependency-review`; no new fixable CRITICAL/HIGH container findings.
+- [ ] Peer code review approved by another member, review threads resolved (+ AI review findings triaged, section 8).
 - [ ] The author can explain every line (anyone may be asked at a checkpoint).
 - [ ] Docs updated if needed (API/OpenAPI, Product Spec rules table, this file if conventions changed).
 - [ ] AI-log entry written by the human for any AI-assisted work (section 8).
-- [ ] Jira story linked to branch/PR/tests in Xray; status updated.
+- [ ] Jira story linked to branch/PR and to its Xray Tests; squash-merge message ends with `KAN-xx #done`.
+
+After the merge: the Product Owner accepts each story at the sprint review, or reopens it with the reason.
 
 ---
 
