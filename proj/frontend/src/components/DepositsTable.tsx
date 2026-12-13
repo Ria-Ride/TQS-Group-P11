@@ -4,6 +4,7 @@ import { ApiError } from "../api/client";
 import { MONEY_MESSAGE } from "../pages/backofficeMessages";
 import { TYPE_LABELS } from "../pages/fleetLabels";
 import { GENERIC_ERROR } from "../pages/messages";
+import { TableScroll } from "./TableScroll";
 
 interface DepositRowProps {
   rules: VehicleTypeRules;
@@ -83,21 +84,23 @@ interface DepositsTableProps {
 /** US14, BR4: the deposit of each vehicle type. A change makes a new version of the rules (BR21). */
 export function DepositsTable({ vehicleTypes, token, onChanged }: DepositsTableProps) {
   return (
-    <div className="table-scroll">
-      <table className="fleet-table" aria-label="Deposits">
-        <thead>
-          <tr>
-            <th scope="col">Vehicle type</th>
-            <th scope="col">Battery use</th>
-            <th scope="col">Deposit</th>
-          </tr>
-        </thead>
-        <tbody>
-          {vehicleTypes.map((rules) => (
-            <DepositRow key={rules.type} rules={rules} token={token} onChanged={onChanged} />
-          ))}
-        </tbody>
-      </table>
+    <div className="panel panel-table">
+      <TableScroll label="Deposits">
+        <table className="fleet-table" aria-label="Deposits">
+          <thead>
+            <tr>
+              <th scope="col">Vehicle type</th>
+              <th scope="col">Battery use</th>
+              <th scope="col">Deposit</th>
+            </tr>
+          </thead>
+          <tbody>
+            {vehicleTypes.map((rules) => (
+              <DepositRow key={rules.type} rules={rules} token={token} onChanged={onChanged} />
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
     </div>
   );
 }

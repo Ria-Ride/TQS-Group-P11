@@ -15,9 +15,9 @@ import pt.ua.deti.tqs.p11.application.fleet.LockResult;
 import pt.ua.deti.tqs.p11.domain.fleet.FleetCode;
 
 /**
- * The unlock command as the simulator contract 1.0.0 defines it: the topic and the message. The
- * values are those of contract/examples/valid/command-unlock.json, so the expected message is that
- * example, field for field.
+ * The unlock command as the simulator contract defines it: the topic and the message. The values
+ * are those of contract/examples/valid/command-unlock.json, so the expected message is that
+ * example, field for field, except schemaVersion: the platform sends 1.1.0 (KAN-2351, repair).
  */
 class MqttVehicleCommandPublisherTest {
 
@@ -47,7 +47,7 @@ class MqttVehicleCommandPublisherTest {
 
     assertThat(message)
         .isEqualTo(
-            "{\"schemaVersion\":\"1.0.0\","
+            "{\"schemaVersion\":\"1.1.0\","
                 + "\"messageId\":\"c3a1f8d0-6a24-4f67-b1d2-9e3e4a5b6c03\","
                 + "\"type\":\"command\","
                 + "\"timestamp\":\"2026-11-10T10:10:00Z\","

@@ -37,13 +37,23 @@ const LARGE_TEXT_OR_NON_TEXT = 3;
 describe("theme colours", () => {
   it.each([
     ["ria", "surface", TEXT, "text on a card"],
-    ["ria", "sal", TEXT, "text on the page background"],
+    ["text", "surface", TEXT, "body text on a panel"],
+    ["text", "page", TEXT, "body text on the page background"],
+    ["ria", "page", TEXT, "title on the page background"],
+    ["ria", "agua-light", TEXT, "open page in the menu, and the info chip"],
     ["surface", "ria", TEXT, "primary button label"],
     ["text-muted", "surface", TEXT, "muted text on a card"],
-    ["text-muted", "sal", TEXT, "muted text on the page background"],
+    ["text-muted", "page", TEXT, "muted text on the page background"],
+    ["text-muted", "agua-light", TEXT, "muted text in a chosen row"],
+    ["text-muted", "idle-surface", TEXT, "idle chip"],
+    ["good", "good-surface", TEXT, "good chip"],
+    ["busy", "busy-surface", TEXT, "busy chip"],
+    ["warn", "warn-surface", TEXT, "warning chip"],
     ["error", "error-surface", TEXT, "error message"],
+    ["surface", "ria-deep", TEXT, "sidebar of the staff"],
+    ["moliceiro-light", "ria-deep", LARGE_TEXT_OR_NON_TEXT, "logo and focus ring on the sidebar"],
     ["moliceiro", "surface", LARGE_TEXT_OR_NON_TEXT, "logo and focus ring on a card"],
-    ["moliceiro", "sal", LARGE_TEXT_OR_NON_TEXT, "logo and focus ring on the page background"],
+    ["moliceiro", "page", LARGE_TEXT_OR_NON_TEXT, "logo and focus ring on the page background"],
     ["border", "surface", LARGE_TEXT_OR_NON_TEXT, "input border on a card"],
   ])("%s on %s reaches %s:1 (%s)", (foreground, background, minimum) => {
     expect(contrast(colour(foreground), colour(background))).toBeGreaterThanOrEqual(minimum);

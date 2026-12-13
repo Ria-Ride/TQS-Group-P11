@@ -60,7 +60,7 @@ export function NewVehicleForm({ hubs, token, onCreated }: NewVehicleFormProps) 
 
   return (
     <form
-      className="form"
+      className="panel form form-grid"
       aria-labelledby="new-vehicle-title"
       noValidate
       onSubmit={(event) => {

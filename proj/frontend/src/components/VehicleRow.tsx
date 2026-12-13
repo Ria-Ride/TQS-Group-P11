@@ -18,6 +18,7 @@ import {
   TYPE_LABELS,
 } from "../pages/fleetLabels";
 import { GENERIC_ERROR } from "../pages/messages";
+import { Chip, VEHICLE_TONES } from "./Chip";
 
 interface VehicleRowProps {
   vehicle: Vehicle;
@@ -138,7 +139,9 @@ export function VehicleRow({ vehicle, hubs, token, onChanged }: VehicleRowProps)
     <tr>
       <th scope="row">{vehicle.code}</th>
       <td>{TYPE_LABELS[vehicle.type]}</td>
-      <td>{STATE_LABELS[vehicle.state]}</td>
+      <td>
+        <Chip tone={VEHICLE_TONES[vehicle.state]}>{STATE_LABELS[vehicle.state]}</Chip>
+      </td>
       <td>{hub ? hub.code : "—"}</td>
       <td>
         {confirmingRetire ? (
@@ -146,7 +149,7 @@ export function VehicleRow({ vehicle, hubs, token, onChanged }: VehicleRowProps)
             <span>Retire {vehicle.code} for good?</span>
             <button
               type="button"
-              className="button button-small"
+              className="button button-small button-danger"
               disabled={busy}
               onClick={() => void run("RETIRE")}
             >

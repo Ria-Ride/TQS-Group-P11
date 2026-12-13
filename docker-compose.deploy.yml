@@ -4,9 +4,15 @@
 # so the deployed stack is exactly the build that passed CI. IMAGE_OWNER and IMAGE_TAG are set by
 # the workflow (the owner in lower case, as GHCR requires; the tag is the commit SHA).
 services:
+  broker:
+    image: ghcr.io/${IMAGE_OWNER:?set by the Deploy workflow}/ria-ride-broker:${IMAGE_TAG:?set by the Deploy workflow}
   payment-gateway:
     image: ghcr.io/${IMAGE_OWNER:?set by the Deploy workflow}/ria-ride-payment-gateway:${IMAGE_TAG:?set by the Deploy workflow}
   backend:
     image: ghcr.io/${IMAGE_OWNER:?set by the Deploy workflow}/ria-ride-backend:${IMAGE_TAG:?set by the Deploy workflow}
+    environment:
+      # KAN-2351: the demo personas work on their own (Rui assigns tickets, Ines repairs, Martha
+      # rides, Helena reads the KPIs), so the deployed fleet does not end stuck in maintenance.
+      APP_DEMO_ACTIVITY_ENABLED: "true"
   frontend:
     image: ghcr.io/${IMAGE_OWNER:?set by the Deploy workflow}/ria-ride-frontend:${IMAGE_TAG:?set by the Deploy workflow}

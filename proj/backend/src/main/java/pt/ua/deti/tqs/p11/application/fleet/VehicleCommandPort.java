@@ -20,4 +20,12 @@ public interface VehicleCommandPort {
    * throws: a command that cannot be sent or gets no answer is {@link LockResult.NoAnswer}.
    */
   LockResult lock(FleetCode vehicle);
+
+  /**
+   * KAN-2351: tells the vehicle it was repaired, so it stops reporting its fault (simulator
+   * contract 1.1.0, repair). Not waited for, and never throws: a command that cannot be sent is
+   * only logged, and the next reading of the fault opens a ticket again, so the repair is not lost
+   * silently.
+   */
+  void repair(FleetCode vehicle);
 }

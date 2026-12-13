@@ -10,22 +10,17 @@ import {
   type Vehicle,
   type VehicleState,
 } from "../api/fleet";
-import {
-  listOpenTickets,
-  listTechnicians,
-  type Technician,
-  type Ticket,
-} from "../api/maintenance";
+import { listOpenTickets, listTechnicians, type Technician, type Ticket } from "../api/maintenance";
 import { clearSession, loadSession } from "../auth/session";
-import { Logo } from "../components/Logo";
+import { Bar } from "../components/Bar";
+import { Chip, TICKET_TONES } from "../components/Chip";
+import { Page, PageStatus } from "../components/Page";
 import { TableScroll } from "../components/TableScroll";
 import { STATE_LABELS } from "./fleetLabels";
-import { GENERIC_ERROR } from "./messages";
 import { TICKET_STATE_LABELS } from "./ticketLabels";
 
 type PageState = "loading" | "forbidden" | "ready" | "error";
 
-const NO_ACCESS = "You do not have access to this page.";
 const DASHBOARD_ROLES = ["OPERATOR", "ADMIN"];
 
 /** The vehicle lifecycle order (Product Specs 3.3), the same on every visit. */
@@ -116,82 +111,101 @@ export function OperatorDashboardPage() {
   }
 
   return (
-    <main className="page">
-      <Logo />
-      <section className="card card-wide" aria-live="polite">
-        <h1>Operator dashboard</h1>
-        {state === "loading" && <p>Loading the dashboard…</p>}
-        {state === "forbidden" && (
-          <p role="alert" className="form-error">
-            {NO_ACCESS}
-          </p>
-        )}
-        {state === "error" && (
-          <p role="alert" className="form-error">
-            {GENERIC_ERROR}
-          </p>
-        )}
-        {state === "ready" && dashboard !== null && (
-          <>
-            <FleetStatus fleet={dashboard.fleet} />
-            <OpenTickets dashboard={dashboard} />
-          </>
-        )}
-        <p className="switch">
-          <Link to="/">Back to home</Link>
-        </p>
-      </section>
-    </main>
+    <Page title="Operator dashboard" live>
+      <PageStatus state={state} loading="Loading the dashboard…" />
+      {state === "ready" && dashboard !== null && (
+        <>
+          <FleetStatus fleet={dashboard.fleet} />
+          <OpenTickets dashboard={dashboard} />
+        </>
+      )}
+    </Page>
   );
 }
 
-function FleetStatus({ fleet }: { fleet: FleetOverview }) {
-  return (
-    <>
-      <h2 id="states-title">Vehicles per state</h2>
-      <TableScroll label="Vehicles per state">
-        <table className="fleet-table" aria-labelledby="states-title">
-          <thead>
-            <tr>
-              <th scope="col">State</th>
-              <th scope="col">Vehicles</th>
-            </tr>
-          </thead>
-          <tbody>
-            {LIFECYCLE.map((vehicleState) => (
-              <tr key={vehicleState}>
-                <td>{STATE_LABELS[vehicleState]}</td>
-                <td>{fleet.vehiclesByState[vehicleState] ?? 0}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </TableScroll>
+/** The fleet as one bar, from ready to ride to out of service. Retired vehicles are left out. */
+const BAR_ORDER = [
+  "AVAILABLE",
+  "RESERVED",
+  "IN_USE",
+  "IN_TRANSIT",
+  "MAINTENANCE",
+  "DEACTIVATED",
+] as const;
 
-      <h2 id="hubs-title">Hubs</h2>
-      {fleet.hubs.length === 0 && <p className="muted">No hubs yet.</p>}
-      <TableScroll label="Hubs">
-        <table className="fleet-table" aria-labelledby="hubs-title">
-          <thead>
-            <tr>
-              <th scope="col">Code</th>
-              <th scope="col">Name</th>
-              <th scope="col">Vehicles</th>
-              <th scope="col">Available</th>
-              <th scope="col">Reserved</th>
-              <th scope="col">Maintenance</th>
-              <th scope="col">Deactivated</th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {fleet.hubs.map((hub) => (
-              <HubRow key={hub.id} hub={hub} />
-            ))}
-          </tbody>
-        </table>
-      </TableScroll>
-    </>
+function FleetStatus({ fleet }: { fleet: FleetOverview }) {
+  const count = (vehicleState: VehicleState) => fleet.vehiclesByState[vehicleState] ?? 0;
+  const total = BAR_ORDER.reduce((sum, vehicleState) => sum + count(vehicleState), 0);
+  return (
+    <div className="fleet-status">
+      <div className="panel">
+        <h2 id="states-title">Vehicles per state</h2>
+        <div className="fleet-states">
+          <div>
+            <p className="headline">
+              <strong>{count("AVAILABLE")}</strong> of {total} available
+            </p>
+            {/* The table below is its legend and holds the same numbers. */}
+            <div className="fleet-bar" aria-hidden="true">
+              {BAR_ORDER.filter((vehicleState) => count(vehicleState) > 0).map((vehicleState) => (
+                <span
+                  key={vehicleState}
+                  className={`state-${vehicleState}`}
+                  style={{ flexGrow: count(vehicleState) }}
+                  title={`${STATE_LABELS[vehicleState]}: ${count(vehicleState)}`}
+                />
+              ))}
+            </div>
+          </div>
+          <TableScroll label="Vehicles per state">
+            <table className="fleet-table state-table" aria-labelledby="states-title">
+              <thead>
+                <tr>
+                  <th scope="col">State</th>
+                  <th scope="col">Vehicles</th>
+                </tr>
+              </thead>
+              <tbody>
+                {LIFECYCLE.map((vehicleState) => (
+                  <tr key={vehicleState}>
+                    <td>
+                      <span className={`swatch state-${vehicleState}`} aria-hidden="true" />
+                      {STATE_LABELS[vehicleState]}
+                    </td>
+                    <td>{count(vehicleState)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
+        </div>
+      </div>
+      <div className="panel panel-table">
+        <h2 id="hubs-title">Hubs</h2>
+        {fleet.hubs.length === 0 && <p className="muted">No hubs yet.</p>}
+        <TableScroll label="Hubs">
+          <table className="fleet-table" aria-labelledby="hubs-title">
+            <thead>
+              <tr>
+                <th scope="col">Code</th>
+                <th scope="col">Name</th>
+                <th scope="col">Vehicles</th>
+                <th scope="col">Available</th>
+                <th scope="col">Reserved</th>
+                <th scope="col">Maintenance</th>
+                <th scope="col">Deactivated</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fleet.hubs.map((hub) => (
+                <HubRow key={hub.id} hub={hub} />
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
+      </div>
+    </div>
   );
 }
 
@@ -199,19 +213,20 @@ function FleetStatus({ fleet }: { fleet: FleetOverview }) {
 function HubRow({ hub }: { hub: HubStatus }) {
   const count = (vehicleState: VehicleState) => hub.vehiclesByState[vehicleState] ?? 0;
   return (
-    <tr className={hub.nearlyEmpty || hub.full ? "attention" : undefined}>
+    <tr>
       <td>{hub.code}</td>
       <td>{hub.name}</td>
       <td>
         {hub.vehiclesHeld} / {hub.capacity}
+        <Bar value={hub.vehiclesHeld} max={hub.capacity} />
       </td>
       <td>{count("AVAILABLE")}</td>
       <td>{count("RESERVED")}</td>
       <td>{count("MAINTENANCE")}</td>
       <td>{count("DEACTIVATED")}</td>
       <td>
-        {hub.nearlyEmpty && <span className="flag-label">Nearly empty</span>}
-        {hub.full && <span className="flag-label">Full</span>}
+        {hub.nearlyEmpty && <Chip tone="warn">Nearly empty</Chip>}
+        {hub.full && <Chip tone="bad">Full</Chip>}
       </td>
     </tr>
   );
@@ -226,8 +241,11 @@ function OpenTickets({ dashboard }: { dashboard: Dashboard }) {
   };
 
   return (
-    <>
-      <h2 id="tickets-title">Open tickets</h2>
+    <div className="panel panel-table">
+      <div className="panel-header">
+        <h2 id="tickets-title">Open tickets</h2>
+        <Link to="/operator/tickets">Manage tickets</Link>
+      </div>
       {dashboard.tickets.length === 0 && <p className="muted">No open tickets.</p>}
       <TableScroll label="Open tickets">
         <table className="fleet-table" aria-labelledby="tickets-title">
@@ -242,15 +260,17 @@ function OpenTickets({ dashboard }: { dashboard: Dashboard }) {
           </thead>
           <tbody>
             {dashboard.tickets.map((ticket) => (
-              <tr key={ticket.id} className={ticket.breached ? "late" : undefined}>
+              <tr key={ticket.id}>
                 <td>{codeOf(ticket.vehicleId)}</td>
                 <td>{ticket.faultCode}</td>
-                <td>{TICKET_STATE_LABELS[ticket.state]}</td>
+                <td>
+                  <Chip tone={TICKET_TONES[ticket.state]}>{TICKET_STATE_LABELS[ticket.state]}</Chip>
+                </td>
                 <td>
                   <time dateTime={ticket.slaDeadline}>
                     {new Date(ticket.slaDeadline).toLocaleString()}
                   </time>
-                  {ticket.breached && <span className="late-label">Late</span>}
+                  {ticket.breached && <Chip tone="bad">Late</Chip>}
                 </td>
                 <td>{technicianOf(ticket)}</td>
               </tr>
@@ -258,9 +278,6 @@ function OpenTickets({ dashboard }: { dashboard: Dashboard }) {
           </tbody>
         </table>
       </TableScroll>
-      <p>
-        <Link to="/operator/tickets">Manage tickets</Link>
-      </p>
-    </>
+    </div>
   );
 }

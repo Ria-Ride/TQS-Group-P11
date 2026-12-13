@@ -3,6 +3,7 @@ import { ApiError } from "../api/client";
 import { changeCapacity, type Hub } from "../api/fleet";
 import { CAPACITY_BELOW_HELD, CAPACITY_MESSAGE, parseNumber } from "../pages/fleetLabels";
 import { GENERIC_ERROR } from "../pages/messages";
+import { Bar } from "./Bar";
 
 interface HubRowProps {
   hub: Hub;
@@ -50,6 +51,7 @@ export function HubRow({ hub, token, onChanged }: HubRowProps) {
       <td>{hub.name}</td>
       <td>
         {hub.vehiclesHeld} of {hub.capacity}
+        <Bar value={hub.vehiclesHeld} max={hub.capacity} />
       </td>
       <td>
         <div className="row-actions">

@@ -33,11 +33,13 @@ export function RegisterPage() {
         setEmailInUse(true);
         setFieldErrors({ email: t("register.emailInUse") });
       } else if (error instanceof ApiError && error.status === 400) {
-        setFieldErrors(friendlyFieldErrors(error.fieldErrors, {
+        setFieldErrors(
+          friendlyFieldErrors(error.fieldErrors, {
             name: t("register.nameInvalid"),
             email: t("register.emailInvalid"),
             password: t("register.passwordInvalid"),
-          }));
+          }),
+        );
       } else {
         setFormError(t("common.genericError"));
       }
@@ -48,7 +50,6 @@ export function RegisterPage() {
 
   return (
     <AuthLayout title={t("register.title")}>
-      <p className="muted">{t("register.intro")}</p>
       <form
         className="form"
         noValidate

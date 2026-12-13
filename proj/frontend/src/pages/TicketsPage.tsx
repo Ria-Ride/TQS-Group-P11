@@ -1,24 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import { getProfile } from "../api/auth";
 import { ApiError } from "../api/client";
 import { listVehicles, type Vehicle } from "../api/fleet";
-import {
-  listOpenTickets,
-  listTechnicians,
-  type Technician,
-  type Ticket,
-} from "../api/maintenance";
+import { listOpenTickets, listTechnicians, type Technician, type Ticket } from "../api/maintenance";
 import { clearSession, loadSession } from "../auth/session";
-import { Logo } from "../components/Logo";
+import { Page, PageStatus } from "../components/Page";
 import { NewTicketForm } from "../components/NewTicketForm";
 import { TableScroll } from "../components/TableScroll";
 import { TicketRow } from "../components/TicketRow";
-import { GENERIC_ERROR } from "./messages";
 
 type PageState = "loading" | "forbidden" | "ready" | "error";
 
-const NO_ACCESS = "You do not have access to this page.";
 const MAINTENANCE_ROLES = ["OPERATOR", "ADMIN"];
 
 interface Lists {
@@ -109,28 +102,16 @@ export function TicketsPage() {
     lists.vehicles.find((vehicle) => vehicle.id === vehicleId)?.code ?? vehicleId;
 
   return (
-    <main className="page">
-      <Logo />
-      <section className="card card-wide" aria-live="polite">
-        <h1>Maintenance</h1>
-        {state === "loading" && <p>Loading the tickets…</p>}
-        {state === "forbidden" && (
-          <p role="alert" className="form-error">
-            {NO_ACCESS}
-          </p>
-        )}
-        {state === "error" && (
-          <p role="alert" className="form-error">
-            {GENERIC_ERROR}
-          </p>
-        )}
-        {state === "ready" && (
-          <>
+    <Page title="Maintenance" live>
+      <PageStatus state={state} loading="Loading the tickets…" />
+      {state === "ready" && (
+        <>
+          <div className="panel panel-table">
             <h2 id="tickets-title">Open tickets</h2>
             {lists.tickets.length === 0 && <p className="muted">No open tickets.</p>}
             {lists.technicians.length === 0 && <p className="muted">No field technicians yet.</p>}
             <TableScroll label="Open tickets">
-              <table className="fleet-table" aria-labelledby="tickets-title">
+              <table className="fleet-table ticket-table" aria-labelledby="tickets-title">
                 <thead>
                   <tr>
                     <th scope="col">Vehicle</th>
@@ -156,17 +137,10 @@ export function TicketsPage() {
                 </tbody>
               </table>
             </TableScroll>
-            <NewTicketForm
-              vehicles={lists.vehicles}
-              token={session.accessToken}
-              onCreated={reload}
-            />
-          </>
-        )}
-        <p className="switch">
-          <Link to="/">Back to home</Link>
-        </p>
-      </section>
-    </main>
+          </div>
+          <NewTicketForm vehicles={lists.vehicles} token={session.accessToken} onCreated={reload} />
+        </>
+      )}
+    </Page>
   );
 }
