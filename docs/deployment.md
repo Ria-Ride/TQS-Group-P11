@@ -14,6 +14,7 @@ network, database volume, MQTT broker and simulator.
 | --- | --- | --- |
 | Compose project | `riaride-staging` | `riaride-prod` |
 | Web app | http://deti-tqs-01.ua.pt:8081 | http://deti-tqs-01.ua.pt |
+| Grafana (D6) | http://deti-tqs-01.ua.pt:3001 | http://deti-tqs-01.ua.pt:3000 |
 | Reaches it | every merge to `main` that passes CI, automatically | the same image tag, after approval |
 | Database | emptied on every deploy, then seeded again | kept across deploys |
 | Secrets | GitHub environment `staging` | GitHub environment `production` |
@@ -25,8 +26,8 @@ Both are reachable only from the UA network or the UA VPN.
 
 1. The **CI** workflow passes on a push to `main`.
 2. The **Deploy** workflow (`.github/workflows/deploy.yml`) starts:
-   - `images` builds the backend, frontend, payment-gateway and broker images and pushes them to
-     GHCR as `ghcr.io/<owner>/ria-ride-<service>:<commit SHA>`. Images are never tagged `latest`,
+   - `images` builds the backend, frontend, payment-gateway, broker, prometheus and grafana images
+     and pushes them to GHCR as `ghcr.io/<owner>/ria-ride-<service>:<commit SHA>`. Images are never tagged `latest`,
      so each environment names the exact build it runs.
    - `staging` deploys that tag to staging, checks it with `deploy/smoke.sh` and creates the demo
      accounts (`deploy/seed-demo-users.sh`).
@@ -48,6 +49,35 @@ production runs what passed on staging. Each GitHub environment also lists its d
 
 The smoke check fails the job when the web page does not answer 200, or when
 `/api/actuator/health` (the backend, through the proxy) is not `UP`, after two minutes of trying.
+It also fails when `/api/actuator/prometheus` answers through the proxy (the metrics must not be
+public), when Grafana does not answer, or when a viewer without an account can save a dashboard.
+
+## Observability (D6)
+
+Each environment has its own Prometheus and Grafana (KAN-2269), in the same Compose project.
+
+- **Metrics.** The backend's actuator listens on port 8081, which only the Compose network reaches;
+  nginx forwards the API port (8080) and never 8081, and Spring Security also refuses
+  `/actuator/prometheus` on 8080. `/actuator/health` stays on 8080 for the health checks.
+- **Prometheus** (`proj/prometheus`) scrapes `backend:8081/actuator/prometheus` every 15 s, keeps
+  15 days (at most 1 GB) and evaluates the alert rules of `rules/slo-alerts.yml`, one per SLO, plus
+  one for a backend it cannot scrape. Its UI is not published. CI runs the rules' unit tests
+  (`promtool test rules`), as in the `observability` job of `ci.yml`.
+- **Grafana** (`proj/grafana`) has two dashboards in the folder *Ria Ride*: **SLOs** (the home
+  page: p95 of `POST /bookings` and of the API, error rate, telemetry lag, each with its target as
+  a red line, and the alerts firing or pending) and **Service** (requests per endpoint, readings per
+  second, JVM heap, database pool). Anyone who reaches the port sees them as a viewer, with no
+  account; nothing can be changed without the admin login (`admin` and `GRAFANA_ADMIN_PASSWORD`).
+  Dashboards are files: change the JSON in `proj/grafana/dashboards`, not the UI.
+- **Alerts** have no Alertmanager: they show in the SLOs dashboard and nobody is notified outside
+  it.
+
+Memory: Prometheus and Grafana are limited to 256 MiB each per environment. Measure the VM after the
+first deploy (`sudo docker stats --no-stream`) and record it under Capacity below.
+
+To see an alert fire, run the k6 test against a local stack with a longer hold
+(`HOLD_SECONDS=300`, see `proj/load/README.md`) and watch the SLOs dashboard at
+http://localhost:3000: a breach must last 3 minutes before the alert fires.
 
 Data (the same in both environments): the migrations create the pass types, the partner hotel and demo stay codes; the backend
 registers the simulator's 20 vehicles and hubs on start (`APP_DEMO_SEED_FLEET`); the admin comes
@@ -105,6 +135,7 @@ A member with admin rights does this once, in Settings, Environments.
    | `APP_JWT_SECRET` | token signing key, e.g. `openssl rand -base64 48` |
    | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | the platform admin account |
    | `DEMO_USERS_PASSWORD` | password of the demo accounts (optional; without it there are none) |
+   | `GRAFANA_ADMIN_PASSWORD` | Grafana's admin password (D6); viewers need none |
 
    A value must not contain a single quote or a line break (`deploy/write-env.sh` refuses it).
    The database password is set when a database is first created: changing it later in

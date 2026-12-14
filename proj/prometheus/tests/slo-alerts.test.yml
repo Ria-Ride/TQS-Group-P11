@@ -1,0 +1,184 @@
+# Unit tests of the SLO alert rules (D6, KAN-2269), run in CI with:
+#   promtool test rules proj/prometheus/tests/slo-alerts.test.yml
+# Each test feeds made-up series, one value per minute, and checks which alerts fire. Notation:
+# '0+100x20' starts at 0 and adds 100 every minute, 20 times (a counter, here 100 requests a minute).
+# Each alert must fire on a breach that lasts, and stay quiet below its SLO and on a short spike.
+rule_files:
+  - ../rules/slo-alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  # SLO1, whole API: 10 % of requests over 500 ms means the p95 is over 500 ms.
+  - name: API latency breach that lasts fires
+    interval: 1m
+    input_series:
+      - series: 'p11_api_latency_seconds_bucket{job="backend",le="0.5"}'
+        values: '0+90x20'
+      - series: 'p11_api_latency_seconds_count{job="backend"}'
+        values: '0+100x20'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: ApiLatencyAboveSlo
+        exp_alerts: [] # pending: the breach has not lasted 3 minutes yet
+      - eval_time: 10m
+        alertname: ApiLatencyAboveSlo
+        exp_alerts:
+          - exp_labels: {severity: warning, slo: SLO1}
+            exp_annotations:
+              summary: p95 latency of the API is above 500 ms
+              description: More than 5 % of API requests took over 500 ms, for 3 minutes or more.
+
+  - name: API latency within the SLO stays quiet
+    interval: 1m
+    input_series:
+      # 4 % over 500 ms: the p95 is still under it.
+      - series: 'p11_api_latency_seconds_bucket{job="backend",le="0.5"}'
+        values: '0+96x20'
+      - series: 'p11_api_latency_seconds_count{job="backend"}'
+        values: '0+100x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: ApiLatencyAboveSlo
+        exp_alerts: []
+
+  - name: API latency spike of one minute stays quiet
+    interval: 1m
+    input_series:
+      # Every request slow during minute 5 only, then all fast again.
+      - series: 'p11_api_latency_seconds_bucket{job="backend",le="0.5"}'
+        values: '0+100x4 400 500+100x15'
+      - series: 'p11_api_latency_seconds_count{job="backend"}'
+        values: '0+100x20'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: ApiLatencyAboveSlo
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: ApiLatencyAboveSlo
+        exp_alerts: []
+
+  # SLO1, the booking itself: POST /bookings, whatever the other endpoints do.
+  - name: Booking latency breach fires, slow reads elsewhere do not
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_bucket{job="backend",method="POST",uri="/bookings",status="201",le="0.5"}'
+        values: '0+8x20'
+      - series: 'http_server_requests_seconds_count{job="backend",method="POST",uri="/bookings",status="201"}'
+        values: '0+10x20'
+      - series: 'http_server_requests_seconds_bucket{job="backend",method="GET",uri="/hubs",status="200",le="0.5"}'
+        values: '0+100x20'
+      - series: 'http_server_requests_seconds_count{job="backend",method="GET",uri="/hubs",status="200"}'
+        values: '0+100x20'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: BookingLatencyAboveSlo
+        exp_alerts:
+          - exp_labels: {severity: warning, slo: SLO1}
+            exp_annotations:
+              summary: p95 latency of POST /bookings is above 500 ms
+              description: More than 5 % of bookings took over 500 ms, for 3 minutes or more.
+
+  - name: Booking latency within the SLO stays quiet while another endpoint is slow
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_bucket{job="backend",method="POST",uri="/bookings",status="201",le="0.5"}'
+        values: '0+10x20'
+      - series: 'http_server_requests_seconds_count{job="backend",method="POST",uri="/bookings",status="201"}'
+        values: '0+10x20'
+      - series: 'http_server_requests_seconds_bucket{job="backend",method="GET",uri="/hubs",status="200",le="0.5"}'
+        values: '0+10x20'
+      - series: 'http_server_requests_seconds_count{job="backend",method="GET",uri="/hubs",status="200"}'
+        values: '0+100x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: BookingLatencyAboveSlo
+        exp_alerts: []
+
+  # Error rate: 5xx answers under 1 % of API requests.
+  - name: Error rate breach fires
+    interval: 1m
+    input_series:
+      - series: 'p11_api_server_errors_total{job="backend"}'
+        values: '0+2x20'
+      - series: 'p11_api_latency_seconds_count{job="backend"}'
+        values: '0+100x20'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ApiErrorRateAboveSlo
+        exp_alerts:
+          - exp_labels: {severity: warning, slo: error-rate}
+            exp_annotations:
+              summary: API error rate is above 1 %
+              description: More than 1 % of API requests were answered with a 5xx, for 3 minutes or more.
+
+  - name: Error rate within the SLO stays quiet
+    interval: 1m
+    input_series:
+      # One 5xx every 2 minutes out of 100 requests a minute: 0.5 %.
+      - series: 'p11_api_server_errors_total{job="backend"}'
+        values: '0 0 1 1 2 2 3 3 4 4 5 5 6 6 7 7 8 8 9 9 10'
+      - series: 'p11_api_latency_seconds_count{job="backend"}'
+        values: '0+100x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: ApiErrorRateAboveSlo
+        exp_alerts: []
+
+  # SLO2: 10 % of readings processed more than 5 s after the vehicle sent them.
+  - name: Telemetry lag breach fires
+    interval: 1m
+    input_series:
+      - series: 'p11_telemetry_lag_seconds_bucket{job="backend",le="5.0"}'
+        values: '0+540x20'
+      - series: 'p11_telemetry_lag_seconds_count{job="backend"}'
+        values: '0+600x20'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: TelemetryLagAboveSlo
+        exp_alerts:
+          - exp_labels: {severity: warning, slo: SLO2}
+            exp_annotations:
+              summary: p95 telemetry lag is above 5 s
+              description: More than 5 % of readings were processed over 5 s after they were sent, for 3 minutes or more.
+
+  - name: Telemetry lag within the SLO stays quiet
+    interval: 1m
+    input_series:
+      - series: 'p11_telemetry_lag_seconds_bucket{job="backend",le="5.0"}'
+        values: '0+600x20'
+      - series: 'p11_telemetry_lag_seconds_count{job="backend"}'
+        values: '0+600x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: TelemetryLagAboveSlo
+        exp_alerts: []
+
+  # Without metrics every SLO alert above stays quiet, so a backend Prometheus cannot scrape must
+  # alert on its own.
+  - name: Backend that cannot be scraped fires
+    interval: 1m
+    input_series:
+      - series: 'up{job="backend"}'
+        values: '1 1 1 0 0 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: BackendMetricsMissing
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: BackendMetricsMissing
+        exp_alerts:
+          - exp_labels: {severity: warning, job: backend}
+            exp_annotations:
+              summary: Prometheus cannot scrape the backend
+              description: The SLO alerts cannot fire without the backend's metrics.
+
+  - name: Backend that is scraped stays quiet
+    interval: 1m
+    input_series:
+      - series: 'up{job="backend"}'
+        values: '1+0x10'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: BackendMetricsMissing
+        exp_alerts: []

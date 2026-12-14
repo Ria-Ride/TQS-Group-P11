@@ -4,6 +4,7 @@
 # environment of the job, passed as environment variables; nothing is read from git.
 #   deploy/write-env.sh <file>
 #   Required: POSTGRES_PASSWORD APP_JWT_SECRET ADMIN_EMAIL ADMIN_PASSWORD FRONTEND_PORT
+#             GRAFANA_ADMIN_PASSWORD GRAFANA_PORT (D6, KAN-2269)
 #   Optional: DEMO_USERS_PASSWORD (without it, no demo account can log in)
 # The file is created with mode 600 and the workflow deletes it at the end of the job: the
 # containers keep the values they started with, so the file is not needed while they run.
@@ -11,7 +12,7 @@ set -euo pipefail
 
 FILE="${1:?usage: deploy/write-env.sh <file>}"
 : "${POSTGRES_PASSWORD:?}" "${APP_JWT_SECRET:?}" "${ADMIN_EMAIL:?}" "${ADMIN_PASSWORD:?}"
-: "${FRONTEND_PORT:?}"
+: "${FRONTEND_PORT:?}" "${GRAFANA_ADMIN_PASSWORD:?}" "${GRAFANA_PORT:?}"
 
 # Every value is written between single quotes, so Docker Compose takes it as it is (no ${...}
 # expansion of a "$" in a password). A single quote or a line break inside a value would end the
@@ -36,5 +37,7 @@ umask 077
   line ADMIN_PASSWORD "$ADMIN_PASSWORD"
   line DEMO_USERS_PASSWORD "${DEMO_USERS_PASSWORD:-}"
   line FRONTEND_PORT "$FRONTEND_PORT"
+  line GRAFANA_ADMIN_PASSWORD "$GRAFANA_ADMIN_PASSWORD"
+  line GRAFANA_PORT "$GRAFANA_PORT"
 } >"$FILE"
 echo "Wrote $FILE"

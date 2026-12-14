@@ -16,3 +16,7 @@ services:
       APP_DEMO_ACTIVITY_ENABLED: "true"
   frontend:
     image: ghcr.io/${IMAGE_OWNER:?set by the Deploy workflow}/ria-ride-frontend:${IMAGE_TAG:?set by the Deploy workflow}
+  prometheus:
+    image: ghcr.io/${IMAGE_OWNER:?set by the Deploy workflow}/ria-ride-prometheus:${IMAGE_TAG:?set by the Deploy workflow}
+  grafana:
+    image: ghcr.io/${IMAGE_OWNER:?set by the Deploy workflow}/ria-ride-grafana:${IMAGE_TAG:?set by the Deploy workflow}
