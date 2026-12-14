@@ -1,5 +1,8 @@
 package pt.ua.deti.tqs.p11.config;
 
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.boot.web.server.context.WebServerApplicationContext;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -9,6 +12,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import pt.ua.deti.tqs.p11.adapter.in.web.security.ActiveAccountAuthenticationConverter;
 import pt.ua.deti.tqs.p11.adapter.in.web.security.SecurityProblemHandler;
 import pt.ua.deti.tqs.p11.adapter.out.token.JwtTokenService;
@@ -33,7 +37,8 @@ class SecurityConfiguration {
   SecurityFilterChain apiSecurity(
       HttpSecurity http,
       SecurityProblemHandler problems,
-      ActiveAccountAuthenticationConverter activeAccounts)
+      ActiveAccountAuthenticationConverter activeAccounts,
+      ApplicationContext context)
       throws Exception {
     http
         // Tokens travel in a header, never in a cookie, so CSRF does not apply.
@@ -46,6 +51,9 @@ class SecurityConfiguration {
                 .requestMatchers(HttpMethod.POST, "/auth/guest", "/auth/login")
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/actuator/health")
+                .permitAll()
+                // D6: Prometheus scrapes the metrics on the management port (Docker network only).
+                .requestMatchers(prometheusScrapeOffTheApiPort(context))
                 .permitAll()
                 // API documentation (OpenAPI description and Swagger UI): read only, no data.
                 .requestMatchers(
@@ -156,6 +164,20 @@ class SecurityConfiguration {
                 // The account (status and role) is read from the database on every request.
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(activeAccounts)));
     return http.build();
+  }
+
+  /**
+   * D6 (KAN-2269): GET /actuator/prometheus, only when it did not arrive on the API port. The
+   * actuator has a port of its own (management.server.port) that nginx never forwards to, so the
+   * scrape is open to Prometheus on the Docker network and closed to the public. Checking the port
+   * here too keeps the metrics closed even if the actuator is moved back to the API port.
+   */
+  private static RequestMatcher prometheusScrapeOffTheApiPort(ApplicationContext context) {
+    return (HttpServletRequest request) ->
+        HttpMethod.GET.matches(request.getMethod())
+            && "/actuator/prometheus".equals(request.getRequestURI())
+            && context instanceof WebServerApplicationContext api
+            && request.getLocalPort() != api.getWebServer().getPort();
   }
 
   /** The filter validates tokens with the same key and rules as the token service. */
