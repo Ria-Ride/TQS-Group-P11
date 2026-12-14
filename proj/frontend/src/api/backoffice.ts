@@ -83,7 +83,10 @@ export interface NewStayCode {
   checkOut: string;
 }
 
-/** US14: what the client manager edits. The API answers 403 to every other role (BR23). */
+/**
+ * US14: the rules of use in force. Every logged-in role reads them (a tourist for the longest ride,
+ * BR5); only the client manager and the admin change them (BR23).
+ */
 export function getRules(token: string): Promise<RulesOfUse> {
   return requestJson<RulesOfUse>("/usage-rules", { token });
 }
