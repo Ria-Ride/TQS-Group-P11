@@ -296,18 +296,20 @@ The diagram is in [diagrams/deployment.puml](diagrams/deployment.puml). GitHub d
 
 ### Containers
 
-All containers join one private Compose network and reach each other by service name. Only the frontend publishes a port on the VM; the database, broker, simulator, payment gateway and backend are not reachable from outside.
+All containers join one private Compose network and reach each other by service name. Only the frontend and Grafana publish a port on the VM; the database, broker, simulator, payment gateway, backend and Prometheus are not reachable from outside.
 
 | Container | Technology | Role | Port | Talks to |
 |-----------|------------|------|------|----------|
 | `frontend` | nginx (official image, run as the non-root user `nginx`) serving the React build | Web UI; forwards `/api` to the backend, so the browser talks to one origin only | 8080 in the container, published on the host as `FRONTEND_PORT` (80 by default) | `backend` (HTTP) |
-| `backend` | Java 21, Spring Boot 4 | REST API and the core (modular monolith, section 4.3) | 8080, internal | `db` (JDBC), `broker` (MQTT), `payment-gateway` (HTTP) |
+| `backend` | Java 21, Spring Boot 4 | REST API and the core (modular monolith, section 4.3) | 8080 (API), internal; 8081 (actuator: health, Prometheus metrics), internal and never forwarded by nginx | `db` (JDBC), `broker` (MQTT), `payment-gateway` (HTTP) |
 | `db` | PostgreSQL | Persistence of every module | 5432, internal | none |
 | `broker` | Eclipse Mosquitto 2.0.23 (MQTT), official image plus the latest Alpine fixes (`proj/broker`) | Carries telemetry from the simulator to the backend | 1883, internal | none |
 | `simulator` | Fleet telemetry simulator (Java 21, Spring Boot; image `ghcr.io/o-reis/tqs-telemetry-simulator`, release pinned in Compose) | Publishes vehicle readings (battery, position, lock state, faults) | none | `broker` (MQTT) |
+| `prometheus` | Prometheus 3.13 (LTS), official image plus our configuration and SLO alert rules (`proj/prometheus`) | Scrapes the backend's metrics every 15 s, keeps them 15 days (volume `prometheus-data`) and evaluates one alert rule per SLO (D6) | 9090, internal | `backend` (HTTP :8081) |
+| `grafana` | Grafana 13.3, official image plus the data source and dashboards as code (`proj/grafana`) | SLO and service dashboards, read only for anonymous viewers (D6); volume `grafana-data` | 3000, published on the host as `GRAFANA_PORT` (3000 production, 3001 staging) | `prometheus` (HTTP) |
 | `payment-gateway` | Simulated payment gateway: Java 21, Spring Boot 4 (`proj/payment-gateway`) | Charges passes now (US03); authorize, capture and release of deposits come with US04-US06. A test card in each charge decides the answer (`tok_approve`, `tok_decline`, `tok_timeout`) | 8080, internal | none |
 
-The database keeps its data in the named volume `db-data`, so data survives a restart or a rebuild of the containers. Credentials come from a git-ignored `.env` file on each machine; the repository holds only `.env.example` with placeholder values.
+The database keeps its data in the named volume `db-data` (Prometheus and Grafana in `prometheus-data` and `grafana-data`), so data survives a restart or a rebuild of the containers. Credentials come from a git-ignored `.env` file on each machine; the repository holds only `.env.example` with placeholder values.
 
 ### Consistency with the other views
 
@@ -322,4 +324,4 @@ The database keeps its data in the named volume `db-data`, so data survives a re
 - [TBD] Representative data loaded on deployment (D4).
 - Staging next to production (D5, KAN-2277): two Compose projects on the same VM, `riaride-staging` (port 8081, database emptied on every deploy) and `riaride-prod` (port 80). A merge to `main` reaches staging automatically; production gets the same image tag after an approved promotion. See [docs/deployment.md](deployment.md).
 - [TBD] MQTT broker product, simulator stack, and image versions.
-- [TBD] Observability containers if adopted (D6, valued: Prometheus and Grafana).
+- Observability (D6, KAN-2269): Prometheus and Grafana in every Compose project, see the table above and [docs/deployment.md](deployment.md#observability-d6).

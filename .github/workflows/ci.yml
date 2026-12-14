@@ -145,3 +145,37 @@ jobs:
       - name: Compile and check the format of the E2E tests
         working-directory: proj/e2e
         run: sh ./mvnw -B spotless:check test-compile
+
+  # D6 (KAN-2269): the Prometheus configuration, the unit tests of the SLO alert rules, and the
+  # Grafana dashboards (valid JSON, every panel on the provisioned data source). promtool comes from
+  # the same Prometheus image as proj/prometheus/Dockerfile, so CI checks with the deployed version.
+  observability:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Prometheus configuration and alert rule tests
+        working-directory: proj/prometheus
+        run: |
+          image="$(sed -n 's/^FROM \([^ ]*\).*/\1/p' Dockerfile)"
+          promtool() { docker run --rm -v "$PWD:/w:ro" -w /w --entrypoint promtool "$image" "$@"; }
+          promtool check rules rules/*.yml
+          promtool test rules tests/*.yml
+          # The config names the rules by their path in the image; check it there, with the rules.
+          docker build -q -t ria-ride/prometheus:ci .
+          docker run --rm --entrypoint promtool ria-ride/prometheus:ci \
+            check config /etc/prometheus/prometheus.yml
+
+      - name: Grafana dashboards
+        working-directory: proj/grafana/dashboards
+        run: |
+          for file in *.json; do
+            jq -e '.uid and .title and (.panels | length > 0)' "$file" >/dev/null ||
+              { echo "::error file=$file::not a dashboard (uid, title and panels)"; exit 1; }
+            if jq -e '[.. | objects | select(has("datasource")) | .datasource.uid]
+              | any(. != "prometheus")' "$file" >/dev/null; then
+              echo "::error file=$file::a panel does not use the provisioned data source (uid prometheus)"
+              exit 1
+            fi
+          done
+          echo "Dashboards OK: $(ls ./*.json | tr '\n' ' ')"

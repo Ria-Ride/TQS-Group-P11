@@ -3,6 +3,7 @@
 #   environment    GitHub environment, staging or production: its secrets, and for production the
 #                  required reviewer, who must approve before this job starts
 #   frontend-port  port of the VM where the web app of that environment is published
+#   grafana-port   port of the VM where the Grafana of that environment is published (D6)
 #   image-tag      commit SHA of the images on GHCR (the same tag in both environments)
 name: Deploy to one environment
 
@@ -13,6 +14,9 @@ on:
         type: string
         required: true
       frontend-port:
+        type: string
+        required: true
+      grafana-port:
         type: string
         required: true
       image-tag:
@@ -41,6 +45,7 @@ jobs:
       DEPLOY_ENV: ${{ inputs.environment }}
       IMAGE_TAG: ${{ inputs.image-tag }}
       FRONTEND_PORT: ${{ inputs.frontend-port }}
+      GRAFANA_PORT: ${{ inputs.grafana-port }}
     steps:
       # The tag can be typed by hand (rollback), so only a full commit SHA is accepted.
       - name: Check the image tag
@@ -77,13 +82,14 @@ jobs:
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
           DEMO_USERS_PASSWORD: ${{ secrets.DEMO_USERS_PASSWORD }}
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
         run: deploy/write-env.sh "$ENV_FILE"
 
       - name: Update the stack
         run: deploy/deploy.sh
 
       - name: Smoke check
-        run: deploy/smoke.sh "http://localhost:$FRONTEND_PORT"
+        run: deploy/smoke.sh "http://localhost:$FRONTEND_PORT" "http://localhost:$GRAFANA_PORT"
 
       # Demo accounts for each role. Runs only when the environment has DEMO_USERS_PASSWORD.
       - name: Demo accounts

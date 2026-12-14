@@ -36,7 +36,7 @@ Roles: Team Coordinator, Product Owner, QA Engineer, DevOps Master. Every member
 | Related repositories                  | [Fleet telemetry simulator](https://github.com/o-reis/tqs-telemetry-simulator) (own CI, image on GHCR) |
 | API documentation (OpenAPI/Swagger)   | [TBD] |
 | Static analysis dashboard (SonarQube) | [Click here](https://sonarcloud.io/project/overview?id=Ad-Qualquer-Coisa_TQS-Group-P11) |
-| Observability dashboard (Grafana)     | [TBD] |
+| Observability dashboard (Grafana)     | Production: http://deti-tqs-01.ua.pt:3000, staging: http://deti-tqs-01.ua.pt:3001 (UA network or VPN only, no account needed to view), see [docs/deployment.md](docs/deployment.md#observability-d6) |
 | Open data feed (GBFS v3.0)            | `<deployed application>/api/gbfs/v3/gbfs.json`, see [Open data feed](#open-data-feed-gbfs-t9) |
 | Deployed application                  | Production: http://deti-tqs-01.ua.pt, staging: http://deti-tqs-01.ua.pt:8081 (UA network or VPN only), how it is deployed: [docs/deployment.md](docs/deployment.md) |
 | Product Specification report          | [docs/](docs/) |

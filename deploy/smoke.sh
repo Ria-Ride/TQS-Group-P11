@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Smoke check after a deploy (KAN-730): fails when the application does not answer.
-#   deploy/smoke.sh [base-url]      default http://localhost:80
+#   deploy/smoke.sh [base-url] [grafana-url]      defaults http://localhost:80, no Grafana check
 # It checks the web page and the backend's health through the proxy, as a browser would reach them,
-# then the public GBFS feed (T9) as a trip planner on another site would.
+# then the public GBFS feed (T9) as a trip planner on another site would, then that the metrics are
+# not public and Grafana is read only for viewers (D6).
 set -euo pipefail
 
 BASE_URL="${1:-http://localhost:80}"
+GRAFANA_URL="${2:-}"
 ATTEMPTS="${SMOKE_ATTEMPTS:-24}"
 PAUSE="${SMOKE_PAUSE:-5}"
 
@@ -53,3 +55,39 @@ case "$parent_type" in
   *) gbfs_fail "/api/gbfs answered ${parent_type:-nothing}, not JSON" ;;
 esac
 echo "Smoke check passed: GBFS feed public at $BASE_URL/api/gbfs/v3/gbfs.json"
+
+# D6 (KAN-2269): the backend's metrics are scraped on its management port, inside the Compose network
+# only. Through the proxy they must never answer, whatever the caller.
+metrics_fail() {
+  echo "::error::Smoke check failed: observability: $1"
+  exit 1
+}
+metrics=$(curl -s -o /dev/null --max-time 5 -w '%{http_code}' "$BASE_URL/api/actuator/prometheus" || true)
+case "$metrics" in
+  401 | 403 | 404) ;;
+  *) metrics_fail "/api/actuator/prometheus answered ${metrics:-nothing}, the metrics may be public" ;;
+esac
+echo "Smoke check passed: metrics not reachable through the proxy ($metrics)"
+
+if [ -z "$GRAFANA_URL" ]; then
+  exit 0
+fi
+# Grafana: up, the SLO dashboard readable without an account, and nothing writable without one.
+for attempt in $(seq 1 "$ATTEMPTS"); do
+  grafana=$(curl -s --max-time 5 "$GRAFANA_URL/api/health" || true)
+  if printf '%s' "$grafana" | grep -q '"database": *"ok"'; then
+    break
+  fi
+  echo "Attempt $attempt/$ATTEMPTS: Grafana health=${grafana:-none}"
+  sleep "$PAUSE"
+done
+printf '%s' "$grafana" | grep -q '"database": *"ok"' || metrics_fail "Grafana did not answer at $GRAFANA_URL"
+dashboard=$(curl -s -o /dev/null --max-time 5 -w '%{http_code}' "$GRAFANA_URL/api/dashboards/uid/ria-ride-slo" || true)
+[ "$dashboard" = "200" ] || metrics_fail "the SLO dashboard answered ${dashboard:-nothing} to a viewer"
+write=$(curl -s -o /dev/null --max-time 5 -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+  -d '{"dashboard":{"title":"smoke"},"overwrite":true}' "$GRAFANA_URL/api/dashboards/db" || true)
+case "$write" in
+  401 | 403) ;;
+  *) metrics_fail "a viewer saving a dashboard got ${write:-nothing}, not 401 or 403" ;;
+esac
+echo "Smoke check passed: Grafana at $GRAFANA_URL, dashboards read only for viewers"
