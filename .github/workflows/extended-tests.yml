@@ -47,11 +47,16 @@ jobs:
       # minimal.yml: one hub and one vehicle, with no faults. An unlocked vehicle stays at its hub,
       # so a ride can end at once (the lock is refused between hubs), and no random fault sends a
       # vehicle to maintenance in the middle of a journey.
+      - name: Build the Maven images from the layer cache
+        if: hashFiles('proj/e2e/pom.xml') != ''
+        uses: ./.github/actions/build-maven-images
+
+      # No --build: the Maven images are built above; Compose builds only the missing ones.
       - name: Start the stack
         if: hashFiles('proj/e2e/pom.xml') != ''
         env:
           SIMULATOR_SCENARIO_FILE: classpath:scenarios/minimal.yml
-        run: docker compose up --build --detach --wait
+        run: docker compose up --detach --wait
 
       - uses: actions/setup-java@v6
         if: hashFiles('proj/e2e/pom.xml') != ''
@@ -150,8 +155,12 @@ jobs:
             soak)   echo "LOAD_SCRIPT=soak.js" >> "$GITHUB_ENV"; echo "LOAD_SCENARIO=soak-scenario.yml" >> "$GITHUB_ENV" ;;
           esac
 
+      - name: Build the Maven images from the layer cache
+        uses: ./.github/actions/build-maven-images
+
+      # No --build: the Maven images are built above; Compose builds only the missing ones.
       - name: Start the stack
-        run: docker compose up --build --detach --wait
+        run: docker compose up --detach --wait
 
       # k6 fails the step when a threshold (taken from the SLOs) is not met. Meanwhile the memory of
       # the backend and the database, and the database connections, go to results/stack.csv.

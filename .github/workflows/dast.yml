@@ -39,8 +39,12 @@ jobs:
       - name: Create .env
         run: scripts/ci-env.sh
 
+      - name: Build the Maven images from the layer cache
+        uses: ./.github/actions/build-maven-images
+
+      # No --build: the Maven images are built above; Compose builds only the missing ones.
       - name: Start the stack
-        run: docker compose up --build --detach --wait
+        run: docker compose up --detach --wait
 
       # The token is masked in the log and given to ZAP only for requests to localhost.
       - name: Log in as the admin
