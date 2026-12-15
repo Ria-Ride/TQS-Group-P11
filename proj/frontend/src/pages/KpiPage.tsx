@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import { getProfile } from "../api/auth";
 import { ApiError } from "../api/client";
 import { listHubs, type Hub } from "../api/fleet";
@@ -13,13 +13,15 @@ import {
   type TechnicalKpis,
 } from "../api/kpis";
 import { clearSession, loadSession } from "../auth/session";
-import { Logo } from "../components/Logo";
+import { Bar } from "../components/Bar";
+import { Chip, type Tone } from "../components/Chip";
+import { Page, PageStatus } from "../components/Page";
 import { TableScroll } from "../components/TableScroll";
+import { TextField } from "../components/TextField";
 import { GENERIC_ERROR } from "./messages";
 
 type PageState = "loading" | "forbidden" | "ready" | "error";
 
-const NO_ACCESS = "You do not have access to this page.";
 const KPI_ROLES = ["CLIENT_MANAGER", "ADMIN"];
 const NO_DATA = "No data";
 
@@ -123,45 +125,30 @@ export function KpiPage() {
   }
 
   return (
-    <main className="page">
-      <Logo />
-      <section className="card card-wide" aria-live="polite">
-        <h1>Service KPIs</h1>
-        {state === "loading" && <p>Loading the KPIs…</p>}
-        {state === "forbidden" && (
-          <p role="alert" className="form-error">
-            {NO_ACCESS}
-          </p>
-        )}
-        {state === "error" && (
-          <p role="alert" className="form-error">
-            {GENERIC_ERROR}
-          </p>
-        )}
-        {state === "ready" && business !== null && technical !== null && (
-          <>
-            <PeriodForm
-              hubs={hubs}
-              error={periodError}
-              onShow={(next) => {
-                setQuery(next);
-                void reload(next);
-              }}
-            />
-            <BusinessSection kpis={business} />
+    <Page title="Service KPIs" live>
+      <PageStatus state={state} loading="Loading the KPIs…" />
+      {state === "ready" && business !== null && technical !== null && (
+        <>
+          <PeriodForm
+            hubs={hubs}
+            error={periodError}
+            onShow={(next) => {
+              setQuery(next);
+              void reload(next);
+            }}
+          />
+          <BusinessSection kpis={business} />
+          <div className="with-form">
+            <TechnicalSection kpis={technical} />
             <ServiceLevelForm
               current={business.availabilityTarget}
               token={session.accessToken}
               onSaved={() => void reload(query)}
             />
-            <TechnicalSection kpis={technical} />
-          </>
-        )}
-        <p className="switch">
-          <Link to="/">Back to home</Link>
-        </p>
-      </section>
-    </main>
+          </div>
+        </>
+      )}
+    </Page>
   );
 }
 
@@ -180,7 +167,7 @@ function PeriodForm({
 
   return (
     <form
-      className="form"
+      className="panel filters"
       aria-label="Period"
       onSubmit={(event) => {
         event.preventDefault();
@@ -191,18 +178,11 @@ function PeriodForm({
         });
       }}
     >
-      <p className="muted">Days are UTC days. Leave both dates empty for the last 7 days.</p>
-      <label>
-        From
-        <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
-      </label>
-      <label>
-        To
-        <input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
-      </label>
-      <label>
-        Hub
-        <select value={hubId} onChange={(event) => setHubId(event.target.value)}>
+      <TextField id="kpi-from" label="From" type="date" value={from} onChange={setFrom} />
+      <TextField id="kpi-to" label="To" type="date" value={to} onChange={setTo} />
+      <div className="field">
+        <label htmlFor="kpi-hub">Hub</label>
+        <select id="kpi-hub" value={hubId} onChange={(event) => setHubId(event.target.value)}>
           <option value="">All hubs</option>
           {hubs.map((hub) => (
             <option key={hub.id} value={hub.id}>
@@ -210,80 +190,127 @@ function PeriodForm({
             </option>
           ))}
         </select>
-      </label>
+      </div>
+      <button type="submit" className="button">
+        Show
+      </button>
       {error !== null && (
         <p role="alert" className="form-error">
           {error}
         </p>
       )}
-      <button type="submit">Show</button>
     </form>
   );
 }
 
 /** BR22: below the SLA is written out, so it does not rely on colour alone. */
 function BusinessSection({ kpis }: { kpis: BusinessKpis }) {
+  const uses = kpis.usesPerDay.reduce((sum, day) => sum + day.uses, 0);
+  const mostUses = Math.max(0, ...kpis.usesPerDay.map((day) => day.uses));
   return (
     <>
-      <h2>
-        {kpis.from} to {kpis.to}
-      </h2>
-      <p>
-        Availability target: {kpis.availabilityTarget.toFixed(1)} %. Whole fleet: availability{" "}
-        {percent(kpis.fleet.availability)}, utilization {percent(kpis.fleet.utilization)}.
-      </p>
+      <div className="panel">
+        <h2>
+          {kpis.from} to {kpis.to} (UTC)
+        </h2>
+        <dl className="figures">
+          <div>
+            <dt>Fleet availability</dt>
+            <dd>{percent(kpis.fleet.availability)}</dd>
+            <dd className="muted">Availability target: {kpis.availabilityTarget.toFixed(1)} %</dd>
+          </div>
+          <div>
+            <dt>Fleet utilization</dt>
+            <dd>{percent(kpis.fleet.utilization)}</dd>
+          </div>
+          <div>
+            <dt>Total uses</dt>
+            <dd>{uses}</dd>
+          </div>
+          <div>
+            <dt>Average time to repair</dt>
+            {kpis.averageTimeToRepairHours === null ? (
+              <>
+                <dd>{NO_DATA}</dd>
+                <dd className="muted">No ticket closed in the period</dd>
+              </>
+            ) : (
+              <dd>{kpis.averageTimeToRepairHours.toFixed(1)} hours</dd>
+            )}
+          </div>
+        </dl>
+      </div>
 
-      <h2 id="kpi-hubs-title">Hubs</h2>
-      <TableScroll label="Hubs">
-        <table className="fleet-table" aria-labelledby="kpi-hubs-title">
-          <thead>
-            <tr>
-              <th scope="col">Code</th>
-              <th scope="col">Name</th>
-              <th scope="col">Availability</th>
-              <th scope="col">Utilization</th>
-              <th scope="col">SLA</th>
-            </tr>
-          </thead>
-          <tbody>
-            {kpis.hubs.map((hub) => (
-              <tr key={hub.hubId} className={hub.belowSla ? "late" : undefined}>
-                <td>{hub.code}</td>
-                <td>{hub.name}</td>
-                <td>{percent(hub.availability)}</td>
-                <td>{percent(hub.utilization)}</td>
-                <td>{hub.belowSla ? "Below the SLA" : "Compliant"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </TableScroll>
-
-      <h2 id="kpi-uses-title">Uses per day</h2>
-      <TableScroll label="Uses per day">
-        <table className="fleet-table" aria-labelledby="kpi-uses-title">
-          <thead>
-            <tr>
-              <th scope="col">Day</th>
-              <th scope="col">Uses</th>
-            </tr>
-          </thead>
-          <tbody>
-            {kpis.usesPerDay.map((day) => (
-              <tr key={day.day}>
-                <td>{day.day}</td>
-                <td>{day.uses}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </TableScroll>
-      <p>
-        Average time to repair:{" "}
-        {kpis.averageTimeToRepairHours === null
-          ? "no ticket closed in the period"
-          : `${kpis.averageTimeToRepairHours.toFixed(1)} hours`}
-      </p>
+      <div className="kpi-tables">
+        <div className="panel panel-table">
+          <h2 id="kpi-hubs-title">Hubs</h2>
+          <TableScroll label="Hubs">
+            <table className="fleet-table" aria-labelledby="kpi-hubs-title">
+              <thead>
+                <tr>
+                  <th scope="col">Code</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Availability</th>
+                  <th scope="col">Utilization</th>
+                  <th scope="col">SLA</th>
+                </tr>
+              </thead>
+              <tbody>
+                {kpis.hubs.map((hub) => (
+                  <tr key={hub.hubId}>
+                    <td>{hub.code}</td>
+                    <td>{hub.name}</td>
+                    <td>
+                      {percent(hub.availability)}
+                      {hub.availability !== null && (
+                        <Bar
+                          value={hub.availability}
+                          max={100}
+                          tone={hub.belowSla ? "warn" : "plain"}
+                          target={kpis.availabilityTarget}
+                        />
+                      )}
+                    </td>
+                    <td>
+                      {percent(hub.utilization)}
+                      {hub.utilization !== null && <Bar value={hub.utilization} max={100} />}
+                    </td>
+                    <td>
+                      <Chip tone={hub.belowSla ? "bad" : "good"}>
+                        {hub.belowSla ? "Below the SLA" : "Compliant"}
+                      </Chip>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
+        </div>
+        <div className="panel panel-table">
+          <h2 id="kpi-uses-title">Uses per day</h2>
+          <TableScroll label="Uses per day">
+            <table className="fleet-table uses-table" aria-labelledby="kpi-uses-title">
+              <thead>
+                <tr>
+                  <th scope="col">Day</th>
+                  <th scope="col">Uses</th>
+                </tr>
+              </thead>
+              <tbody>
+                {kpis.usesPerDay.map((day) => (
+                  <tr key={day.day}>
+                    <td>{day.day}</td>
+                    <td>
+                      {day.uses}
+                      <Bar value={day.uses} max={mostUses} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
+        </div>
+      </div>
     </>
   );
 }
@@ -312,27 +339,29 @@ function ServiceLevelForm({
 
   return (
     <form
-      className="form"
+      className="panel form"
       aria-label="Service level"
       onSubmit={(event) => {
         event.preventDefault();
         void submit();
       }}
     >
-      <label>
-        New availability target (%)
-        <input
-          inputMode="decimal"
-          value={target}
-          onChange={(event) => setTarget(event.target.value)}
-        />
-      </label>
+      <h2>Service level</h2>
+      <TextField
+        id="kpi-target"
+        label="New availability target (%)"
+        inputMode="decimal"
+        value={target}
+        onChange={setTarget}
+      />
       {error !== null && (
         <p role="alert" className="form-error">
           {error}
         </p>
       )}
-      <button type="submit">Save target</button>
+      <button type="submit" className="button">
+        Save target
+      </button>
     </form>
   );
 }
@@ -342,24 +371,30 @@ function metricText(value: number | null, unit: string): string {
 }
 
 function metRow(name: string, metric: Metric) {
-  const status = metric.met === null ? NO_DATA : metric.met ? "Met" : "Not met";
+  let status = NO_DATA;
+  let tone: Tone = "idle";
+  if (metric.met !== null) {
+    status = metric.met ? "Met" : "Not met";
+    tone = metric.met ? "good" : "bad";
+  }
   return (
-    <tr key={name} className={metric.met === false ? "late" : undefined}>
+    <tr key={name}>
       <td>{name}</td>
       <td>{metricText(metric.value, metric.unit)}</td>
       <td>{metricText(metric.slo, metric.unit)}</td>
-      <td>{status}</td>
+      <td>
+        <Chip tone={tone}>{status}</Chip>
+      </td>
     </tr>
   );
 }
 
 function TechnicalSection({ kpis }: { kpis: TechnicalKpis }) {
   return (
-    <>
+    <div className="panel panel-table">
       <h2 id="kpi-technical-title">Technical metrics</h2>
       <p className="muted">
-        Measured since <time dateTime={kpis.since}>{new Date(kpis.since).toLocaleString()}</time>.
-        Latency and lag are over the last minutes; the error rate is since then.
+        Measured since <time dateTime={kpis.since}>{new Date(kpis.since).toLocaleString()}</time>
       </p>
       <TableScroll label="Technical metrics">
         <table className="fleet-table" aria-labelledby="kpi-technical-title">
@@ -378,6 +413,6 @@ function TechnicalSection({ kpis }: { kpis: TechnicalKpis }) {
           </tbody>
         </table>
       </TableScroll>
-    </>
+    </div>
   );
 }

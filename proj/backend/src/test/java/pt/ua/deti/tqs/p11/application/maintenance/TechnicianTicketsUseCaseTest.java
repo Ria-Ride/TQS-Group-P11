@@ -26,6 +26,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import pt.ua.deti.tqs.p11.application.DirectTransactionRunner;
 import pt.ua.deti.tqs.p11.application.fleet.HubRepository;
+import pt.ua.deti.tqs.p11.application.fleet.VehicleCommandPort;
 import pt.ua.deti.tqs.p11.application.fleet.VehicleRepository;
 import pt.ua.deti.tqs.p11.application.fleet.VehicleStateChangeRepository;
 import pt.ua.deti.tqs.p11.domain.fleet.FleetCode;
@@ -74,6 +75,7 @@ class TechnicianTicketsUseCaseTest {
   @Mock private VehicleRepository vehicles;
   @Mock private HubRepository hubs;
   @Mock private VehicleStateChangeRepository history;
+  @Mock private VehicleCommandPort commands;
 
   private TechnicianTicketsUseCase useCase;
 
@@ -85,6 +87,7 @@ class TechnicianTicketsUseCaseTest {
             vehicles,
             hubs,
             history,
+            commands,
             new DirectTransactionRunner(),
             Clock.fixed(NOW, ZoneOffset.UTC));
   }
@@ -260,6 +263,43 @@ class TechnicianTicketsUseCaseTest {
     verifyNoInteractions(history);
   }
 
+  // ------------------------------------------------ repair in the simulator (KAN-2351)
+
+  @Test
+  void close_lastOpenTicketOfAVehicle_asksTheVehicleToClearItsFault() {
+    ticketIs(brakesInProgress());
+    lockedBikeIs(bikeIn(VehicleState.MAINTENANCE));
+    when(tickets.existsOpenFor(BIKE_ID)).thenReturn(false);
+
+    useCase.close(closeBrakes(TIAGO, "Replaced brake pads"));
+
+    verify(commands).repair(FleetCode.of("bike-0009"));
+  }
+
+  @Test
+  void close_whileAnotherTicketIsOpen_doesNotRepairTheVehicleYet() {
+    ticketIs(brakesInProgress());
+    lockedBikeIs(bikeIn(VehicleState.MAINTENANCE));
+    when(tickets.existsOpenFor(BIKE_ID)).thenReturn(true);
+
+    useCase.close(closeBrakes(TIAGO, "Replaced brake pads"));
+
+    verifyNoInteractions(commands);
+  }
+
+  /** The ride goes on, but the fault is fixed: else the next reading opens a ticket again. */
+  @Test
+  void close_lastOpenTicketDuringARide_stillRepairsTheVehicle() {
+    ticketIs(brakesInProgress());
+    lockedBikeIs(bikeIn(VehicleState.IN_USE));
+    when(tickets.existsOpenFor(BIKE_ID)).thenReturn(false);
+
+    useCase.close(closeBrakes(TIAGO, "Replaced brake pads"));
+
+    verify(commands).repair(FleetCode.of("bike-0009"));
+    verify(vehicles, never()).save(any());
+  }
+
   @Test
   void close_blankWorkDone_isRefusedAndNothingIsSaved() {
     ticketIs(brakesInProgress());
@@ -269,6 +309,7 @@ class TechnicianTicketsUseCaseTest {
     assertThatThrownBy(() -> useCase.close(command)).isInstanceOf(IllegalArgumentException.class);
     verify(tickets, never()).save(any());
     verify(vehicles, never()).save(any());
+    verifyNoInteractions(commands);
   }
 
   @Test
@@ -281,6 +322,7 @@ class TechnicianTicketsUseCaseTest {
         .isInstanceOf(NotTheAssignedTechnicianException.class);
     verify(tickets, never()).save(any());
     verify(vehicles, never()).save(any());
+    verifyNoInteractions(commands);
   }
 
   @Test

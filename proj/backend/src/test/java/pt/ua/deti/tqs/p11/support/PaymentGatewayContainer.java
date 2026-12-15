@@ -5,6 +5,7 @@ import java.time.Duration;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.images.builder.ImageFromDockerfile;
+import org.testcontainers.utility.DockerImageName;
 
 /**
  * The simulated payment gateway (proj/payment-gateway) in a container, built from its Dockerfile,
@@ -28,17 +29,33 @@ public final class PaymentGatewayContainer {
   private static final int HTTP_PORT = 8080;
   private static final Path SOURCES = Path.of("..", "payment-gateway");
 
+  /**
+   * Names an image of the gateway that is already built, so the tests do not build it. CI sets it:
+   * there the image is built from the shared layer cache, because a build from scratch downloads
+   * the gateway's dependencies from Maven Central, which rate-limits (HTTP 429) the shared runner
+   * addresses. Unset (local runs), the image is built from the Dockerfile.
+   */
+  private static final String IMAGE_VARIABLE = "PAYMENT_GATEWAY_IMAGE";
+
   private final GenericContainer<?> container =
-      new GenericContainer<>(
-              new ImageFromDockerfile("p11-payment-gateway-test", false)
-                  .withFileFromPath("Dockerfile", SOURCES.resolve("Dockerfile"))
-                  .withFileFromPath("pom.xml", SOURCES.resolve("pom.xml"))
-                  .withFileFromPath("mvnw", SOURCES.resolve("mvnw"))
-                  .withFileFromPath(".mvn", SOURCES.resolve(".mvn"))
-                  .withFileFromPath("src", SOURCES.resolve("src")))
+      newContainer()
           .withEnv("GATEWAY_TIMEOUT_DELAY", TIMEOUT_DELAY.toString())
           .withExposedPorts(HTTP_PORT)
           .waitingFor(Wait.forHttp("/health").forStatusCode(200));
+
+  private static GenericContainer<?> newContainer() {
+    String image = System.getenv(IMAGE_VARIABLE);
+    if (image != null && !image.isBlank()) {
+      return new GenericContainer<>(DockerImageName.parse(image));
+    }
+    return new GenericContainer<>(
+        new ImageFromDockerfile("p11-payment-gateway-test", false)
+            .withFileFromPath("Dockerfile", SOURCES.resolve("Dockerfile"))
+            .withFileFromPath("pom.xml", SOURCES.resolve("pom.xml"))
+            .withFileFromPath("mvnw", SOURCES.resolve("mvnw"))
+            .withFileFromPath(".mvn", SOURCES.resolve(".mvn"))
+            .withFileFromPath("src", SOURCES.resolve("src")));
+  }
 
   public void start() {
     container.start();

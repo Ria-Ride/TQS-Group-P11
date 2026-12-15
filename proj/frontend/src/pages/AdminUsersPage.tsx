@@ -1,18 +1,15 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import { listAccounts, type Account } from "../api/admin";
 import { getProfile } from "../api/auth";
 import { ApiError } from "../api/client";
 import { clearSession, loadSession } from "../auth/session";
 import { AccountRow } from "../components/AccountRow";
 import { CreateAccountForm } from "../components/CreateAccountForm";
-import { Logo } from "../components/Logo";
+import { Page, PageStatus } from "../components/Page";
 import { TableScroll } from "../components/TableScroll";
-import { GENERIC_ERROR } from "./messages";
 
 type PageState = "loading" | "forbidden" | "ready" | "error";
-
-const NO_ACCESS = "You do not have access to this page.";
 
 function byName(a: Account, b: Account) {
   return a.name.localeCompare(b.name);
@@ -77,25 +74,13 @@ export function AdminUsersPage() {
   }
 
   return (
-    <main className="page">
-      <Logo />
-      <section className="card card-wide" aria-live="polite">
-        <h1>Manage accounts</h1>
-        {state === "loading" && <p>Loading accounts…</p>}
-        {state === "forbidden" && (
-          <p role="alert" className="form-error">
-            {NO_ACCESS}
-          </p>
-        )}
-        {state === "error" && (
-          <p role="alert" className="form-error">
-            {GENERIC_ERROR}
-          </p>
-        )}
-        {state === "ready" && (
-          <>
+    <Page title="Manage accounts" live>
+      <PageStatus state={state} loading="Loading accounts…" />
+      {state === "ready" && (
+        <>
+          <div className="panel panel-table">
             <TableScroll label="Accounts">
-              <table className="accounts">
+              <table className="fleet-table">
                 <thead>
                   <tr>
                     <th scope="col">Name</th>
@@ -118,13 +103,10 @@ export function AdminUsersPage() {
                 </tbody>
               </table>
             </TableScroll>
-            <CreateAccountForm token={session.accessToken} onCreated={addAccount} />
-          </>
-        )}
-        <p className="switch">
-          <Link to="/">Back to home</Link>
-        </p>
-      </section>
-    </main>
+          </div>
+          <CreateAccountForm token={session.accessToken} onCreated={addAccount} />
+        </>
+      )}
+    </Page>
   );
 }

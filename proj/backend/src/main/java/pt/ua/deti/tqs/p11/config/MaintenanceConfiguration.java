@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import pt.ua.deti.tqs.p11.application.TransactionRunner;
 import pt.ua.deti.tqs.p11.application.fleet.HubRepository;
 import pt.ua.deti.tqs.p11.application.fleet.OpenTickets;
+import pt.ua.deti.tqs.p11.application.fleet.VehicleCommandPort;
 import pt.ua.deti.tqs.p11.application.fleet.VehicleRepository;
 import pt.ua.deti.tqs.p11.application.fleet.VehicleStateChangeRepository;
 import pt.ua.deti.tqs.p11.application.maintenance.FaultBookingCancellation;
@@ -46,9 +47,11 @@ class MaintenanceConfiguration {
       VehicleRepository vehicles,
       HubRepository hubs,
       VehicleStateChangeRepository history,
+      VehicleCommandPort commands,
       TransactionRunner transactions,
       Clock clock) {
-    return new TechnicianTicketsUseCase(tickets, vehicles, hubs, history, transactions, clock);
+    return new TechnicianTicketsUseCase(
+        tickets, vehicles, hubs, history, commands, transactions, clock);
   }
 
   @Bean

@@ -163,7 +163,10 @@ describe("client manager KPIs (US15)", () => {
       ["2026-11-11", "1"],
       ["2026-11-12", "0"],
     ]);
-    expect(screen.getByText(/Average time to repair: 6.0 hours/)).toBeInTheDocument();
+    expect(screen.getByText("Average time to repair").nextElementSibling).toHaveTextContent(
+      "6.0 hours",
+    );
+    expect(screen.getByText("Total uses").nextElementSibling).toHaveTextContent("3");
   });
 
   it("asks again for the chosen period and hub", async () => {

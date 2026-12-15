@@ -2,10 +2,7 @@ import { useState } from "react";
 import { changeRules, type RulesOfUse } from "../api/backoffice";
 import { ApiError, type FieldErrors } from "../api/client";
 import type { VehicleType } from "../api/fleet";
-import {
-  RULES_CHANGED_BY_SOMEONE_ELSE,
-  RULES_MESSAGES,
-} from "../pages/backofficeMessages";
+import { RULES_CHANGED_BY_SOMEONE_ELSE, RULES_MESSAGES } from "../pages/backofficeMessages";
 import { parseNumber, TYPE_LABELS, VEHICLE_TYPES } from "../pages/fleetLabels";
 import { friendlyFieldErrors, GENERIC_ERROR } from "../pages/messages";
 import { TextField } from "./TextField";
@@ -114,7 +111,7 @@ export function RulesOfUseForm({ rules, versions, token, onSaved }: RulesOfUseFo
     <>
       <p>{describe(rules)}.</p>
       <form
-        className="form"
+        className="panel form form-grid"
         aria-label="Change the rules of use"
         noValidate
         onSubmit={(event) => {
@@ -204,15 +201,17 @@ export function RulesOfUseForm({ rules, versions, token, onSaved }: RulesOfUseFo
         </button>
       </form>
 
-      <h3>Versions</h3>
-      <ol className="history" aria-label="Versions of the rules">
-        {versions.map((version) => (
-          <li key={version.version}>
-            {describe(version)}, longest booking {version.maxBookingMinutes} minutes, minimum
-            battery {version.minBatteryPercent}%
-          </li>
-        ))}
-      </ol>
+      <div>
+        <h3>Versions</h3>
+        <ol className="history" aria-label="Versions of the rules">
+          {versions.map((version) => (
+            <li key={version.version}>
+              {describe(version)}, longest booking {version.maxBookingMinutes} minutes, minimum
+              battery {version.minBatteryPercent}%
+            </li>
+          ))}
+        </ol>
+      </div>
     </>
   );
 }
