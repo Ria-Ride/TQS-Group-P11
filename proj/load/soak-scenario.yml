@@ -1,0 +1,19 @@
+# Simulator scenario of the soak test (KAN-2276): as scenario.yml, but one reading per vehicle every
+# second, so 100 readings/s, ten times the 10 readings/s of SLO2, for the whole run.
+# The hub, the number of vehicles and their prefix must match soak.js, which registers them.
+fleetId: fleet-01
+
+simulation:
+  emissionIntervalSeconds: 1
+  seed: 42
+  faultProbability: 0
+
+hubs:
+  - id: load-hub
+    name: Load Test Hub
+    position: { lat: 40.6405, lon: -8.6538 }
+
+# load-0001 to load-0100.
+generatedVehicles:
+  count: 100
+  idPrefix: load

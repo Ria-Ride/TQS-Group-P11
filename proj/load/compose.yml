@@ -1,5 +1,7 @@
 # Added on top of docker-compose.yml for the load test (KAN-753). From the repository root:
 #   docker compose -f docker-compose.yml -f proj/load/compose.yml run --build --rm k6
+# LOAD_SCRIPT and LOAD_SCENARIO pick the test and its fleet: the load test by default, or the
+# stress or soak test (KAN-2276). See README.md.
 # Paths are relative to the repository root, the folder of the first file.
 
 # A project of its own: its database volume is not the one of your development stack.
@@ -10,7 +12,8 @@ services:
     environment:
       SIMULATOR_SCENARIO_FILE: file:/config/scenario.yml
     volumes:
-      - ./proj/load/scenario.yml:/config/scenario.yml:ro
+      # Each test has its fleet: scenario.yml, stress-scenario.yml or soak-scenario.yml.
+      - ./proj/load/${LOAD_SCENARIO:-scenario.yml}:/config/scenario.yml:ro
     # After the backend. The broker keeps the last reading of each vehicle, so a backend that starts
     # later first gets readings that are already seconds old, and they count as telemetry lag.
     depends_on:
@@ -38,13 +41,18 @@ services:
       - run
       - --new-machine-readable-summary
       - --summary-export=/load/results/summary.json
-      - /load/booking-flow.js
+      - /load/${LOAD_SCRIPT:-booking-flow.js}
     environment:
       # Through nginx, as a browser does.
       BASE_URL: http://frontend:8080/api
       ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL in .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
       HOLD_SECONDS: ${HOLD_SECONDS:-180}
+      PEAK_SECONDS: ${PEAK_SECONDS:-60}
+      STRESS_STEPS: ${STRESS_STEPS:-10,25,50,100,200,400}
+      STEP_SECONDS: ${STEP_SECONDS:-60}
+      SOAK_MINUTES: ${SOAK_MINUTES:-30}
+      WINDOW_MINUTES: ${WINDOW_MINUTES:-5}
       # An HTML page with the charts of the run.
       K6_WEB_DASHBOARD: "true"
       K6_WEB_DASHBOARD_EXPORT: /load/results/report.html

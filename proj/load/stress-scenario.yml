@@ -1,0 +1,20 @@
+# Simulator scenario of the stress test (KAN-2276): as scenario.yml, but 300 vehicles, so stress.js
+# can give each of up to 200 users a vehicle of their own (some start with too little battery to be
+# booked). One reading per vehicle every 5 s, so 60 readings/s: telemetry grows with the fleet.
+# The hub, the number of vehicles and their prefix must match stress.js, which registers them.
+fleetId: fleet-01
+
+simulation:
+  emissionIntervalSeconds: 5
+  seed: 42
+  faultProbability: 0
+
+hubs:
+  - id: load-hub
+    name: Load Test Hub
+    position: { lat: 40.6405, lon: -8.6538 }
+
+# load-0001 to load-0300.
+generatedVehicles:
+  count: 300
+  idPrefix: load
