@@ -1,0 +1,16 @@
+# Prometheus of one environment (D6, KAN-2269): scrapes the backend's metrics and evaluates the SLO
+# alert rules. Checked in CI with: promtool check config prometheus.yml
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+scrape_configs:
+  # The backend's management port (8081), reached only on the Compose network; nginx forwards the
+  # API port (8080) and never this one, so the metrics are not public.
+  - job_name: backend
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['backend:8081']

@@ -1,9 +1,12 @@
 # Continuous delivery (KAN-730, D4) through staging to production (KAN-2277, D5). After CI is green
 # on main, build and push the images to GHCR (tagged with the commit), deploy them to staging and
 # check them there; then the same images go to production once a reviewer approves.
-#   images      builds the backend, frontend, payment-gateway and broker images and pushes them
-#   staging     deploys them to staging (port 8081 of the VM, fresh database), with no manual step
-#   production  deploys the same tag to production (port 80, keeps its data) after the approval
+#   images      builds the backend, frontend, payment-gateway, broker, prometheus and grafana images
+#               and pushes them
+#   staging     deploys them to staging (port 8081 of the VM, Grafana 3001, fresh database), with
+#               no manual step
+#   production  deploys the same tag to production (port 80, Grafana 3000, keeps its data) after the
+#               approval
 #               asked by the GitHub environment "production"; a failed staging blocks it
 #   notify      opens an issue when a job failed
 # The deploy jobs run on the VM's own runner (deploy-environment.yml). The VM is reachable only from
@@ -50,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [backend, frontend, payment-gateway, broker]
+        image: [backend, frontend, payment-gateway, broker, prometheus, grafana]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -96,6 +99,7 @@ jobs:
     with:
       environment: staging
       frontend-port: '8081'
+      grafana-port: '3001'
       image-tag: ${{ inputs.image-tag || github.event.workflow_run.head_sha || github.sha }}
     secrets: inherit
 
@@ -112,6 +116,7 @@ jobs:
     with:
       environment: production
       frontend-port: '80'
+      grafana-port: '3000'
       image-tag: ${{ inputs.image-tag || github.event.workflow_run.head_sha || github.sha }}
     secrets: inherit
 

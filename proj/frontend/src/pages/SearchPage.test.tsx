@@ -11,6 +11,7 @@ import {
   type VehicleTypeDeposit,
 } from "../api/bookings";
 import { listPasses, type Pass } from "../api/passes";
+import { getRules, type RulesOfUse } from "../api/backoffice";
 import { loadSession, saveSession } from "../auth/session";
 import { renderApp } from "../test/renderApp";
 import i18n from "../i18n";
@@ -18,6 +19,7 @@ import i18n from "../i18n";
 vi.mock("../api/fleet");
 vi.mock("../api/bookings");
 vi.mock("../api/passes");
+vi.mock("../api/backoffice");
 
 const TOKEN = "token-for-ana";
 const USER_ID = "4b1d6f2e-8a3c-4e5b-9d7f-1a2b3c4d5e6f";
@@ -60,6 +62,24 @@ const DEPOSITS: VehicleTypeDeposit[] = [
   { type: "E_BIKE", depositAmount: "30.00", currency: "EUR" },
   { type: "E_SCOOTER", depositAmount: "50.00", currency: "EUR" },
 ];
+
+/** The rules of use in force; the demo data allows rides of up to 8 hours. */
+function rules(maxBookingMinutes = 480): RulesOfUse {
+  return {
+    version: 1,
+    createdAt: "2026-11-24T00:00:00Z",
+    createdBy: null,
+    maxBookingMinutes,
+    minBatteryPercent: 20,
+    startWindowMinutes: 15,
+    repositioningWindowMinutes: 10,
+    overtimeGraceMinutes: 5,
+    overtimeBlockMinutes: 15,
+    overtimeRatePerBlock: "1.50",
+    currency: "EUR",
+    vehicleTypes: [],
+  };
+}
 
 function started(overrides: Partial<Booking> = {}): Booking {
   return {
@@ -107,6 +127,8 @@ beforeEach(() => {
   vi.mocked(startRide).mockReset();
   vi.mocked(bookForLater).mockReset();
   vi.mocked(listPasses).mockReset().mockResolvedValue([]);
+  // ...and the rules of use, for the longest ride it can offer (BR5).
+  vi.mocked(getRules).mockReset().mockResolvedValue(rules());
   sessionStorage.clear();
 });
 
@@ -488,34 +510,68 @@ describe("starting a ride from the search (US04)", () => {
     expect(startRide).not.toHaveBeenCalled();
   });
 
-  it("offers rides of up to 4 hours, one hour by default", async () => {
+  it("offers rides up to the longest booking, one hour by default", async () => {
     openSearch([hub03], [found("bike-0001")]);
     await selectVehicle("bike-0001");
 
     const duration = within(await startPanel()).getByLabelText("Ride duration");
-    expect(
-      within(duration)
-        .getAllByRole("option")
-        .map((o) => o.textContent),
-    ).toEqual(["30 minutes", "1 hour", "2 hours", "3 hours", "4 hours"]);
+    await waitFor(() =>
+      expect(
+        within(duration)
+          .getAllByRole("option")
+          .map((o) => o.textContent),
+      ).toEqual(["30 minutes", "1 hour", "2 hours", "3 hours", "4 hours", "8 hours"]),
+    );
     expect(duration).toHaveValue("60");
   });
 
-  it("starts with the ride length chosen in the search", async () => {
+  // BR5: the client manager sets the longest booking; no length above it is offered.
+  it.each([
+    [480, "Up to 8 hours", "8 hours"],
+    [479, "Up to 4 hours", "4 hours"],
+    [240, "Up to 4 hours", "4 hours"],
+    [239, "Up to 3 hours", "3 hours"],
+  ])(
+    "with a longest booking of %i minutes, offers lengths up to %s",
+    async (maxBookingMinutes, longestSearch, longestRide) => {
+      vi.mocked(getRules).mockResolvedValue(rules(maxBookingMinutes));
+      openSearch([hub03], [found("bike-0001")]);
+
+      const ride = await screen.findByLabelText("Ride length");
+      await waitFor(() =>
+        expect(within(ride).getAllByRole("option").at(-1)).toHaveTextContent(longestSearch),
+      );
+      await selectVehicle("bike-0001");
+      const duration = within(await startPanel()).getByLabelText("Ride duration");
+      expect(within(duration).getAllByRole("option").at(-1)).toHaveTextContent(longestRide);
+    },
+  );
+
+  it("offers every length when the rules cannot be read; the server decides", async () => {
+    vi.mocked(getRules).mockRejectedValue(new ApiError(500, {}));
+    openSearch([hub03], [found("bike-0001")]);
+    await selectVehicle("bike-0001");
+
+    const duration = within(await startPanel()).getByLabelText("Ride duration");
+    expect(within(duration).getAllByRole("option").at(-1)).toHaveTextContent("8 hours");
+  });
+
+  it.each([120, 480])("starts with the length chosen in the search (%i min)", async (minutes) => {
     openSearch([hub03], [found("bike-0001")]);
     const user = userEvent.setup();
-    await user.selectOptions(await screen.findByLabelText("Ride length"), "120");
+    const ride = await screen.findByLabelText("Ride length");
     await waitFor(() =>
-      expect(searchHubVehicles).toHaveBeenLastCalledWith(
-        hub03.id,
-        { type: null, minutes: 120 },
-        TOKEN,
-      ),
+      expect(within(ride).getAllByRole("option").at(-1)).toHaveTextContent("Up to 8 hours"),
+    );
+    await user.selectOptions(ride, String(minutes));
+    await waitFor(() =>
+      expect(searchHubVehicles).toHaveBeenLastCalledWith(hub03.id, { type: null, minutes }, TOKEN),
     );
 
     await user.click((await row("bike-0001")).getByRole("button", { name: "Select" }));
 
-    expect(within(await startPanel()).getByLabelText("Ride duration")).toHaveValue("120");
+    const duration = within(await startPanel()).getByLabelText("Ride duration");
+    expect(duration).toHaveValue(String(minutes));
   });
 
   it("starts the ride with the vehicle, the planned end and the chosen test card", async () => {

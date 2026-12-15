@@ -11,6 +11,7 @@ import {
   type HubVehicle,
   type VehicleType,
 } from "../api/fleet";
+import { getRules } from "../api/backoffice";
 import { listPasses, type Pass } from "../api/passes";
 import { clearSession, loadSession } from "../auth/session";
 import { Bar } from "../components/Bar";
@@ -26,15 +27,19 @@ import { TEST_CARDS } from "./testCards";
 
 type PageState = "loading" | "ready" | "error";
 
-/** The lengths of ride a tourist can search for; the API takes any number of minutes to 1440. */
-const RIDE_LENGTHS = [30, 60, 120, 180, 240, 480] as const;
-
 /**
- * How long a ride can be planned for (BR5: at most 4 hours by default). The server stays the
- * authority: a ride it refuses is explained to the tourist.
+ * The lengths of ride a tourist can search for and plan. Only those up to the longest booking of
+ * the rules of use are offered (BR5); while the rules are unknown, all are, and the server stays
+ * the authority: a ride it refuses is explained to the tourist.
  */
-const START_LENGTHS = [30, 60, 120, 180, 240] as const;
-const DEFAULT_START_MINUTES = 60;
+const RIDE_LENGTHS = [30, 60, 120, 180, 240, 480] as const;
+type RideLength = (typeof RIDE_LENGTHS)[number];
+const DEFAULT_START_MINUTES: RideLength = 60;
+
+/** The ride lengths allowed by the longest booking, or all of them when it is unknown. */
+function lengthsUpTo(maxBookingMinutes: number | null): RideLength[] {
+  return RIDE_LENGTHS.filter((option) => maxBookingMinutes === null || option <= maxBookingMinutes);
+}
 
 /** Above this, no battery can do the ride (the API does not cap the percentage at 100). */
 const FULL_BATTERY = 100;
@@ -108,11 +113,16 @@ function startError(failure: unknown, later: boolean, t: TFunction): StartError 
   return refusal(t("common.genericError"));
 }
 
-/** The ride length picked in the search, if the start offers it; otherwise one hour. */
-function startLengthFor(minutes: number | null): number {
-  return START_LENGTHS.some((option) => option === minutes)
-    ? (minutes as number)
-    : DEFAULT_START_MINUTES;
+/**
+ * The ride length picked in the search, if the start offers it; otherwise one hour, or the shortest
+ * length offered when one hour is above the longest booking.
+ */
+function startLengthFor(minutes: number | null, offered: RideLength[]): number {
+  const picked = offered.find((option) => option === minutes);
+  if (picked !== undefined) return picked;
+  return offered.includes(DEFAULT_START_MINUTES)
+    ? DEFAULT_START_MINUTES
+    : (offered[0] ?? DEFAULT_START_MINUTES);
 }
 
 /** A started ride and the code of its vehicle, to show it to the tourist. */
@@ -159,7 +169,8 @@ export function SearchPage() {
 
   const [deposits, setDeposits] = useState<Partial<Record<VehicleType, string>> | null>(null);
   const [depositsFailed, setDepositsFailed] = useState(false);
-  const [rideMinutes, setRideMinutes] = useState(DEFAULT_START_MINUTES);
+  const [maxBookingMinutes, setMaxBookingMinutes] = useState<number | null>(null);
+  const [rideMinutes, setRideMinutes] = useState<number>(DEFAULT_START_MINUTES);
   const [card, setCard] = useState<string>(TEST_CARDS[0]);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<StartError | null>(null);
@@ -237,6 +248,23 @@ export function SearchPage() {
     };
   }, [token, logInAgain]);
 
+  // The longest booking of the rules of use (BR5), to offer no ride length above it. Without it
+  // every length is offered and the server refuses one that is too long.
+  useEffect(() => {
+    if (token === null) return;
+    let active = true;
+    getRules(token)
+      .then((rules) => {
+        if (active) setMaxBookingMinutes(rules.maxBookingMinutes);
+      })
+      .catch((failure: unknown) => {
+        if (active && failure instanceof ApiError && failure.status === 401) logInAgain();
+      });
+    return () => {
+      active = false;
+    };
+  }, [token, logInAgain]);
+
   // The vehicles of the chosen hub, again whenever a choice changes or a start asks for a fresh
   // search. A late answer to an older choice is ignored, so the list always matches the page.
   useEffect(() => {
@@ -264,10 +292,11 @@ export function SearchPage() {
   const nothingToBook = state === "ready" && !vehicles.some((vehicle) => vehicle.bookable);
   const chosen = vehicles.find((vehicle) => vehicle.id === selected);
   const deposit = chosen === undefined ? undefined : deposits?.[chosen.type];
+  const rideLengths = lengthsUpTo(maxBookingMinutes);
 
   function choose(vehicleId: string) {
     setSelected(vehicleId);
-    setRideMinutes(startLengthFor(minutes));
+    setRideMinutes(startLengthFor(minutes, rideLengths));
     setRefusal(null);
   }
 
@@ -380,7 +409,7 @@ export function SearchPage() {
                 onChange={(e) => setMinutes(e.target.value === "" ? null : Number(e.target.value))}
               >
                 <option value="">{t("search.notSure")}</option>
-                {RIDE_LENGTHS.map((option) => (
+                {rideLengths.map((option) => (
                   <option key={option} value={option}>
                     {t(`search.upTo.m${option}`)}
                   </option>
@@ -614,7 +643,7 @@ export function SearchPage() {
                       value={String(rideMinutes)}
                       onChange={(e) => setRideMinutes(Number(e.target.value))}
                     >
-                      {START_LENGTHS.map((option) => (
+                      {rideLengths.map((option) => (
                         <option key={option} value={option}>
                           {t(`search.start.length.m${option}`)}
                         </option>

@@ -1,0 +1,11 @@
+# The dashboards in /etc/grafana/dashboards (proj/grafana/dashboards in the repository), in the
+# folder Ria Ride. Changes made in the UI cannot be saved: change the JSON file instead.
+apiVersion: 1
+providers:
+  - name: ria-ride
+    folder: Ria Ride
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/dashboards

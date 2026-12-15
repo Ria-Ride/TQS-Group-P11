@@ -1,6 +1,7 @@
 # Container image scanning with Trivy (Q6, KAN-732).
-#   own-images          builds the backend, frontend, payment-gateway and broker images (not
-#                       pushed) and scans them
+#   own-images          builds the backend, frontend, payment-gateway, broker, prometheus and grafana
+#                       images (not pushed) and scans them; the last two are the official Prometheus
+#                       and Grafana images with our configuration (D6)
 #   third-party-images  scans the images Docker Compose pulls (database, simulator), at the
 #                       versions pinned in docker-compose.yml, so there is no second list to update
 #   dockerfiles         checks the configuration of every Dockerfile (for example, running as root)
@@ -38,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false # scan every image even when one fails
       matrix:
-        image: [backend, frontend, payment-gateway, broker]
+        image: [backend, frontend, payment-gateway, broker, prometheus, grafana]
     steps:
       - uses: actions/checkout@v7
 

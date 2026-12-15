@@ -1,0 +1,85 @@
+# Alert rules, one per SLO of the Product Specification report (D6, KAN-2269). Tested by
+# tests/slo-alerts.test.yml. The targets are the ones of app.slo.* in the backend and of the k6 test
+# (proj/load/booking-flow.js); change all three together.
+#
+# How a p95 target is checked: "p95 under 500 ms" means "at most 5 % of requests over 500 ms". The
+# backend's histograms have a bucket exactly at each target (management.metrics.distribution.slo),
+# so that share is counted exactly, with no estimate between buckets.
+#
+# Each rule looks at the last 2 minutes and fires only when the breach lasts 3 minutes (for). A
+# spike leaves the 2-minute window before that, so it does not alert (tested). Grafana shows their
+# state; there is no Alertmanager, so nobody is notified outside Grafana and the Prometheus UI.
+groups:
+  - name: slo
+    rules:
+      - alert: ApiLatencyAboveSlo
+        expr: |
+          (
+            sum(rate(p11_api_latency_seconds_count[2m]))
+            - sum(rate(p11_api_latency_seconds_bucket{le="0.5"}[2m]))
+          )
+          / sum(rate(p11_api_latency_seconds_count[2m]))
+          > 0.05
+        for: 3m
+        labels:
+          severity: warning
+          slo: SLO1
+        annotations:
+          summary: p95 latency of the API is above 500 ms
+          description: More than 5 % of API requests took over 500 ms, for 3 minutes or more.
+
+      - alert: BookingLatencyAboveSlo
+        expr: |
+          (
+            sum(rate(http_server_requests_seconds_count{method="POST",uri="/bookings"}[2m]))
+            - sum(rate(http_server_requests_seconds_bucket{method="POST",uri="/bookings",le="0.5"}[2m]))
+          )
+          / sum(rate(http_server_requests_seconds_count{method="POST",uri="/bookings"}[2m]))
+          > 0.05
+        for: 3m
+        labels:
+          severity: warning
+          slo: SLO1
+        annotations:
+          summary: p95 latency of POST /bookings is above 500 ms
+          description: More than 5 % of bookings took over 500 ms, for 3 minutes or more.
+
+      - alert: ApiErrorRateAboveSlo
+        expr: |
+          sum(rate(p11_api_server_errors_total[2m]))
+          / sum(rate(p11_api_latency_seconds_count[2m]))
+          > 0.01
+        for: 3m
+        labels:
+          severity: warning
+          slo: error-rate
+        annotations:
+          summary: API error rate is above 1 %
+          description: More than 1 % of API requests were answered with a 5xx, for 3 minutes or more.
+
+      - alert: TelemetryLagAboveSlo
+        expr: |
+          (
+            sum(rate(p11_telemetry_lag_seconds_count[2m]))
+            - sum(rate(p11_telemetry_lag_seconds_bucket{le="5.0"}[2m]))
+          )
+          / sum(rate(p11_telemetry_lag_seconds_count[2m]))
+          > 0.05
+        for: 3m
+        labels:
+          severity: warning
+          slo: SLO2
+        annotations:
+          summary: p95 telemetry lag is above 5 s
+          description: More than 5 % of readings were processed over 5 s after they were sent, for 3 minutes or more.
+
+      # With no metrics, the rules above have nothing to compare and stay quiet, so a backend that
+      # Prometheus cannot scrape (down, or the port changed) alerts on its own.
+      - alert: BackendMetricsMissing
+        expr: up{job="backend"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Prometheus cannot scrape the backend
+          description: The SLO alerts cannot fire without the backend's metrics.

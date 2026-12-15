@@ -30,6 +30,9 @@ node "Department VM deti-tqs-01 (provided by the teaching staff)\nLinux, Docker 
   node "broker\n<<container>>\nMQTT broker [TBD]" as broker
   node "simulator\n<<container>>\nfleet telemetry simulator\n[stack TBD]" as simulator
   node "payment-gateway\n<<container>>\nsimulated payment gateway\nSpring Boot 4" as payment
+  node "prometheus\n<<container>>\nPrometheus, SLO alert rules" as prometheus
+  node "grafana\n<<container>>\nSLO and service dashboards" as grafana
+  storage "prometheus-data, grafana-data\n<<named volumes>>" as obsdata
   }
 }
 
@@ -40,6 +43,12 @@ db -- dbdata
 simulator --> broker : MQTT publish :1883
 backend --> broker : MQTT subscribe :1883
 backend --> payment : HTTP REST
+prometheus --> backend : scrape :8081\n/actuator/prometheus
+grafana --> prometheus : PromQL :9090
+prometheus -- obsdata
+grafana -- obsdata
+actor "Teaching staff\n(viewer)" as staff
+staff --> grafana : HTTP :3000\n(staging :3001)
 
 ci ..> sonar : analysis on PRs and main
 ci --> cd : CI passed on main
@@ -54,7 +63,8 @@ user --> staging : HTTP :8081
 legend right
   Every container of one Compose project joins
   that project's private network. Only the frontends
-  publish a port on the VM (80 production, 8081 staging).
+  (80 production, 8081 staging) and Grafana (3000
+  production, 3001 staging) publish a port on the VM.
   Dashed arrows: not in place yet.
   [TBD]: decided when the related story starts.
 endlegend
