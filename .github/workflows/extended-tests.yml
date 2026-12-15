@@ -1,6 +1,8 @@
 # Tests outside the default build, against the whole stack started with Docker Compose:
 #   e2e   Playwright for Java journeys in proj/e2e (T4): on every push to main and on manual
-#         runs. The report and the traces are kept as the e2e-report artifact of every run.
+#         runs. The report and the traces are kept as the e2e-report artifact of every run, and
+#         the results go to Xray as a Test Execution, so the stories only tested here (US16) show
+#         their tests and the last run in Jira (PM5, KAN-2266).
 #         The same run checks every page with axe (T8): its findings are kept as the
 #         accessibility-report artifact, and its summary table is shown on the run's page.
 #   load  k6 tests in proj/load: the load test of the SLOs (T5) every night and on manual runs; the
@@ -31,6 +33,8 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v7
 
@@ -89,6 +93,19 @@ jobs:
         if: always() && hashFiles('proj/e2e/pom.xml') != ''
         working-directory: proj/e2e
         run: sh ./mvnw -B -q surefire-report:report-only
+
+      # The results to Xray, as in ci.yml: one Test Execution per run, also when tests failed. Xray
+      # creates one Test per test method the first time; the US16 one is linked to KAN-68 in Jira.
+      - name: Import test results into Xray
+        if: >-
+          !cancelled() && hashFiles('proj/e2e/target/surefire-reports/*.xml') != '' &&
+          env.XRAY_CLIENT_ID != ''
+        env:
+          XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+          XRAY_TEST_PLAN_KEY: ${{ vars.XRAY_TEST_PLAN_KEY }}
+          XRAY_EXECUTION_SUMMARY: Extended tests run ${{ github.run_number }} on ${{ github.ref_name }}
+          XRAY_JUNIT_LABEL: E2E
+        run: scripts/xray-import.sh results proj/e2e/target
 
       # One row per page checked with axe (T8), on the summary page of the run.
       - name: Show the accessibility summary

@@ -11,6 +11,8 @@
 #   XRAY_PROJECT_KEY                    Jira project key (default KAN)
 #   XRAY_TEST_PLAN_KEY                  Test Plan that the executions are added to (optional)
 #   XRAY_EXECUTION_SUMMARY              title of the Test Execution issues (optional)
+#   XRAY_JUNIT_LABEL                    what the JUnit tests are, added to that title
+#                                       (default "unit and integration"; "E2E" for proj/e2e)
 #
 # Each "results" run creates up to two Test Executions: one for the Cucumber scenarios and one
 # for the JUnit unit and integration tests. RunCucumberIT is left out of the JUnit import,
@@ -23,6 +25,7 @@ readonly CUCUMBER_SUITE="RunCucumberIT"
 project_key="${XRAY_PROJECT_KEY:-KAN}"
 test_plan_key="${XRAY_TEST_PLAN_KEY:-}"
 summary="${XRAY_EXECUTION_SUMMARY:-Manual import}"
+junit_label="${XRAY_JUNIT_LABEL:-unit and integration}"
 tmp=""
 
 usage() {
@@ -109,7 +112,7 @@ import_results() {
     done
     echo '</testsuites>'
   } >"$tmp/junit.xml"
-  execution_info "$summary (unit and integration)" >"$tmp/junit-info.json"
+  execution_info "$summary ($junit_label)" >"$tmp/junit-info.json"
   curl -sS --fail-with-body -H "Authorization: Bearer $token" \
     -F "info=@$tmp/junit-info.json;type=application/json" \
     -F "results=@$tmp/junit.xml;type=application/xml" \

@@ -21,12 +21,13 @@ Feature: Business KPIs, technical metrics and hubs below the SLA (US15)
   # Times in the history tables are UTC.
 
   Background:
+    #@PRECOND_KAN-2430
     Given a client manager is logged in
     And hub "hub-01" with capacity 10 exists
 
   # ---------------------------------------------------------------- BR22: availability, utilization
 
-  @BR22
+  @BR22 @TEST_KAN-2423
   Scenario: Availability and utilization come from the time each vehicle spent in each state
     Given vehicle "bike-0001" of hub "hub-01" has this history on "2026-11-10":
       | at    | state       |
@@ -38,7 +39,7 @@ Feature: Business KPIs, technical metrics and hubs below the SLA (US15)
     When the client manager opens the KPIs from "2026-11-10" to "2026-11-10"
     Then hub "hub-01" has availability 80.0 % and utilization 30.0 %
 
-  @BR22
+  @BR22 @TEST_KAN-2429
   Scenario Outline: A hub under the availability target is flagged as below the SLA
     Given vehicle "bike-0001" of hub "hub-01" has this history on "2026-11-10":
       | at                | state       |
@@ -55,7 +56,7 @@ Feature: Business KPIs, technical metrics and hubs below the SLA (US15)
       | 15:00          | 90.0         | compliant         |
       | 14:59          | 89.9         | below the SLA     |
 
-  @BR22
+  @BR22 @TEST_KAN-2422
   Scenario: The availability target is the one the client manager set
     Given vehicle "bike-0001" of hub "hub-01" has this history on "2026-11-10":
       | at    | state       |
@@ -66,7 +67,7 @@ Feature: Business KPIs, technical metrics and hubs below the SLA (US15)
     And the client manager opens the KPIs from "2026-11-10" to "2026-11-10"
     Then hub "hub-01" has availability 90.0 % and is below the SLA
 
-  @BR22
+  @BR22 @TEST_KAN-2424
   Scenario Outline: An availability target outside 0.0 to 100.0 is refused
     When the client manager sets the availability target to <target> %
     Then the service level is <outcome>
@@ -78,7 +79,7 @@ Feature: Business KPIs, technical metrics and hubs below the SLA (US15)
       | -0.1   | refused  |
       | 100.1  | refused  |
 
-  @BR22
+  @BR22 @TEST_KAN-2428
   Scenario: A vehicle moved to another hub counts for each hub only while it was there
     Given hub "hub-02" with capacity 10 exists
     And vehicle "bike-0001" has this history on "2026-11-10":
@@ -94,6 +95,7 @@ Feature: Business KPIs, technical metrics and hubs below the SLA (US15)
 
   # ---------------------------------------------------------------- Uses and time to repair
 
+  @TEST_KAN-2426
   Scenario: The client manager sees uses per day and the average time to repair for a period and hub
     Given hub "hub-02" with capacity 10 exists
     And these uses started:
@@ -120,6 +122,7 @@ Feature: Business KPIs, technical metrics and hubs below the SLA (US15)
 
   # ---------------------------------------------------------------- Technical metrics
 
+  @TEST_KAN-2425
   Scenario: The technical metrics are shown against the SLOs
     Given the platform has answered some requests
     When the client manager opens the technical metrics
@@ -133,7 +136,7 @@ Feature: Business KPIs, technical metrics and hubs below the SLA (US15)
   # ---------------------------------------------------------------- Access
 
   # The full role x endpoint matrix is checked by AccessMatrixApiIT.
-  @BR23
+  @BR23 @TEST_KAN-2427
   Scenario Outline: Only client managers reach the KPIs
     Given a user with role "<role>" is logged in
     When they request GET "<path>"
