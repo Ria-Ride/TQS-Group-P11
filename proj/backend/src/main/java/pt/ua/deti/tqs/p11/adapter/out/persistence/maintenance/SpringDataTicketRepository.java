@@ -22,5 +22,7 @@ interface SpringDataTicketRepository extends JpaRepository<TicketJpaEntity, UUID
 
   boolean existsByVehicleIdAndStateIn(UUID vehicleId, Collection<TicketState> states);
 
+  boolean existsByTechnicianIdAndState(UUID technicianId, TicketState state);
+
   List<TicketJpaEntity> findByClosedAtGreaterThanEqualAndClosedAtLessThan(Instant from, Instant to);
 }

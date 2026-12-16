@@ -16,6 +16,7 @@ import pt.ua.deti.tqs.p11.application.maintenance.OpenFaultTicketUseCase;
 import pt.ua.deti.tqs.p11.application.maintenance.TechnicianTicketsUseCase;
 import pt.ua.deti.tqs.p11.application.maintenance.TicketManagementUseCase;
 import pt.ua.deti.tqs.p11.application.maintenance.TicketRepository;
+import pt.ua.deti.tqs.p11.application.user.TicketsInProgress;
 import pt.ua.deti.tqs.p11.application.user.UserRepository;
 
 /** Wires the maintenance use cases (US10) to their adapters (ports and adapters). */
@@ -27,6 +28,12 @@ class MaintenanceConfiguration {
   @Bean
   OpenTickets openTickets(TicketRepository tickets) {
     return tickets::existsOpenFor;
+  }
+
+  /** KAN-2396: the accounts ask whether a technician can stop; maintenance answers. */
+  @Bean
+  TicketsInProgress ticketsInProgress(TicketRepository tickets) {
+    return tickets::existsInProgressAssignedTo;
   }
 
   @Bean

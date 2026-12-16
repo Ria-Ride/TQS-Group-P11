@@ -367,6 +367,22 @@ class TicketPersistenceAdapterIT {
     assertThat(tickets.existsOpenFor(VEHICLE_ID)).isFalse();
   }
 
+  @Test
+  void existsInProgressAssignedTo_technicianWhoStartedATicket_isTrue() {
+    tickets.save(fromFault(BRAKE_WEAR).assignTo(technician()).start(TECHNICIAN_ID));
+
+    assertThat(tickets.existsInProgressAssignedTo(TECHNICIAN_ID)).isTrue();
+  }
+
+  /** An Assigned ticket can still be given to someone else, and a Closed one needs nobody. */
+  @Test
+  void existsInProgressAssignedTo_onlyAssignedAndClosedTickets_isFalse() {
+    tickets.save(fromFault(BRAKE_WEAR).assignTo(technician()));
+    tickets.save(finished(TicketState.CLOSED, LOW_TYRE_PRESSURE));
+
+    assertThat(tickets.existsInProgressAssignedTo(TECHNICIAN_ID)).isFalse();
+  }
+
   // ------------------------------------------------------------- rows edited by hand
 
   private void insertRow(String state, Instant deadline, UUID technicianId) {
