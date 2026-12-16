@@ -316,7 +316,9 @@ describe("fleet page", () => {
 
     await user.click(row.getByRole("button", { name: "Retire" }));
     expect(transition).not.toHaveBeenCalled();
-    expect(row.getByText("Retire bike-0009 for good?")).toBeInTheDocument();
+    expect(
+      row.getByText("Retire bike-0009 for good? Its open tickets are cancelled."),
+    ).toBeInTheDocument();
 
     await user.click(row.getByRole("button", { name: "Yes, retire" }));
     expect(transition).toHaveBeenCalledWith(bike.id, "RETIRE", TOKEN);
