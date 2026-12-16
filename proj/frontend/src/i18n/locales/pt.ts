@@ -73,8 +73,9 @@ export const pt: Messages = {
   },
   home: {
     hubs: "Pontos",
-    vehicles_one: "{{count}} veículo",
-    vehicles_other: "{{count}} veículos",
+    vehicles_zero: "Nenhum veículo disponível",
+    vehicles_one: "{{count}} veículo disponível",
+    vehicles_other: "{{count}} veículos disponíveis",
     assignedToYou: "Atribuídos a si",
     vehiclesAvailable: "Veículos disponíveis",
     nearlyEmptyHubs: "Pontos quase vazios",
@@ -95,8 +96,9 @@ export const pt: Messages = {
   },
   search: {
     map: "Mapa dos pontos",
-    mapHub_one: "{{name}}, {{count}} veículo",
-    mapHub_other: "{{name}}, {{count}} veículos",
+    mapHub_zero: "{{name}}, nenhum veículo disponível",
+    mapHub_one: "{{name}}, {{count}} veículo disponível",
+    mapHub_other: "{{name}}, {{count}} veículos disponíveis",
     noHubs: "Ainda não há pontos.",
     nothingToBook: "Não há nenhum veículo disponível neste ponto de momento.",
     depositsUnknown: "Não é possível mostrar a caução agora. Tente mais tarde.",

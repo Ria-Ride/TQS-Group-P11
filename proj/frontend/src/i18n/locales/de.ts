@@ -73,8 +73,9 @@ export const de: Messages = {
   },
   home: {
     hubs: "Stationen",
-    vehicles_one: "{{count}} Fahrzeug",
-    vehicles_other: "{{count}} Fahrzeuge",
+    vehicles_zero: "Kein Fahrzeug verfügbar",
+    vehicles_one: "{{count}} Fahrzeug verfügbar",
+    vehicles_other: "{{count}} Fahrzeuge verfügbar",
     assignedToYou: "Dir zugewiesen",
     vehiclesAvailable: "Verfügbare Fahrzeuge",
     nearlyEmptyHubs: "Fast leere Stationen",
@@ -95,8 +96,9 @@ export const de: Messages = {
   },
   search: {
     map: "Karte der Stationen",
-    mapHub_one: "{{name}}, {{count}} Fahrzeug",
-    mapHub_other: "{{name}}, {{count}} Fahrzeuge",
+    mapHub_zero: "{{name}}, kein Fahrzeug verfügbar",
+    mapHub_one: "{{name}}, {{count}} Fahrzeug verfügbar",
+    mapHub_other: "{{name}}, {{count}} Fahrzeuge verfügbar",
     noHubs: "Es gibt noch keine Stationen.",
     nothingToBook: "An dieser Station ist gerade kein Fahrzeug verfügbar.",
     depositsUnknown: "Die Kaution kann gerade nicht angezeigt werden. Bitte versuche es später.",
