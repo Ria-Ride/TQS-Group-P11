@@ -1,6 +1,7 @@
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { Hub } from "../api/fleet";
-import { hubPositions } from "./hubPositions";
+import { hubPositions, type MapShape } from "./hubPositions";
 
 /** The lengths the scale can show; the longest one that fits a third of the map is used. */
 const SCALE_METERS = [10_000, 5_000, 2_000, 1_000, 500, 200, 100, 50];
@@ -18,12 +19,13 @@ interface HubMapProps {
  */
 export function HubMap({ hubs, selectedId, onSelect }: HubMapProps) {
   const { t } = useTranslation();
-  const { points, tiles, widthMeters } = hubPositions(hubs);
+  const area = useRef<HTMLDivElement>(null);
+  const { points, tiles, widthMeters } = hubPositions(hubs, useShapeOf(area));
   const scale = SCALE_METERS.find((meters) => meters <= widthMeters / 3);
 
   return (
     <div className="hub-map" role="group" aria-label={t("search.map")}>
-      <div className="hub-area">
+      <div className="hub-area" ref={area}>
         <div className="hub-tiles">
           {tiles.map(({ zoom, x, y, left, top, size }) => (
             <img
@@ -67,4 +69,25 @@ export function HubMap({ hubs, selectedId, onSelect }: HubMapProps) {
       </div>
     </div>
   );
+}
+
+/**
+ * KAN-2501: the shape of the map as the page lays it out (the CSS decides its size on each
+ * screen), followed when the window is resized. Until it is known, and where the browser cannot
+ * report it, the map is drawn as the square of about 350 px it used to be.
+ */
+function useShapeOf(area: RefObject<HTMLDivElement | null>): MapShape | undefined {
+  const [shape, setShape] = useState<MapShape>();
+  useEffect(() => {
+    const element = area.current;
+    if (element === null || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      // A hidden map has no size; keep the last one rather than divide by zero.
+      if (width > 0 && height > 0) setShape({ aspect: width / height, widthPx: width });
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [area]);
+  return shape;
 }

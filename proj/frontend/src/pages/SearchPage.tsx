@@ -416,8 +416,13 @@ export function SearchPage() {
                 ))}
               </select>
             </div>
-            {hubs.length > 1 && <HubMap hubs={hubs} selectedId={hubId} onSelect={setHubId} />}
           </form>
+
+          {hubs.length > 1 && (
+            <div className="search-map">
+              <HubMap hubs={hubs} selectedId={hubId} onSelect={setHubId} />
+            </div>
+          )}
 
           <div className="stack">
             {state === "loading" && <p className="loading">{t("search.loading")}</p>}
