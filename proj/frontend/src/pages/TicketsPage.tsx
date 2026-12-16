@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router";
 import { getProfile } from "../api/auth";
 import { ApiError } from "../api/client";
@@ -37,6 +38,7 @@ async function loadLists(token: string): Promise<Lists> {
  * reloaded, because a ticket also changes its vehicle (BR18).
  */
 export function TicketsPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [session] = useState(loadSession);
   const [state, setState] = useState<PageState>("loading");
@@ -102,25 +104,27 @@ export function TicketsPage() {
     lists.vehicles.find((vehicle) => vehicle.id === vehicleId)?.code ?? vehicleId;
 
   return (
-    <Page title="Maintenance" live>
-      <PageStatus state={state} loading="Loading the tickets…" />
+    <Page title={t("tickets.title")} live>
+      <PageStatus state={state} loading={t("tickets.loading")} />
       {state === "ready" && (
         <>
           <div className="panel panel-table">
-            <h2 id="tickets-title">Open tickets</h2>
-            {lists.tickets.length === 0 && <p className="muted">No open tickets.</p>}
-            {lists.technicians.length === 0 && <p className="muted">No field technicians yet.</p>}
-            <TableScroll label="Open tickets">
+            <h2 id="tickets-title">{t("staff.openTickets")}</h2>
+            {lists.tickets.length === 0 && <p className="muted">{t("staff.noOpenTickets")}</p>}
+            {lists.technicians.length === 0 && (
+              <p className="muted">{t("tickets.noTechnicians")}</p>
+            )}
+            <TableScroll label={t("staff.openTickets")}>
               <table className="fleet-table ticket-table" aria-labelledby="tickets-title">
                 <thead>
                   <tr>
-                    <th scope="col">Vehicle</th>
-                    <th scope="col">Fault</th>
-                    <th scope="col">Opened by</th>
-                    <th scope="col">State</th>
-                    <th scope="col">Deadline</th>
-                    <th scope="col">Technician</th>
-                    <th scope="col">Assign</th>
+                    <th scope="col">{t("staff.vehicle")}</th>
+                    <th scope="col">{t("staff.fault")}</th>
+                    <th scope="col">{t("tickets.openedBy")}</th>
+                    <th scope="col">{t("staff.state")}</th>
+                    <th scope="col">{t("staff.deadline")}</th>
+                    <th scope="col">{t("staff.technician")}</th>
+                    <th scope="col">{t("tickets.assign")}</th>
                   </tr>
                 </thead>
                 <tbody>

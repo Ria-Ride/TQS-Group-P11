@@ -1,15 +1,9 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ApiError } from "../api/client";
 import { closeTicket, startTicket, type TechnicianTicket } from "../api/maintenance";
-import { GENERIC_ERROR } from "../pages/messages";
-import {
-  CANNOT_START,
-  NOT_STARTED,
-  NOT_THEIR_TICKET,
-  TICKET_STATE_LABELS,
-  WORK_DONE_MAX,
-  WORK_DONE_MESSAGE,
-} from "../pages/ticketLabels";
+import { formatWhen } from "../i18n/format";
+import { WORK_DONE_MAX } from "../pages/ticketLabels";
 import { Chip, TICKET_TONES } from "./Chip";
 
 interface TechnicianTicketRowProps {
@@ -18,15 +12,15 @@ interface TechnicianTicketRowProps {
   onChanged: () => void;
 }
 
-/** "hub-03 · Canal Central" at a hub, otherwise the last known position. */
-function whereIs(ticket: TechnicianTicket): string {
+/** "hub-03 · Canal Central" at a hub, otherwise the last known position, else null. */
+function whereIs(ticket: TechnicianTicket): string | null {
   if (ticket.hubCode !== null) {
     return `${ticket.hubCode} · ${ticket.hubName}`;
   }
   if (ticket.latitude !== null && ticket.longitude !== null) {
     return `${ticket.latitude}, ${ticket.longitude}`;
   }
-  return "Unknown";
+  return null;
 }
 
 /**
@@ -35,6 +29,7 @@ function whereIs(ticket: TechnicianTicket): string {
  * it refuses another technician's ticket and a blank work done.
  */
 export function TechnicianTicketRow({ ticket, token, onChanged }: TechnicianTicketRowProps) {
+  const { t, i18n } = useTranslation();
   const [workDone, setWorkDone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -48,22 +43,31 @@ export function TechnicianTicketRow({ ticket, token, onChanged }: TechnicianTick
       onChanged();
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 403) {
-        setError(NOT_THEIR_TICKET);
+        setError(t("technician.notTheirTicket"));
       } else if (failure instanceof ApiError && failure.status === 409) {
         setError(onConflict);
       } else if (failure instanceof ApiError && failure.status === 400) {
         setError(onInvalid);
       } else {
-        setError(GENERIC_ERROR);
+        setError(t("common.genericError"));
       }
     } finally {
       setBusy(false);
     }
   }
 
-  const start = () => run(() => startTicket(ticket.id, token), CANNOT_START, GENERIC_ERROR);
+  const start = () =>
+    run(
+      () => startTicket(ticket.id, token),
+      t("technician.cannotStart"),
+      t("common.genericError"),
+    );
   const close = () =>
-    run(() => closeTicket(ticket.id, workDone, token), NOT_STARTED, WORK_DONE_MESSAGE);
+    run(
+      () => closeTicket(ticket.id, workDone, token),
+      t("technician.notStarted"),
+      t("technician.workDoneMissing"),
+    );
 
   return (
     <tr>
@@ -72,13 +76,13 @@ export function TechnicianTicketRow({ ticket, token, onChanged }: TechnicianTick
         <strong>{ticket.faultCode}</strong>
         {ticket.description && <p className="muted">{ticket.description}</p>}
       </td>
-      <td>{whereIs(ticket)}</td>
+      <td>{whereIs(ticket) ?? t("technician.unknown")}</td>
       <td>
-        <time dateTime={ticket.slaDeadline}>{new Date(ticket.slaDeadline).toLocaleString()}</time>
-        {ticket.breached && <Chip tone="bad">Late</Chip>}
+        <time dateTime={ticket.slaDeadline}>{formatWhen(ticket.slaDeadline, i18n.language)}</time>
+        {ticket.breached && <Chip tone="bad">{t("staff.late")}</Chip>}
       </td>
       <td>
-        <Chip tone={TICKET_TONES[ticket.state]}>{TICKET_STATE_LABELS[ticket.state]}</Chip>
+        <Chip tone={TICKET_TONES[ticket.state]}>{t(`ticketState.${ticket.state}`)}</Chip>
       </td>
       <td>
         {ticket.state === "ASSIGNED" && (
@@ -88,20 +92,20 @@ export function TechnicianTicketRow({ ticket, token, onChanged }: TechnicianTick
             disabled={busy}
             onClick={() => void start()}
           >
-            Start
+            {t("technician.start")}
           </button>
         )}
         {ticket.state === "IN_PROGRESS" && (
           <span className="row-actions">
             <label htmlFor={workId} className="visually-hidden">
-              Work done
+              {t("technician.workDone")}
             </label>
             <textarea
               id={workId}
               value={workDone}
               maxLength={WORK_DONE_MAX}
               rows={2}
-              placeholder="Work done"
+              placeholder={t("technician.workDone")}
               onChange={(event) => setWorkDone(event.target.value)}
             />
             <button
@@ -110,7 +114,7 @@ export function TechnicianTicketRow({ ticket, token, onChanged }: TechnicianTick
               disabled={busy || workDone.trim() === ""}
               onClick={() => void close()}
             >
-              Close
+              {t("technician.close")}
             </button>
           </span>
         )}

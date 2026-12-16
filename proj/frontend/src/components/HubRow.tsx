@@ -1,8 +1,8 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ApiError } from "../api/client";
 import { changeCapacity, type Hub } from "../api/fleet";
-import { CAPACITY_BELOW_HELD, CAPACITY_MESSAGE, parseNumber } from "../pages/fleetLabels";
-import { GENERIC_ERROR } from "../pages/messages";
+import { parseNumber } from "../pages/fleetLabels";
 import { Bar } from "./Bar";
 
 interface HubRowProps {
@@ -13,6 +13,7 @@ interface HubRowProps {
 
 /** One hub in the operator's table: vehicles held against capacity, and the capacity to edit. */
 export function HubRow({ hub, token, onChanged }: HubRowProps) {
+  const { t } = useTranslation();
   const [capacity, setCapacity] = useState(String(hub.capacity));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,11 +35,11 @@ export function HubRow({ hub, token, onChanged }: HubRowProps) {
       onChanged();
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 409) {
-        setError(CAPACITY_BELOW_HELD);
+        setError(t("fleet.capacityBelowHeld"));
       } else if (failure instanceof ApiError && failure.status === 400) {
-        setError(CAPACITY_MESSAGE);
+        setError(t("fleet.capacityInvalid"));
       } else {
-        setError(GENERIC_ERROR);
+        setError(t("common.genericError"));
       }
     } finally {
       setBusy(false);
@@ -50,14 +51,14 @@ export function HubRow({ hub, token, onChanged }: HubRowProps) {
       <th scope="row">{hub.code}</th>
       <td>{hub.name}</td>
       <td>
-        {hub.vehiclesHeld} of {hub.capacity}
+        {t("fleet.heldOf", { held: hub.vehiclesHeld, capacity: hub.capacity })}
         <Bar value={hub.vehiclesHeld} max={hub.capacity} />
       </td>
       <td>
         <div className="row-actions">
           <input
             className="inline-input"
-            aria-label={`Capacity of ${hub.code}`}
+            aria-label={t("fleet.capacityOf", { code: hub.code })}
             inputMode="numeric"
             value={capacity}
             onChange={(event) => setCapacity(event.target.value)}
@@ -68,7 +69,7 @@ export function HubRow({ hub, token, onChanged }: HubRowProps) {
             disabled={busy}
             onClick={() => void save()}
           >
-            Save
+            {t("staff.save")}
           </button>
         </div>
         {error && (

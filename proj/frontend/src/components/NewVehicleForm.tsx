@@ -1,22 +1,10 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ApiError, type FieldErrors } from "../api/client";
 import { registerVehicle, type Hub, type VehicleType } from "../api/fleet";
-import {
-  CODE_IN_USE,
-  CODE_MESSAGE,
-  HUB_FULL,
-  hubLabel,
-  TYPE_LABELS,
-  VEHICLE_TYPES,
-} from "../pages/fleetLabels";
-import { friendlyFieldErrors, GENERIC_ERROR } from "../pages/messages";
+import { hubLabel, VEHICLE_TYPES } from "../pages/fleetLabels";
+import { friendlyFieldErrors } from "../pages/messages";
 import { TextField } from "./TextField";
-
-const FIELD_MESSAGES = {
-  code: CODE_MESSAGE,
-  type: "Choose a type.",
-  hubId: "Choose a hub.",
-};
 
 interface NewVehicleFormProps {
   hubs: Hub[];
@@ -26,6 +14,7 @@ interface NewVehicleFormProps {
 
 /** US08: an operator registers a vehicle at a hub with a free slot; it starts Deactivated (BR14). */
 export function NewVehicleForm({ hubs, token, onCreated }: NewVehicleFormProps) {
+  const { t } = useTranslation();
   const [code, setCode] = useState("");
   const [type, setType] = useState<VehicleType>("E_BIKE");
   const [chosenHub, setChosenHub] = useState("");
@@ -45,13 +34,19 @@ export function NewVehicleForm({ hubs, token, onCreated }: NewVehicleFormProps) 
       onCreated();
     } catch (error) {
       if (error instanceof ApiError && error.status === 400) {
-        setFieldErrors(friendlyFieldErrors(error.fieldErrors, FIELD_MESSAGES));
+        setFieldErrors(
+          friendlyFieldErrors(error.fieldErrors, {
+            code: t("staff.codeInvalid"),
+            type: t("fleet.typeMissing"),
+            hubId: t("fleet.hubMissing"),
+          }),
+        );
       } else if (error instanceof ApiError && error.status === 409 && error.fieldErrors.hubId) {
-        setFieldErrors({ hubId: HUB_FULL });
+        setFieldErrors({ hubId: t("staff.hubFull") });
       } else if (error instanceof ApiError && error.status === 409) {
-        setFieldErrors({ code: CODE_IN_USE });
+        setFieldErrors({ code: t("staff.codeInUse") });
       } else {
-        setFormError(GENERIC_ERROR);
+        setFormError(t("common.genericError"));
       }
     } finally {
       setSubmitting(false);
@@ -68,8 +63,8 @@ export function NewVehicleForm({ hubs, token, onCreated }: NewVehicleFormProps) 
         void submit();
       }}
     >
-      <h3 id="new-vehicle-title">New vehicle</h3>
-      {hubs.length === 0 && <p className="muted">Register a hub first.</p>}
+      <h3 id="new-vehicle-title">{t("fleet.newVehicle")}</h3>
+      {hubs.length === 0 && <p className="muted">{t("fleet.hubFirst")}</p>}
       {formError && (
         <p role="alert" className="form-error">
           {formError}
@@ -77,13 +72,13 @@ export function NewVehicleForm({ hubs, token, onCreated }: NewVehicleFormProps) 
       )}
       <TextField
         id="vehicle-code"
-        label="Code"
+        label={t("staff.code")}
         value={code}
         onChange={setCode}
         error={fieldErrors.code}
       />
       <div className="field">
-        <label htmlFor="vehicle-type">Type</label>
+        <label htmlFor="vehicle-type">{t("staff.type")}</label>
         <select
           id="vehicle-type"
           value={type}
@@ -91,13 +86,13 @@ export function NewVehicleForm({ hubs, token, onCreated }: NewVehicleFormProps) 
         >
           {VEHICLE_TYPES.map((option) => (
             <option key={option} value={option}>
-              {TYPE_LABELS[option]}
+              {t(`vehicleType.${option}`)}
             </option>
           ))}
         </select>
       </div>
       <div className="field">
-        <label htmlFor="vehicle-hub">Hub</label>
+        <label htmlFor="vehicle-hub">{t("staff.hub")}</label>
         <select
           id="vehicle-hub"
           value={hubId}
@@ -119,7 +114,7 @@ export function NewVehicleForm({ hubs, token, onCreated }: NewVehicleFormProps) 
         )}
       </div>
       <button type="submit" className="button" disabled={submitting || hubs.length === 0}>
-        Register vehicle
+        {t("fleet.registerVehicle")}
       </button>
     </form>
   );

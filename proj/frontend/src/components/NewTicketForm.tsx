@@ -1,22 +1,10 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ApiError, type FieldErrors } from "../api/client";
 import type { Vehicle } from "../api/fleet";
 import { openTicket } from "../api/maintenance";
-import { friendlyFieldErrors, GENERIC_ERROR } from "../pages/messages";
-import {
-  DESCRIPTION_MESSAGE,
-  FAULT_CODE_MESSAGE,
-  FAULT_COVERED,
-  VEHICLE_MESSAGE,
-  VEHICLE_RETIRED,
-} from "../pages/ticketLabels";
+import { friendlyFieldErrors } from "../pages/messages";
 import { TextField } from "./TextField";
-
-const FIELD_MESSAGES = {
-  vehicleId: VEHICLE_MESSAGE,
-  faultCode: FAULT_CODE_MESSAGE,
-  description: DESCRIPTION_MESSAGE,
-};
 
 interface NewTicketFormProps {
   vehicles: Vehicle[];
@@ -29,6 +17,7 @@ interface NewTicketFormProps {
  * vehicles are not offered: they are out of the fleet for good, and the API refuses them too.
  */
 export function NewTicketForm({ vehicles, token, onCreated }: NewTicketFormProps) {
+  const { t } = useTranslation();
   const choices = vehicles.filter((vehicle) => vehicle.state !== "RETIRED");
   const [chosenVehicle, setChosenVehicle] = useState("");
   const [faultCode, setFaultCode] = useState("");
@@ -52,13 +41,19 @@ export function NewTicketForm({ vehicles, token, onCreated }: NewTicketFormProps
       onCreated();
     } catch (error) {
       if (error instanceof ApiError && error.status === 400) {
-        setFieldErrors(friendlyFieldErrors(error.fieldErrors, FIELD_MESSAGES));
+        setFieldErrors(
+          friendlyFieldErrors(error.fieldErrors, {
+            vehicleId: t("tickets.vehicleMissing"),
+            faultCode: t("tickets.faultCodeInvalid"),
+            description: t("tickets.descriptionMissing"),
+          }),
+        );
       } else if (error instanceof ApiError && error.status === 409 && error.fieldErrors.faultCode) {
-        setFieldErrors({ faultCode: FAULT_COVERED });
+        setFieldErrors({ faultCode: t("tickets.faultCovered") });
       } else if (error instanceof ApiError && error.status === 409) {
-        setFieldErrors({ vehicleId: VEHICLE_RETIRED });
+        setFieldErrors({ vehicleId: t("tickets.vehicleRetired") });
       } else {
-        setFormError(GENERIC_ERROR);
+        setFormError(t("common.genericError"));
       }
     } finally {
       setSubmitting(false);
@@ -75,15 +70,15 @@ export function NewTicketForm({ vehicles, token, onCreated }: NewTicketFormProps
         void submit();
       }}
     >
-      <h3 id="new-ticket-title">New ticket</h3>
-      {choices.length === 0 && <p className="muted">Register a vehicle first.</p>}
+      <h3 id="new-ticket-title">{t("tickets.newTicket")}</h3>
+      {choices.length === 0 && <p className="muted">{t("tickets.vehicleFirst")}</p>}
       {formError && (
         <p role="alert" className="form-error">
           {formError}
         </p>
       )}
       <div className="field">
-        <label htmlFor="ticket-vehicle">Vehicle</label>
+        <label htmlFor="ticket-vehicle">{t("staff.vehicle")}</label>
         <select
           id="ticket-vehicle"
           value={vehicleId}
@@ -106,13 +101,13 @@ export function NewTicketForm({ vehicles, token, onCreated }: NewTicketFormProps
       </div>
       <TextField
         id="ticket-fault-code"
-        label="Fault code"
+        label={t("tickets.faultCode")}
         value={faultCode}
         onChange={setFaultCode}
         error={fieldErrors.faultCode}
       />
       <div className="field">
-        <label htmlFor="ticket-description">Description</label>
+        <label htmlFor="ticket-description">{t("tickets.description")}</label>
         <textarea
           id="ticket-description"
           value={description}
@@ -129,7 +124,7 @@ export function NewTicketForm({ vehicles, token, onCreated }: NewTicketFormProps
         )}
       </div>
       <button type="submit" className="button" disabled={submitting || choices.length === 0}>
-        Open ticket
+        {t("tickets.openTicket")}
       </button>
     </form>
   );

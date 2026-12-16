@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router";
 import { getProfile } from "../api/auth";
 import { ApiError } from "../api/client";
@@ -18,6 +19,7 @@ type PageState = "loading" | "forbidden" | "ready" | "error";
  * leaves it.
  */
 export function TechnicianTicketsPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [session] = useState(loadSession);
   const [state, setState] = useState<PageState>("loading");
@@ -81,25 +83,25 @@ export function TechnicianTicketsPage() {
   const reload = () => void refresh();
 
   return (
-    <Page title="My tickets" live>
-      <PageStatus state={state} loading="Loading your tickets…" />
+    <Page title={t("technician.title")} live>
+      <PageStatus state={state} loading={t("technician.loading")} />
       {state === "ready" && (
         <>
           <div className="panel panel-table">
             <h2 id="my-tickets-title" className="visually-hidden">
-              My tickets
+              {t("technician.title")}
             </h2>
-            {tickets.length === 0 && <p className="muted">No tickets assigned to you.</p>}
-            <TableScroll label="My tickets">
+            {tickets.length === 0 && <p className="muted">{t("technician.none")}</p>}
+            <TableScroll label={t("technician.title")}>
               <table className="fleet-table" aria-labelledby="my-tickets-title">
                 <thead>
                   <tr>
-                    <th scope="col">Vehicle</th>
-                    <th scope="col">Fault</th>
-                    <th scope="col">Where</th>
-                    <th scope="col">Deadline</th>
-                    <th scope="col">State</th>
-                    <th scope="col">Work</th>
+                    <th scope="col">{t("staff.vehicle")}</th>
+                    <th scope="col">{t("staff.fault")}</th>
+                    <th scope="col">{t("technician.where")}</th>
+                    <th scope="col">{t("staff.deadline")}</th>
+                    <th scope="col">{t("staff.state")}</th>
+                    <th scope="col">{t("technician.work")}</th>
                   </tr>
                 </thead>
                 <tbody>

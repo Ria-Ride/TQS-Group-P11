@@ -1,17 +1,10 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ApiError, type FieldErrors } from "../api/client";
 import { registerHub } from "../api/fleet";
-import { CAPACITY_MESSAGE, CODE_IN_USE, CODE_MESSAGE, parseNumber } from "../pages/fleetLabels";
-import { friendlyFieldErrors, GENERIC_ERROR } from "../pages/messages";
+import { parseNumber } from "../pages/fleetLabels";
+import { friendlyFieldErrors } from "../pages/messages";
 import { TextField } from "./TextField";
-
-const FIELD_MESSAGES = {
-  code: CODE_MESSAGE,
-  name: "Enter the hub's name.",
-  latitude: "Enter a latitude between -90 and 90.",
-  longitude: "Enter a longitude between -180 and 180.",
-  capacity: CAPACITY_MESSAGE,
-};
 
 interface NewHubFormProps {
   token: string;
@@ -20,6 +13,7 @@ interface NewHubFormProps {
 
 /** US08: an operator registers a hub with its position and capacity (BR14). */
 export function NewHubForm({ token, onCreated }: NewHubFormProps) {
+  const { t } = useTranslation();
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [latitude, setLatitude] = useState("");
@@ -52,11 +46,19 @@ export function NewHubForm({ token, onCreated }: NewHubFormProps) {
       onCreated();
     } catch (error) {
       if (error instanceof ApiError && error.status === 400) {
-        setFieldErrors(friendlyFieldErrors(error.fieldErrors, FIELD_MESSAGES));
+        setFieldErrors(
+          friendlyFieldErrors(error.fieldErrors, {
+            code: t("staff.codeInvalid"),
+            name: t("fleet.nameMissing"),
+            latitude: t("fleet.latitudeInvalid"),
+            longitude: t("fleet.longitudeInvalid"),
+            capacity: t("fleet.capacityInvalid"),
+          }),
+        );
       } else if (error instanceof ApiError && error.status === 409) {
-        setFieldErrors({ code: CODE_IN_USE });
+        setFieldErrors({ code: t("staff.codeInUse") });
       } else {
-        setFormError(GENERIC_ERROR);
+        setFormError(t("common.genericError"));
       }
     } finally {
       setSubmitting(false);
@@ -73,7 +75,7 @@ export function NewHubForm({ token, onCreated }: NewHubFormProps) {
         void submit();
       }}
     >
-      <h3 id="new-hub-title">New hub</h3>
+      <h3 id="new-hub-title">{t("fleet.newHub")}</h3>
       {formError && (
         <p role="alert" className="form-error">
           {formError}
@@ -81,14 +83,14 @@ export function NewHubForm({ token, onCreated }: NewHubFormProps) {
       )}
       <TextField
         id="hub-code"
-        label="Code"
+        label={t("staff.code")}
         value={code}
         onChange={setCode}
         error={fieldErrors.code}
       />
       <TextField
         id="hub-name"
-        label="Name"
+        label={t("staff.name")}
         value={name}
         onChange={setName}
         error={fieldErrors.name}
@@ -96,7 +98,7 @@ export function NewHubForm({ token, onCreated }: NewHubFormProps) {
       <div className="field-pair">
         <TextField
           id="hub-latitude"
-          label="Latitude"
+          label={t("fleet.latitude")}
           inputMode="decimal"
           value={latitude}
           onChange={setLatitude}
@@ -104,7 +106,7 @@ export function NewHubForm({ token, onCreated }: NewHubFormProps) {
         />
         <TextField
           id="hub-longitude"
-          label="Longitude"
+          label={t("fleet.longitude")}
           inputMode="decimal"
           value={longitude}
           onChange={setLongitude}
@@ -113,14 +115,14 @@ export function NewHubForm({ token, onCreated }: NewHubFormProps) {
       </div>
       <TextField
         id="hub-capacity"
-        label="Capacity"
+        label={t("staff.capacity")}
         inputMode="numeric"
         value={capacity}
         onChange={setCapacity}
         error={fieldErrors.capacity}
       />
       <button type="submit" className="button" disabled={submitting}>
-        Register hub
+        {t("fleet.registerHub")}
       </button>
     </form>
   );

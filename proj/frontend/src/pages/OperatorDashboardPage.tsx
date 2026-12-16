@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { Link, Navigate, useNavigate } from "react-router";
 import { getProfile } from "../api/auth";
 import { ApiError } from "../api/client";
@@ -16,8 +17,7 @@ import { Bar } from "../components/Bar";
 import { Chip, TICKET_TONES } from "../components/Chip";
 import { Page, PageStatus } from "../components/Page";
 import { TableScroll } from "../components/TableScroll";
-import { STATE_LABELS } from "./fleetLabels";
-import { TICKET_STATE_LABELS } from "./ticketLabels";
+import { formatWhen } from "../i18n/format";
 
 type PageState = "loading" | "forbidden" | "ready" | "error";
 
@@ -59,6 +59,7 @@ async function loadDashboard(token: string): Promise<Dashboard> {
  * for the user; the API itself refuses them (BR23).
  */
 export function OperatorDashboardPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [session] = useState(loadSession);
   const [state, setState] = useState<PageState>("loading");
@@ -111,8 +112,8 @@ export function OperatorDashboardPage() {
   }
 
   return (
-    <Page title="Operator dashboard" live>
-      <PageStatus state={state} loading="Loading the dashboard…" />
+    <Page title={t("dashboard.title")} live>
+      <PageStatus state={state} loading={t("dashboard.loading")} />
       {state === "ready" && dashboard !== null && (
         <>
           <FleetStatus fleet={dashboard.fleet} />
@@ -134,16 +135,21 @@ const BAR_ORDER = [
 ] as const;
 
 function FleetStatus({ fleet }: { fleet: FleetOverview }) {
+  const { t } = useTranslation();
   const count = (vehicleState: VehicleState) => fleet.vehiclesByState[vehicleState] ?? 0;
   const total = BAR_ORDER.reduce((sum, vehicleState) => sum + count(vehicleState), 0);
   return (
     <div className="fleet-status">
       <div className="panel">
-        <h2 id="states-title">Vehicles per state</h2>
+        <h2 id="states-title">{t("dashboard.perState")}</h2>
         <div className="fleet-states">
           <div>
             <p className="headline">
-              <strong>{count("AVAILABLE")}</strong> of {total} available
+              <Trans
+                i18nKey="dashboard.headline"
+                values={{ available: count("AVAILABLE"), total }}
+                components={{ strong: <strong /> }}
+              />
             </p>
             {/* The table below is its legend and holds the same numbers. */}
             <div className="fleet-bar" aria-hidden="true">
@@ -152,17 +158,17 @@ function FleetStatus({ fleet }: { fleet: FleetOverview }) {
                   key={vehicleState}
                   className={`state-${vehicleState}`}
                   style={{ flexGrow: count(vehicleState) }}
-                  title={`${STATE_LABELS[vehicleState]}: ${count(vehicleState)}`}
+                  title={`${t(`vehicleState.${vehicleState}`)}: ${count(vehicleState)}`}
                 />
               ))}
             </div>
           </div>
-          <TableScroll label="Vehicles per state">
+          <TableScroll label={t("dashboard.perState")}>
             <table className="fleet-table state-table" aria-labelledby="states-title">
               <thead>
                 <tr>
-                  <th scope="col">State</th>
-                  <th scope="col">Vehicles</th>
+                  <th scope="col">{t("staff.state")}</th>
+                  <th scope="col">{t("staff.vehicles")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -170,7 +176,7 @@ function FleetStatus({ fleet }: { fleet: FleetOverview }) {
                   <tr key={vehicleState}>
                     <td>
                       <span className={`swatch state-${vehicleState}`} aria-hidden="true" />
-                      {STATE_LABELS[vehicleState]}
+                      {t(`vehicleState.${vehicleState}`)}
                     </td>
                     <td>{count(vehicleState)}</td>
                   </tr>
@@ -181,20 +187,20 @@ function FleetStatus({ fleet }: { fleet: FleetOverview }) {
         </div>
       </div>
       <div className="panel panel-table">
-        <h2 id="hubs-title">Hubs</h2>
-        {fleet.hubs.length === 0 && <p className="muted">No hubs yet.</p>}
-        <TableScroll label="Hubs">
+        <h2 id="hubs-title">{t("staff.hubs")}</h2>
+        {fleet.hubs.length === 0 && <p className="muted">{t("staff.noHubs")}</p>}
+        <TableScroll label={t("staff.hubs")}>
           <table className="fleet-table" aria-labelledby="hubs-title">
             <thead>
               <tr>
-                <th scope="col">Code</th>
-                <th scope="col">Name</th>
-                <th scope="col">Vehicles</th>
-                <th scope="col">Available</th>
-                <th scope="col">Reserved</th>
-                <th scope="col">Maintenance</th>
-                <th scope="col">Deactivated</th>
-                <th scope="col">Status</th>
+                <th scope="col">{t("staff.code")}</th>
+                <th scope="col">{t("staff.name")}</th>
+                <th scope="col">{t("staff.vehicles")}</th>
+                <th scope="col">{t("vehicleState.AVAILABLE")}</th>
+                <th scope="col">{t("vehicleState.RESERVED")}</th>
+                <th scope="col">{t("vehicleState.MAINTENANCE")}</th>
+                <th scope="col">{t("vehicleState.DEACTIVATED")}</th>
+                <th scope="col">{t("dashboard.status")}</th>
               </tr>
             </thead>
             <tbody>
@@ -211,6 +217,7 @@ function FleetStatus({ fleet }: { fleet: FleetOverview }) {
 
 /** BR14, BR24: the flags are written out, so they do not rely on colour alone. */
 function HubRow({ hub }: { hub: HubStatus }) {
+  const { t } = useTranslation();
   const count = (vehicleState: VehicleState) => hub.vehiclesByState[vehicleState] ?? 0;
   return (
     <tr>
@@ -225,37 +232,38 @@ function HubRow({ hub }: { hub: HubStatus }) {
       <td>{count("MAINTENANCE")}</td>
       <td>{count("DEACTIVATED")}</td>
       <td>
-        {hub.nearlyEmpty && <Chip tone="warn">Nearly empty</Chip>}
-        {hub.full && <Chip tone="bad">Full</Chip>}
+        {hub.nearlyEmpty && <Chip tone="warn">{t("dashboard.nearlyEmpty")}</Chip>}
+        {hub.full && <Chip tone="bad">{t("dashboard.full")}</Chip>}
       </td>
     </tr>
   );
 }
 
 function OpenTickets({ dashboard }: { dashboard: Dashboard }) {
+  const { t, i18n } = useTranslation();
   const codeOf = (vehicleId: string) =>
     dashboard.vehicles.find((vehicle) => vehicle.id === vehicleId)?.code ?? vehicleId;
   const technicianOf = (ticket: Ticket) => {
-    if (ticket.technicianId === null) return "Not assigned";
+    if (ticket.technicianId === null) return t("staff.notAssigned");
     return dashboard.technicians.find((tech) => tech.id === ticket.technicianId)?.name ?? "—";
   };
 
   return (
     <div className="panel panel-table">
       <div className="panel-header">
-        <h2 id="tickets-title">Open tickets</h2>
-        <Link to="/operator/tickets">Manage tickets</Link>
+        <h2 id="tickets-title">{t("staff.openTickets")}</h2>
+        <Link to="/operator/tickets">{t("dashboard.manageTickets")}</Link>
       </div>
-      {dashboard.tickets.length === 0 && <p className="muted">No open tickets.</p>}
-      <TableScroll label="Open tickets">
+      {dashboard.tickets.length === 0 && <p className="muted">{t("staff.noOpenTickets")}</p>}
+      <TableScroll label={t("staff.openTickets")}>
         <table className="fleet-table" aria-labelledby="tickets-title">
           <thead>
             <tr>
-              <th scope="col">Vehicle</th>
-              <th scope="col">Fault</th>
-              <th scope="col">State</th>
-              <th scope="col">Deadline</th>
-              <th scope="col">Technician</th>
+              <th scope="col">{t("staff.vehicle")}</th>
+              <th scope="col">{t("staff.fault")}</th>
+              <th scope="col">{t("staff.state")}</th>
+              <th scope="col">{t("staff.deadline")}</th>
+              <th scope="col">{t("staff.technician")}</th>
             </tr>
           </thead>
           <tbody>
@@ -264,13 +272,15 @@ function OpenTickets({ dashboard }: { dashboard: Dashboard }) {
                 <td>{codeOf(ticket.vehicleId)}</td>
                 <td>{ticket.faultCode}</td>
                 <td>
-                  <Chip tone={TICKET_TONES[ticket.state]}>{TICKET_STATE_LABELS[ticket.state]}</Chip>
+                  <Chip tone={TICKET_TONES[ticket.state]}>
+                    {t(`ticketState.${ticket.state}`)}
+                  </Chip>
                 </td>
                 <td>
                   <time dateTime={ticket.slaDeadline}>
-                    {new Date(ticket.slaDeadline).toLocaleString()}
+                    {formatWhen(ticket.slaDeadline, i18n.language)}
                   </time>
-                  {ticket.breached && <Chip tone="bad">Late</Chip>}
+                  {ticket.breached && <Chip tone="bad">{t("staff.late")}</Chip>}
                 </td>
                 <td>{technicianOf(ticket)}</td>
               </tr>
