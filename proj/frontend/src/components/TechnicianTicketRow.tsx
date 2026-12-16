@@ -3,8 +3,8 @@ import { ApiError } from "../api/client";
 import { closeTicket, startTicket, type TechnicianTicket } from "../api/maintenance";
 import { GENERIC_ERROR } from "../pages/messages";
 import {
+  CANNOT_CLOSE,
   CANNOT_START,
-  NOT_STARTED,
   NOT_THEIR_TICKET,
   TICKET_STATE_LABELS,
   WORK_DONE_MAX,
@@ -63,7 +63,7 @@ export function TechnicianTicketRow({ ticket, token, onChanged }: TechnicianTick
 
   const start = () => run(() => startTicket(ticket.id, token), CANNOT_START, GENERIC_ERROR);
   const close = () =>
-    run(() => closeTicket(ticket.id, workDone, token), NOT_STARTED, WORK_DONE_MESSAGE);
+    run(() => closeTicket(ticket.id, workDone, token), CANNOT_CLOSE, WORK_DONE_MESSAGE);
 
   return (
     <tr>
