@@ -278,7 +278,7 @@ A vehicle is **bookable** only in Available (BR2), and then only if its battery 
 | Maintenance | Available | A technician closes a ticket, or a ticket is cancelled | No other ticket is open for the vehicle |
 | Available | InTransit | Operator starts moving the vehicle to another hub | No active booking |
 | InTransit | Available | Operator confirms arrival | Destination hub has a free slot |
-| Deactivated, Available, Maintenance | Retired | Operator retires the vehicle | No active booking; retirement is final |
+| Deactivated, Available, Maintenance | Retired | Operator retires the vehicle | No active booking; retirement is final, so the open tickets of the vehicle are cancelled |
 
 Activation always leads to Available; a vehicle never resumes an earlier state. Vehicles cannot be deactivated while Reserved or InUse: the booking has to be cancelled or ended first.
 
@@ -310,8 +310,9 @@ stateDiagram-v2
   Assigned --> Assigned : operator assigns another field technician
   Assigned --> InProgress : technician starts the job
   InProgress --> Closed : technician records the work and closes
-  Open --> Cancelled : false alarm or duplicate
-  Assigned --> Cancelled : false alarm or duplicate
+  Open --> Cancelled : false alarm, duplicate or vehicle retired
+  Assigned --> Cancelled : false alarm, duplicate or vehicle retired
+  InProgress --> Cancelled : vehicle retired
   Closed --> [*]
   Cancelled --> [*]
 ```

@@ -287,6 +287,21 @@ class TicketPersistenceAdapterIT {
     assertThat(tickets.findOpenFor(UUID.randomUUID(), BRAKE_WEAR)).isEmpty();
   }
 
+  /** KAN-2398: the tickets cancelled when the vehicle is retired. */
+  @Test
+  void findOpenOf_returnsEveryOpenTicketOfTheVehicleAndNoFinishedOne() {
+    MaintenanceTicket open = fromFault(BRAKE_WEAR);
+    MaintenanceTicket started =
+        fromFault(LOW_TYRE_PRESSURE).assignTo(technician()).start(TECHNICIAN_ID);
+    tickets.save(open);
+    tickets.save(started);
+    tickets.save(finished(TicketState.CLOSED, FaultCode.of("FLAT_TYRE")));
+    tickets.save(finished(TicketState.CANCELLED, FaultCode.of("BROKEN_BASKET")));
+
+    assertThat(tickets.findOpenOf(VEHICLE_ID)).containsExactlyInAnyOrder(open, started);
+    assertThat(tickets.findOpenOf(UUID.randomUUID())).isEmpty();
+  }
+
   /** BR19: the operator sees the most urgent ticket first; finished ones are not listed. */
   @Test
   void findOpen_listsOnlyOpenTicketsByDeadline() {
