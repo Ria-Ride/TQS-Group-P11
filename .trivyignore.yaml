@@ -90,6 +90,33 @@ vulnerabilities:
   - {id: CVE-2026-97054, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
   - {id: CVE-2026-111943, paths: *gosu, statement: *gosu-reason, expired_at: *gosu-review}
 
+  # proj/prometheus and proj/grafana (KAN-2507): Go standard library 1.27.3/1.27.4 and
+  # golang.org/x/net 0.62.0/0.63.0 in the upstream binaries, fixed in Go 1.27.5 and x/net 0.64.0
+  # (2026-12-08). No release ships the fix yet: prom/prometheus:v3.17.0 (republished 2026-12-11)
+  # still has Go 1.27.4, and the newest Grafana releases (13.4.0, 13.3.3, 13.2.8) are from the day
+  # of the fix. The same ids are accepted for gosu above; these entries cover other files, with
+  # their own reason and an earlier review date.
+  - id: CVE-2026-97044
+    paths: &observability
+      - "bin/prometheus"
+      - "bin/promtool"
+      - "usr/share/grafana/bin/grafana"
+      - "usr/share/grafana/data/plugins-bundled/*/*"
+    statement: &observability-reason >-
+      Denial of service through oversized hostnames, HTTP trailers or Content-Type and
+      Content-Disposition headers, and an HTTPS proxy flaw. Prometheus publishes no port: it is
+      reached only inside the Compose network and scrapes only the backend, through no proxy.
+      Grafana's port is published, but the VM is only reachable from the UA network or the UA VPN,
+      and Grafana only shows our dashboards; its only data source is Prometheus, so the other
+      bundled plugins never run. The worst case is that the monitoring stops until restarted; the
+      application itself is not affected. Remove when Grafana 13.4.1 and a Prometheus build with Go
+      1.27.5 are out, by bumping the versions in their Dockerfiles.
+    expired_at: &observability-review 2027-01-15
+  - {id: CVE-2026-97047, paths: *observability, statement: *observability-reason, expired_at: *observability-review}
+  - {id: CVE-2026-97048, paths: *observability, statement: *observability-reason, expired_at: *observability-review}
+  - {id: CVE-2026-97049, paths: *observability, statement: *observability-reason, expired_at: *observability-review}
+  - {id: CVE-2026-97053, paths: *observability, statement: *observability-reason, expired_at: *observability-review}
+
 misconfigurations:
   # LOW, reported for the three Dockerfiles. Docker Compose defines the health check of each
   # service (docker-compose.yml), where the start-up order of the stack depends on it; a second one
