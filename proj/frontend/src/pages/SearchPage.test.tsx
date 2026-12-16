@@ -32,6 +32,7 @@ const hub03: Hub = {
   longitude: -8.6538,
   capacity: 10,
   vehiclesHeld: 2,
+  vehiclesAvailable: 2,
 };
 
 const hub05: Hub = {
@@ -42,6 +43,7 @@ const hub05: Hub = {
   longitude: -8.6524,
   capacity: 10,
   vehiclesHeld: 0,
+  vehiclesAvailable: 0,
 };
 
 function found(code: string, overrides: Partial<HubVehicle> = {}): HubVehicle {
@@ -355,12 +357,13 @@ describe("vehicle search page", () => {
       "href",
       "https://www.openstreetmap.org/copyright",
     );
-    expect(map.getByRole("button", { name: "Canal Central, 2 vehicles" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(
+      map.getByRole("button", { name: "Canal Central, 2 vehicles available" }),
+    ).toHaveAttribute("aria-pressed", "true");
 
-    await userEvent.setup().click(map.getByRole("button", { name: "Hotel Ria Azul, 0 vehicles" }));
+    await userEvent
+      .setup()
+      .click(map.getByRole("button", { name: "Hotel Ria Azul, no vehicle available" }));
 
     await waitFor(() =>
       expect(searchHubVehicles).toHaveBeenLastCalledWith(
@@ -381,7 +384,9 @@ describe("vehicle search page", () => {
     fireEvent.error(tile);
 
     expect(tile).not.toBeVisible();
-    expect(within(map).getByRole("button", { name: "Canal Central, 2 vehicles" })).toBeVisible();
+    expect(
+      within(map).getByRole("button", { name: "Canal Central, 2 vehicles available" }),
+    ).toBeVisible();
   });
 
   it("shows no map for a single hub, where there is nothing to choose", async () => {

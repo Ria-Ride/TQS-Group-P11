@@ -126,6 +126,7 @@ function hub(code: string, name: string): Hub {
     longitude: -8.65,
     capacity: 10,
     vehiclesHeld: 0,
+    vehiclesAvailable: 0,
   };
 }
 
