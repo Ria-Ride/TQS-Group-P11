@@ -16,6 +16,8 @@ import {
   type Ticket,
 } from "../api/maintenance";
 import { loadSession, saveSession } from "../auth/session";
+import i18n from "../i18n";
+import { formatWhen } from "../i18n/format";
 import { renderApp } from "../test/renderApp";
 
 vi.mock("../api/auth");
@@ -297,12 +299,12 @@ describe("operator dashboard", () => {
     expect(rows[0][0]).toBe("scooter-0007");
     expect(rows[0][1]).toBe("BROKEN_BASKET");
     expect(rows[0][2]).toBe("Assigned");
-    expect(rows[0][3]).toContain(new Date(basket.slaDeadline).toLocaleString());
+    expect(rows[0][3]).toContain(formatWhen(basket.slaDeadline, "en"));
     expect(rows[0][4]).toBe("Tiago Lopes");
     expect(rows[1][0]).toBe("bike-0009");
     expect(rows[1][1]).toBe("BRAKE_WEAR");
     expect(rows[1][2]).toBe("Open");
-    expect(rows[1][3]).toContain(new Date(brakes.slaDeadline).toLocaleString());
+    expect(rows[1][3]).toContain(formatWhen(brakes.slaDeadline, "en"));
     expect(rows[1][4]).toBe("Not assigned");
   });
 
@@ -325,6 +327,40 @@ describe("operator dashboard", () => {
     expect(await screen.findByRole("link", { name: "Manage tickets" })).toHaveAttribute(
       "href",
       "/operator/tickets",
+    );
+  });
+
+  // ------------------------------------------------------------- language (KAN-2432)
+
+  it("is all in the language of the user, dates included", async () => {
+    await i18n.changeLanguage("pt");
+    openAs("OPERATOR");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Painel do operador" }),
+    ).toBeInTheDocument();
+    expect(await bodyRows("Veículos por estado")).toContainEqual(["Em manutenção", "5"]);
+    const headline = (_: string, element: Element | null) =>
+      element?.tagName === "P" && element.textContent === "7 de 16 disponíveis";
+    expect(screen.getByText(headline)).toBeInTheDocument();
+    const both = await row("Pontos", "hub-03");
+    expect(both.getByText("Quase vazio")).toBeInTheDocument();
+    expect(both.getByText("Cheio")).toBeInTheDocument();
+    const late = await row("Pedidos abertos", "BROKEN_BASKET");
+    expect(late.getByText("Atribuído")).toBeInTheDocument();
+    expect(late.getByText("Atrasado")).toBeInTheDocument();
+    expect(late.getByText(formatWhen(basket.slaDeadline, "pt"))).toBeInTheDocument();
+    const open = await row("Pedidos abertos", "BRAKE_WEAR");
+    expect(open.getByText("Não atribuído")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Gerir pedidos" })).toBeInTheDocument();
+  });
+
+  it("tells a tourist in their language that they have no access", async () => {
+    await i18n.changeLanguage("de");
+    openAs("END_USER");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Du hast keinen Zugriff auf diese Seite.",
     );
   });
 });

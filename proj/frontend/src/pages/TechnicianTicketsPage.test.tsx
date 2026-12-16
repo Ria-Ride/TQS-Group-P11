@@ -11,6 +11,7 @@ import {
   type Ticket,
 } from "../api/maintenance";
 import { loadSession, saveSession } from "../auth/session";
+import { formatWhen } from "../i18n/format";
 import { renderApp } from "../test/renderApp";
 
 vi.mock("../api/auth");
@@ -141,7 +142,7 @@ describe("technician tickets page", () => {
     const atHub = await ticketRow("BRAKE_WEAR");
     expect(atHub.getByRole("cell", { name: "bike-0009" })).toBeInTheDocument();
     expect(atHub.getByText("hub-03 · Canal Central")).toBeInTheDocument();
-    expect(atHub.getByText(new Date(brakes.slaDeadline).toLocaleString())).toBeInTheDocument();
+    expect(atHub.getByText(formatWhen(brakes.slaDeadline, "en"))).toBeInTheDocument();
     expect(atHub.getByText("Assigned")).toBeInTheDocument();
 
     const riding = await ticketRow("FLAT_TIRE");
@@ -257,6 +258,34 @@ describe("technician tickets page", () => {
 
     expect(await row.findByRole("alert")).toHaveTextContent(
       "Start the work before closing the ticket.",
+    );
+  });
+
+  // ------------------------------------------------------------- language (KAN-2432)
+
+  it("offers the language and then shows the whole page in it", async () => {
+    const user = userEvent.setup();
+    vi.mocked(startTicket).mockRejectedValue(new ApiError(403, {}));
+    openAsTechnician();
+    await myTicketsTable();
+
+    await user.selectOptions(screen.getByRole("combobox", { name: "Language" }), "pt");
+
+    expect(screen.getByRole("heading", { level: 1, name: "Os meus pedidos" })).toBeInTheDocument();
+    const table = within(screen.getByRole("table", { name: "Os meus pedidos" }));
+    const late = within(table.getByRole("row", { name: /BRAKE_WEAR/ }));
+    expect(late.getByText("Atrasado")).toBeInTheDocument();
+    expect(late.getByText("Atribuído")).toBeInTheDocument();
+    expect(late.getByText(formatWhen(brakes.slaDeadline, "pt"))).toBeInTheDocument();
+    const started = within(table.getByRole("row", { name: /FLAT_TIRE/ }));
+    expect(started.getByText("Em curso")).toBeInTheDocument();
+    expect(started.getByRole("textbox", { name: "Trabalho feito" })).toBeInTheDocument();
+    expect(started.getByRole("button", { name: "Fechar" })).toBeInTheDocument();
+
+    await user.click(late.getByRole("button", { name: "Iniciar" }));
+
+    expect(await late.findByRole("alert")).toHaveTextContent(
+      "Este pedido está atribuído a outro técnico.",
     );
   });
 });

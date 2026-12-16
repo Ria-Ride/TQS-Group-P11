@@ -15,6 +15,7 @@ import {
   type Vehicle,
 } from "../api/fleet";
 import { loadSession, saveSession } from "../auth/session";
+import { formatWhen } from "../i18n/format";
 import { renderApp } from "../test/renderApp";
 
 vi.mock("../api/auth");
@@ -373,5 +374,46 @@ describe("fleet page", () => {
       expect.stringContaining("Deactivated → Available"),
     ]);
     expect(vehicleHistory).toHaveBeenCalledWith(bike.id, TOKEN);
+  });
+
+  // ------------------------------------------------------------- language (KAN-2432)
+
+  it("offers the language and then shows the whole page in it", async () => {
+    const user = userEvent.setup();
+    vi.mocked(changeCapacity).mockRejectedValue(new ApiError(409, { capacity: "below held" }));
+    vi.mocked(vehicleHistory).mockResolvedValue([
+      { from: null, to: "DEACTIVATED", at: "2026-11-20T10:00:00Z" },
+    ]);
+    openAs("OPERATOR");
+    await screen.findByRole("table", { name: "Hubs" });
+
+    await user.selectOptions(screen.getByRole("combobox", { name: "Language" }), "pt");
+
+    expect(screen.getByRole("heading", { level: 1, name: "Frota" })).toBeInTheDocument();
+    const hubs = within(screen.getByRole("table", { name: "Pontos" }));
+    const hub = within(hubs.getByRole("row", { name: /hub-03/ }));
+    expect(hub.getByRole("cell", { name: "1 de 10" })).toBeInTheDocument();
+    const vehicles = within(screen.getByRole("table", { name: "Veículos" }));
+    const bikeRow = within(vehicles.getByRole("row", { name: /bike-0009/ }));
+    expect(bikeRow.getByText("Bicicleta elétrica")).toBeInTheDocument();
+    expect(bikeRow.getByText("Desativado")).toBeInTheDocument();
+    expect(bikeRow.getByRole("button", { name: "Ativar" })).toBeInTheDocument();
+    expect(bikeRow.getByRole("button", { name: "Retirar" })).toBeInTheDocument();
+    expect(screen.getByRole("form", { name: "Novo ponto" })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("form", { name: "Novo veículo" })).getByRole("button", {
+        name: "Registar veículo",
+      }),
+    ).toBeInTheDocument();
+
+    await user.click(hub.getByRole("button", { name: "Guardar" }));
+    expect(await hub.findByRole("alert")).toHaveTextContent(
+      "O ponto tem mais veículos do que isso.",
+    );
+
+    await user.click(bikeRow.getByRole("button", { name: "Histórico" }));
+    const history = await bikeRow.findByRole("list", { name: "Histórico de bike-0009" });
+    expect(history).toHaveTextContent("Novo → Desativado");
+    expect(history).toHaveTextContent(formatWhen("2026-11-20T10:00:00Z", "pt"));
   });
 });
