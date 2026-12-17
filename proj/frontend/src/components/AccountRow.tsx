@@ -5,7 +5,21 @@ import { ASSIGNABLE_ROLES, ROLE_LABELS } from "../pages/roles";
 import { GENERIC_ERROR } from "../pages/messages";
 import { Chip } from "./Chip";
 
-const TICKETS_IN_PROGRESS = "This technician has tickets in progress. They must close them first.";
+/** The changes the API refuses on a field (409), with what has to happen first. */
+const REFUSALS: Record<string, string> = {
+  tickets: "This technician has tickets in progress. They must close them first.", // KAN-2396
+  ride: "This tourist has a ride in progress. They must end it first.", // KAN-2397
+};
+
+function messageFor(failure: unknown): string {
+  if (failure instanceof ApiError) {
+    const field = Object.keys(REFUSALS).find((name) => name in failure.fieldErrors);
+    if (field !== undefined) {
+      return REFUSALS[field];
+    }
+  }
+  return GENERIC_ERROR;
+}
 
 interface AccountRowProps {
   account: Account;
@@ -34,8 +48,7 @@ export function AccountRow({ account, token, onChanged }: AccountRowProps) {
     try {
       onChanged(await change());
     } catch (failure: unknown) {
-      const ticketsInProgress = failure instanceof ApiError && "tickets" in failure.fieldErrors;
-      setError(ticketsInProgress ? TICKETS_IN_PROGRESS : GENERIC_ERROR);
+      setError(messageFor(failure));
     } finally {
       setBusy(false);
     }
