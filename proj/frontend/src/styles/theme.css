@@ -1587,9 +1587,41 @@ input:is([type="radio"], [type="checkbox"]) {
   gap: 16px;
 }
 
+/*
+ * KAN-2501: the map is not squeezed into the filter column. It takes the width of the results
+ * column, above the vehicles, and is wider than tall; its height leaves the list in sight.
+ */
+.search-map .hub-map {
+  max-width: none;
+}
+
+.search-map .hub-area {
+  aspect-ratio: auto;
+  height: clamp(300px, 45vh, 480px);
+}
+
 @media (min-width: 960px) {
   .search-layout {
     grid-template-columns: 350px minmax(0, 1fr);
+  }
+
+  .search-layout:has(> .search-map) {
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "filters map"
+      "filters results";
+  }
+
+  .search-layout:has(> .search-map) > .search-filters {
+    grid-area: filters;
+  }
+
+  .search-layout:has(> .search-map) > .search-map {
+    grid-area: map;
+  }
+
+  .search-layout:has(> .search-map) > .stack {
+    grid-area: results;
   }
 }
 
@@ -1603,12 +1635,20 @@ input:is([type="radio"], [type="checkbox"]) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .search-filters > :is(:first-child, .hub-map) {
+  .search-filters > :first-child {
     grid-column: 1 / -1;
   }
+}
 
-  .search-filters .hub-map {
+/* On a phone the map stays the small square it was. */
+@media (max-width: 719px) {
+  .search-map .hub-map {
     max-width: 260px;
+  }
+
+  .search-map .hub-area {
+    aspect-ratio: 1;
+    height: auto;
   }
 }
 

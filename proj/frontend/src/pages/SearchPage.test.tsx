@@ -350,6 +350,14 @@ describe("vehicle search page", () => {
     );
   });
 
+  it("shows the map outside the narrow column of the filters (KAN-2501)", async () => {
+    openSearch([hub03, hub05], []);
+
+    const map = await screen.findByRole("group", { name: "Map of the hubs" });
+
+    expect(screen.getByRole("form", { name: "Search" })).not.toContainElement(map);
+  });
+
   it("searches the hub chosen on the map, and the hub list follows it", async () => {
     openSearch([hub03, hub05], []);
     const map = within(await screen.findByRole("group", { name: "Map of the hubs" }));
