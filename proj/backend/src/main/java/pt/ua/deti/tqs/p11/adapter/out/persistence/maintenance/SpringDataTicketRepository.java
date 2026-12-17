@@ -14,6 +14,8 @@ interface SpringDataTicketRepository extends JpaRepository<TicketJpaEntity, UUID
   Optional<TicketJpaEntity> findFirstByVehicleIdAndFaultCodeAndStateIn(
       UUID vehicleId, String faultCode, Collection<TicketState> states);
 
+  List<TicketJpaEntity> findByVehicleIdAndStateIn(UUID vehicleId, Collection<TicketState> states);
+
   List<TicketJpaEntity> findByStateInOrderBySlaDeadlineAsc(Collection<TicketState> states);
 
   /** US11: uses the index on (technician_id, sla_deadline) of V9. */
@@ -21,6 +23,8 @@ interface SpringDataTicketRepository extends JpaRepository<TicketJpaEntity, UUID
       UUID technicianId, Collection<TicketState> states);
 
   boolean existsByVehicleIdAndStateIn(UUID vehicleId, Collection<TicketState> states);
+
+  boolean existsByTechnicianIdAndState(UUID technicianId, TicketState state);
 
   List<TicketJpaEntity> findByClosedAtGreaterThanEqualAndClosedAtLessThan(Instant from, Instant to);
 }

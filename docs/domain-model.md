@@ -278,7 +278,7 @@ A vehicle is **bookable** only in Available (BR2), and then only if its battery 
 | Maintenance | Available | A technician closes a ticket, or a ticket is cancelled | No other ticket is open for the vehicle |
 | Available | InTransit | Operator starts moving the vehicle to another hub | No active booking |
 | InTransit | Available | Operator confirms arrival | Destination hub has a free slot |
-| Deactivated, Available, Maintenance | Retired | Operator retires the vehicle | No active booking; retirement is final |
+| Deactivated, Available, Maintenance | Retired | Operator retires the vehicle | No active booking; retirement is final, so the open tickets of the vehicle are cancelled |
 
 Activation always leads to Available; a vehicle never resumes an earlier state. Vehicles cannot be deactivated while Reserved or InUse: the booking has to be cancelled or ended first.
 
@@ -310,13 +310,14 @@ stateDiagram-v2
   Assigned --> Assigned : operator assigns another field technician
   Assigned --> InProgress : technician starts the job
   InProgress --> Closed : technician records the work and closes
-  Open --> Cancelled : false alarm or duplicate
-  Assigned --> Cancelled : false alarm or duplicate
+  Open --> Cancelled : false alarm, duplicate or vehicle retired
+  Assigned --> Cancelled : false alarm, duplicate or vehicle retired
+  InProgress --> Cancelled : vehicle retired
   Closed --> [*]
   Cancelled --> [*]
 ```
 
-A ticket is **open** while it is Open, Assigned or InProgress. A vehicle has at most one open ticket per fault code (BR20): the simulator repeats the current fault in every reading, and only the first reading opens a ticket; a manual ticket for a fault already covered is refused, with the id of the open ticket. A different fault opens a ticket of its own. A Retired vehicle gets no ticket. The SLA deadline is the opening time plus the contracted repair time, 24 hours by default (BR19). Only an active OPERATOR with `fieldTechnician` set can be assigned, and a ticket can be reassigned until the job starts (BR20).
+A ticket is **open** while it is Open, Assigned or InProgress. A vehicle has at most one open ticket per fault code (BR20): the simulator repeats the current fault in every reading, and only the first reading opens a ticket; a manual ticket for a fault already covered is refused, with the id of the open ticket. A different fault opens a ticket of its own. A Retired vehicle gets no ticket. The SLA deadline is the opening time plus the contracted repair time, 24 hours by default (BR19). Only an active OPERATOR with `fieldTechnician` set can be assigned, and a ticket can be reassigned until the job starts (BR20). Once it has started, the technician must close it: until then their account cannot be deactivated or stop being a field technician.
 
 Only the assigned technician starts the job and closes the ticket. Closing needs a non-empty record of the work done, and keeps it with the closing time; the time to repair is from opening to closing (BR19). Missing the SLA deadline does not change the state; it marks the ticket as breached for the KPIs and alerts: an open ticket once now is past its deadline, a closed one if it was closed after it (closed exactly at the deadline is on time). When a ticket is closed or cancelled, the vehicle leaves Maintenance only if no other ticket is open for it (BR20); a vehicle that is InUse or Deactivated keeps its state.
 

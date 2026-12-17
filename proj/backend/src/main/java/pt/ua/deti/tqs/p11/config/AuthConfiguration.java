@@ -13,6 +13,7 @@ import pt.ua.deti.tqs.p11.application.auth.RegisterGuestUseCase;
 import pt.ua.deti.tqs.p11.application.user.AccountAdministrationUseCase;
 import pt.ua.deti.tqs.p11.application.user.GetUserProfileUseCase;
 import pt.ua.deti.tqs.p11.application.user.PasswordHasher;
+import pt.ua.deti.tqs.p11.application.user.TicketsInProgress;
 import pt.ua.deti.tqs.p11.application.user.UserRepository;
 
 /** Wires the authentication use cases to their adapters (ports and adapters). */
@@ -55,7 +56,8 @@ class AuthConfiguration {
 
   @Bean
   AccountAdministrationUseCase accountAdministrationUseCase(
-      UserRepository users, PasswordHasher passwordHasher) {
-    return new AccountAdministrationUseCase(users, passwordHasher, UUID::randomUUID);
+      UserRepository users, PasswordHasher passwordHasher, TicketsInProgress ticketsInProgress) {
+    return new AccountAdministrationUseCase(
+        users, passwordHasher, ticketsInProgress, UUID::randomUUID);
   }
 }

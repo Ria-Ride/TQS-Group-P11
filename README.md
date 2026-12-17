@@ -96,7 +96,7 @@ a reading is only applied to a vehicle the platform knows.
 | `APP_TELEMETRY_CLIENT_ID` | generated | MQTT client id; unique per broker |
 | `APP_TELEMETRY_FLEET_ID` | `fleet-01` | The only fleet the platform listens to |
 | `APP_DEMO_SEED_FLEET` | `false` (Compose: `true`) | Register the simulator's hubs and vehicles at start-up. Set both this and `APP_TELEMETRY_ENABLED` to `false` in `.env` for a run that must start with an empty fleet |
-| `SIMULATOR_VERSION`, `SIMULATOR_SCENARIO_FILE` | `1.1.0`, `ria-ride.yml` | Which simulator release and scenario Compose runs |
+| `SIMULATOR_VERSION`, `SIMULATOR_SCENARIO_FILE` | `1.1.1`, `ria-ride.yml` | Which simulator release and scenario Compose runs |
 
 **Commands to vehicles (US04).** When a ride starts, the backend sends the vehicle an `unlock`
 command on `fleet/{fleetId}/vehicles/{vehicleId}/commands/unlock` (QoS 1, not retained), as in the
@@ -247,8 +247,8 @@ Only for `ADMIN`. Responses never include the password.
 | --- | --- | --- | --- |
 | `GET /admin/users` | — | `200`, ordered by name | — |
 | `POST /admin/users` | `name`, `email`, `password`, `role`, `fieldTechnician` (optional, default `false`) | `201` | `400` invalid field, `409` e-mail in use or role `ADMIN` |
-| `PATCH /admin/users/{id}/role` | `role`, `fieldTechnician` (optional, default `false`) | `200` | `400` invalid field, `404` unknown account, `409` admin account or role `ADMIN` |
-| `PATCH /admin/users/{id}/status` | `active` | `200` | `400` missing `active`, `404` unknown account, `409` admin account |
+| `PATCH /admin/users/{id}/role` | `role`, `fieldTechnician` (optional, default `false`) | `200` | `400` invalid field, `404` unknown account, `409` admin account, role `ADMIN`, or (on `tickets`) a technician with tickets in progress who would stop being one |
+| `PATCH /admin/users/{id}/status` | `active` | `200` | `400` missing `active`, `404` unknown account, `409` admin account, or (on `tickets`) deactivating a technician with tickets in progress |
 
 Each returns `{ "id", "name", "email", "role", "fieldTechnician", "active" }`. Only an `OPERATOR`
 can be a field technician (BR20, also enforced by a database constraint). Admin accounts cannot be

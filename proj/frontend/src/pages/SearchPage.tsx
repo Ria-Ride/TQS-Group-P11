@@ -337,6 +337,8 @@ export function SearchPage() {
           )
         : await startRide({ vehicleId: chosen.id, plannedEnd, paymentToken: card }, token);
       setRide({ booking, vehicleCode: chosen.code });
+      // The vehicle is InUse or Reserved now, so the list on the page is out of date (BR2).
+      setSearchRound((round) => round + 1);
     } catch (failure: unknown) {
       if (failure instanceof ApiError && failure.status === 401) {
         logInAgain();

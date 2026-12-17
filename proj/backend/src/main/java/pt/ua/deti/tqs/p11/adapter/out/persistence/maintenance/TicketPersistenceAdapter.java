@@ -57,6 +57,13 @@ class TicketPersistenceAdapter implements TicketRepository {
   }
 
   @Override
+  public List<MaintenanceTicket> findOpenOf(UUID vehicleId) {
+    return repository.findByVehicleIdAndStateIn(vehicleId, OPEN_STATES).stream()
+        .map(TicketJpaEntity::toDomain)
+        .toList();
+  }
+
+  @Override
   public List<MaintenanceTicket> findOpen() {
     return repository.findByStateInOrderBySlaDeadlineAsc(OPEN_STATES).stream()
         .map(TicketJpaEntity::toDomain)
@@ -75,6 +82,11 @@ class TicketPersistenceAdapter implements TicketRepository {
   @Override
   public boolean existsOpenFor(UUID vehicleId) {
     return repository.existsByVehicleIdAndStateIn(vehicleId, OPEN_STATES);
+  }
+
+  @Override
+  public boolean existsInProgressAssignedTo(UUID technicianId) {
+    return repository.existsByTechnicianIdAndState(technicianId, TicketState.IN_PROGRESS);
   }
 
   @Override

@@ -92,8 +92,15 @@ public class VehicleLifecycleUseCase {
         });
   }
 
+  /** BR16: retirement is final, so the vehicle's open tickets are cancelled with it. */
   public Vehicle retire(UUID vehicleId) {
-    return change(vehicleId, Vehicle::retire);
+    return change(
+        vehicleId,
+        vehicle -> {
+          Vehicle retired = vehicle.retire();
+          openTickets.cancelFor(vehicleId);
+          return retired;
+        });
   }
 
   /**

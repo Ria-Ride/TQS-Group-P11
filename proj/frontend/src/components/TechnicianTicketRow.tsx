@@ -65,7 +65,7 @@ export function TechnicianTicketRow({ ticket, token, onChanged }: TechnicianTick
   const close = () =>
     run(
       () => closeTicket(ticket.id, workDone, token),
-      t("technician.notStarted"),
+      t("technician.cannotClose"),
       t("technician.workDoneMissing"),
     );
 

@@ -76,8 +76,9 @@ export const pt: Messages = {
   },
   home: {
     hubs: "Pontos",
-    vehicles_one: "{{count}} veículo",
-    vehicles_other: "{{count}} veículos",
+    vehicles_zero: "Nenhum veículo disponível",
+    vehicles_one: "{{count}} veículo disponível",
+    vehicles_other: "{{count}} veículos disponíveis",
     assignedToYou: "Atribuídos a si",
     vehiclesAvailable: "Veículos disponíveis",
     nearlyEmptyHubs: "Pontos quase vazios",
@@ -98,8 +99,9 @@ export const pt: Messages = {
   },
   search: {
     map: "Mapa dos pontos",
-    mapHub_one: "{{name}}, {{count}} veículo",
-    mapHub_other: "{{name}}, {{count}} veículos",
+    mapHub_zero: "{{name}}, nenhum veículo disponível",
+    mapHub_one: "{{name}}, {{count}} veículo disponível",
+    mapHub_other: "{{name}}, {{count}} veículos disponíveis",
     noHubs: "Ainda não há pontos.",
     nothingToBook: "Não há nenhum veículo disponível neste ponto de momento.",
     depositsUnknown: "Não é possível mostrar a caução agora. Tente mais tarde.",
@@ -331,7 +333,7 @@ export const pt: Messages = {
     hubMissing: "Escolha um ponto.",
     registerVehicle: "Registar veículo",
     destinationOf: "Destino de {{code}}",
-    retireConfirm: "Retirar {{code}} definitivamente?",
+    retireConfirm: "Retirar {{code}} definitivamente? Os seus pedidos abertos são cancelados.",
     yesRetire: "Sim, retirar",
     history: "Histórico",
     historyOf: "Histórico de {{code}}",
@@ -373,6 +375,7 @@ export const pt: Messages = {
     notTheirTicket: "Este pedido está atribuído a outro técnico.",
     cannotStart: "Este pedido não pode ser iniciado agora.",
     workDoneMissing: "Descreva o trabalho feito.",
-    notStarted: "Inicie o trabalho antes de fechar o pedido.",
+    cannotClose:
+      "Este pedido já não pode ser fechado. Recarregue a página para ver os seus pedidos.",
   },
 };

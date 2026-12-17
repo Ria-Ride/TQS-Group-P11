@@ -59,6 +59,7 @@ const hub03: Hub = {
   longitude: -8.6538,
   capacity: 10,
   vehiclesHeld: 3,
+  vehiclesAvailable: 0,
 };
 
 const day: PassType = {

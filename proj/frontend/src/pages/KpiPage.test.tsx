@@ -30,6 +30,7 @@ const canal: Hub = {
   longitude: -8.65,
   capacity: 10,
   vehiclesHeld: 4,
+  vehiclesAvailable: 0,
 };
 const cais: Hub = {
   ...canal,

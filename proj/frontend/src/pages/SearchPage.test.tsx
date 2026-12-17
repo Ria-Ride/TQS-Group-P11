@@ -32,6 +32,7 @@ const hub03: Hub = {
   longitude: -8.6538,
   capacity: 10,
   vehiclesHeld: 2,
+  vehiclesAvailable: 2,
 };
 
 const hub05: Hub = {
@@ -42,6 +43,7 @@ const hub05: Hub = {
   longitude: -8.6524,
   capacity: 10,
   vehiclesHeld: 0,
+  vehiclesAvailable: 0,
 };
 
 function found(code: string, overrides: Partial<HubVehicle> = {}): HubVehicle {
@@ -355,12 +357,13 @@ describe("vehicle search page", () => {
       "href",
       "https://www.openstreetmap.org/copyright",
     );
-    expect(map.getByRole("button", { name: "Canal Central, 2 vehicles" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(
+      map.getByRole("button", { name: "Canal Central, 2 vehicles available" }),
+    ).toHaveAttribute("aria-pressed", "true");
 
-    await userEvent.setup().click(map.getByRole("button", { name: "Hotel Ria Azul, 0 vehicles" }));
+    await userEvent
+      .setup()
+      .click(map.getByRole("button", { name: "Hotel Ria Azul, no vehicle available" }));
 
     await waitFor(() =>
       expect(searchHubVehicles).toHaveBeenLastCalledWith(
@@ -381,7 +384,9 @@ describe("vehicle search page", () => {
     fireEvent.error(tile);
 
     expect(tile).not.toBeVisible();
-    expect(within(map).getByRole("button", { name: "Canal Central, 2 vehicles" })).toBeVisible();
+    expect(
+      within(map).getByRole("button", { name: "Canal Central, 2 vehicles available" }),
+    ).toBeVisible();
   });
 
   it("shows no map for a single hub, where there is nothing to choose", async () => {
@@ -671,6 +676,22 @@ describe("starting a ride from the search (US04)", () => {
     );
   });
 
+  /** KAN-2399, BR2: the vehicle in use has left its hub, so it is no longer offered there. */
+  it("takes the vehicle off the list once its ride has started", async () => {
+    openSearch([hub03], [found("bike-0001"), found("bike-0002")]);
+    vi.mocked(startRide).mockResolvedValue(started());
+    const user = await selectVehicle("bike-0001");
+    vi.mocked(searchHubVehicles).mockResolvedValue([found("bike-0002")]);
+
+    await user.click(within(await startPanel()).getByRole("button", { name: "Start ride" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("row", { name: /bike-0001/ })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("row", { name: /bike-0002/ })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Your ride has started" })).toBeInTheDocument();
+  });
+
   it("asks to log in again when the token is refused while starting", async () => {
     openSearch([hub03], [found("bike-0001")]);
     vi.mocked(startRide).mockRejectedValue(new ApiError(401, {}));
@@ -759,6 +780,29 @@ describe("booking a vehicle for later (US05)", () => {
     expect(startRide).not.toHaveBeenCalled();
     expect(await screen.findByRole("heading", { name: "Your vehicle is reserved" })).toBeVisible();
     expect(screen.getByRole("link", { name: "My rides" })).toHaveAttribute("href", "/bookings");
+  });
+
+  /** KAN-2399, BR2: a Reserved vehicle stays at its hub, but nobody can select it. */
+  it("shows the vehicle as not bookable once it is reserved", async () => {
+    const user = await chooseLater();
+    vi.mocked(bookForLater).mockResolvedValue(started({ state: "RESERVED", startedAt: null }));
+    vi.mocked(searchHubVehicles).mockResolvedValue([
+      found("bike-0001", {
+        state: "RESERVED",
+        bookable: false,
+        unbookableReason: "NOT_AVAILABLE",
+      }),
+    ]);
+
+    fireEvent.change(await screen.findByLabelText("Start at"), {
+      target: { value: localInput(new Date(Date.now() + 2 * 60 * MINUTE)) },
+    });
+    await user.click(screen.getByRole("button", { name: "Book for later" }));
+
+    await waitFor(async () =>
+      expect((await row("bike-0001")).getByRole("button", { name: "Select" })).toBeDisabled(),
+    );
+    expect(screen.getByRole("heading", { name: "Your vehicle is reserved" })).toBeVisible();
   });
 
   /** BR4: the latest start is the end of the tourist's last pass minus the ride. */

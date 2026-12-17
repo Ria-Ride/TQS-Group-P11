@@ -76,8 +76,9 @@ export const de: Messages = {
   },
   home: {
     hubs: "Stationen",
-    vehicles_one: "{{count}} Fahrzeug",
-    vehicles_other: "{{count}} Fahrzeuge",
+    vehicles_zero: "Kein Fahrzeug verfügbar",
+    vehicles_one: "{{count}} Fahrzeug verfügbar",
+    vehicles_other: "{{count}} Fahrzeuge verfügbar",
     assignedToYou: "Dir zugewiesen",
     vehiclesAvailable: "Verfügbare Fahrzeuge",
     nearlyEmptyHubs: "Fast leere Stationen",
@@ -98,8 +99,9 @@ export const de: Messages = {
   },
   search: {
     map: "Karte der Stationen",
-    mapHub_one: "{{name}}, {{count}} Fahrzeug",
-    mapHub_other: "{{name}}, {{count}} Fahrzeuge",
+    mapHub_zero: "{{name}}, kein Fahrzeug verfügbar",
+    mapHub_one: "{{name}}, {{count}} Fahrzeug verfügbar",
+    mapHub_other: "{{name}}, {{count}} Fahrzeuge verfügbar",
     noHubs: "Es gibt noch keine Stationen.",
     nothingToBook: "An dieser Station ist gerade kein Fahrzeug verfügbar.",
     depositsUnknown: "Die Kaution kann gerade nicht angezeigt werden. Bitte versuche es später.",
@@ -335,7 +337,7 @@ export const de: Messages = {
     hubMissing: "Wähle eine Station.",
     registerVehicle: "Fahrzeug registrieren",
     destinationOf: "Ziel von {{code}}",
-    retireConfirm: "{{code}} endgültig ausmustern?",
+    retireConfirm: "{{code}} endgültig ausmustern? Die offenen Aufträge werden storniert.",
     yesRetire: "Ja, ausmustern",
     history: "Verlauf",
     historyOf: "Verlauf von {{code}}",
@@ -377,6 +379,7 @@ export const de: Messages = {
     notTheirTicket: "Dieser Auftrag ist einem anderen Techniker zugewiesen.",
     cannotStart: "Dieser Auftrag kann jetzt nicht gestartet werden.",
     workDoneMissing: "Beschreibe die erledigte Arbeit.",
-    notStarted: "Starte die Arbeit, bevor du den Auftrag schließt.",
+    cannotClose:
+      "Dieser Auftrag kann nicht mehr geschlossen werden. Lade die Seite neu, um deine Aufträge zu sehen.",
   },
 };

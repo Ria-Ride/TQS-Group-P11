@@ -32,6 +32,7 @@ const hub03: Hub = {
   longitude: -8.6538,
   capacity: 10,
   vehiclesHeld: 1,
+  vehiclesAvailable: 0,
 };
 
 const hub05: Hub = {
@@ -42,6 +43,7 @@ const hub05: Hub = {
   longitude: -8.6524,
   capacity: 10,
   vehiclesHeld: 0,
+  vehiclesAvailable: 0,
 };
 
 const bike: Vehicle = {
@@ -317,7 +319,9 @@ describe("fleet page", () => {
 
     await user.click(row.getByRole("button", { name: "Retire" }));
     expect(transition).not.toHaveBeenCalled();
-    expect(row.getByText("Retire bike-0009 for good?")).toBeInTheDocument();
+    expect(
+      row.getByText("Retire bike-0009 for good? Its open tickets are cancelled."),
+    ).toBeInTheDocument();
 
     await user.click(row.getByRole("button", { name: "Yes, retire" }));
     expect(transition).toHaveBeenCalledWith(bike.id, "RETIRE", TOKEN);

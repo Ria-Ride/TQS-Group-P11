@@ -1,6 +1,7 @@
 package pt.ua.deti.tqs.p11.application.fleet;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 import java.nio.charset.StandardCharsets;
@@ -138,5 +139,30 @@ class HubAvailabilityUseCaseTest {
         STATION);
 
     assertThat(useCase.all().getFirst().freeSlots()).isZero();
+  }
+
+  /** KAN-2400: one hub, for GET /hubs/{id} and a change of capacity. */
+  @Test
+  void of_countsTheVehiclesOfThatHubOnly() {
+    when(hubs.findById(STATION.id())).thenReturn(Optional.of(STATION));
+    when(vehicles.findAtHub(STATION.id()))
+        .thenReturn(
+            List.of(
+                vehicle(STATION, "bike-0001", VehicleType.E_BIKE, VehicleState.AVAILABLE, 80),
+                vehicle(STATION, "bike-0002", VehicleType.E_BIKE, VehicleState.MAINTENANCE, 80)));
+
+    HubAvailability station = useCase.of(STATION.id());
+
+    assertThat(station.hub()).isEqualTo(STATION);
+    assertThat(station.vehiclesHeld()).isEqualTo(2);
+    assertThat(station.vehiclesAvailable()).isEqualTo(1);
+  }
+
+  @Test
+  void of_unknownHub_throwsHubNotFound() {
+    UUID unknown = UUID.nameUUIDFromBytes("hub-99".getBytes(StandardCharsets.UTF_8));
+    when(hubs.findById(unknown)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> useCase.of(unknown)).isInstanceOf(HubNotFoundException.class);
   }
 }
