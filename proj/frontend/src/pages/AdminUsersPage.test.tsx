@@ -30,6 +30,15 @@ const rui: Account = {
   active: true,
 };
 
+const ana: Account = {
+  id: "c2e4a6b8-1d3f-4a5c-8e7f-9a0b1c2d3e4f",
+  name: "Ana Matos",
+  email: "ana.matos@example.com",
+  role: "END_USER",
+  fieldTechnician: false,
+  active: true,
+};
+
 function openAs(role: Account["role"], accounts: Account[] = [marta, rui]) {
   saveSession({ userId: marta.id, accessToken: TOKEN });
   vi.mocked(getProfile).mockResolvedValue({
@@ -223,6 +232,25 @@ describe("account management page", () => {
       expect(await row.findByRole("alert")).toHaveTextContent(
         "This technician has tickets in progress. They must close them first.",
       );
+    },
+  );
+
+  /** KAN-2397: only the tourist can end the ride (US06). */
+  it.each(["Save", "Deactivate"])(
+    "explains why a tourist with a ride in progress cannot be changed (%s)",
+    async (button) => {
+      const refusal = new ApiError(409, { ride: "is in progress" });
+      vi.mocked(changeRole).mockRejectedValue(refusal);
+      vi.mocked(setActive).mockRejectedValue(refusal);
+      openAs("ADMIN", [marta, ana]);
+      const row = await rowOf("Ana Matos");
+
+      await press(button, row, userEvent.setup());
+
+      expect(await row.findByRole("alert")).toHaveTextContent(
+        "This tourist has a ride in progress. They must end it first.",
+      );
+      expect(row.getByText("Active")).toBeInTheDocument();
     },
   );
 
