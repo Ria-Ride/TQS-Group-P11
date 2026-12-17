@@ -15,12 +15,14 @@ interface AccountRowProps {
 
 /**
  * One account in the admin's table. Admin accounts have no controls: they are managed directly in
- * the database, and the API would refuse the change (409).
+ * the database, and the API would refuse the change (409). Deactivating asks first, because the
+ * account is locked out at once (KAN-2397); activating does not.
  */
 export function AccountRow({ account, token, onChanged }: AccountRowProps) {
   const [role, setRole] = useState<Role>(account.role);
   const [fieldTechnician, setFieldTechnician] = useState(account.fieldTechnician);
   const [error, setError] = useState<string | null>(null);
+  const [confirmingDeactivate, setConfirmingDeactivate] = useState(false);
   const [busy, setBusy] = useState(false);
   const isAdmin = account.role === "ADMIN";
   const canBeTechnician = role === "OPERATOR";
@@ -28,6 +30,7 @@ export function AccountRow({ account, token, onChanged }: AccountRowProps) {
   async function run(change: () => Promise<Account>) {
     setBusy(true);
     setError(null);
+    setConfirmingDeactivate(false);
     try {
       onChanged(await change());
     } catch (failure: unknown) {
@@ -80,7 +83,27 @@ export function AccountRow({ account, token, onChanged }: AccountRowProps) {
         </Chip>
       </td>
       <td>
-        {!isAdmin && (
+        {!isAdmin && confirmingDeactivate && (
+          <div className="row-actions">
+            <span>{`Deactivate ${account.name}? They will no longer be able to log in.`}</span>
+            <button
+              type="button"
+              className="button button-small button-danger"
+              disabled={busy}
+              onClick={() => void run(() => setActive(account.id, false, token))}
+            >
+              Yes, deactivate
+            </button>
+            <button
+              type="button"
+              className="button button-secondary button-small"
+              onClick={() => setConfirmingDeactivate(false)}
+            >
+              Cancel
+            </button>
+          </div>
+        )}
+        {!isAdmin && !confirmingDeactivate && (
           <div className="row-actions">
             <button
               type="button"
@@ -98,7 +121,13 @@ export function AccountRow({ account, token, onChanged }: AccountRowProps) {
               type="button"
               className="button button-secondary button-small"
               disabled={busy}
-              onClick={() => void run(() => setActive(account.id, !account.active, token))}
+              onClick={() => {
+                if (account.active) {
+                  setConfirmingDeactivate(true);
+                } else {
+                  void run(() => setActive(account.id, true, token));
+                }
+              }}
             >
               {account.active ? "Deactivate" : "Activate"}
             </button>
