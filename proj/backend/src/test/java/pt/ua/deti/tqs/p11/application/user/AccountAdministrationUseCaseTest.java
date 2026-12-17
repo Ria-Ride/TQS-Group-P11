@@ -48,13 +48,15 @@ class AccountAdministrationUseCaseTest {
   @Mock private UserRepository users;
   @Mock private PasswordHasher passwordHasher;
   @Mock private TicketsInProgress ticketsInProgress;
+  @Mock private ActiveRides activeRides;
 
   private AccountAdministrationUseCase useCase;
 
   @BeforeEach
   void setUp() {
     useCase =
-        new AccountAdministrationUseCase(users, passwordHasher, ticketsInProgress, () -> NEW_ID);
+        new AccountAdministrationUseCase(
+            users, passwordHasher, ticketsInProgress, activeRides, () -> NEW_ID);
   }
 
   /** The repository stores what it gets and hands it back, like the real one. */
@@ -209,5 +211,60 @@ class AccountAdministrationUseCaseTest {
     saveReturnsWhatItGets();
 
     assertThat(useCase.setActive(INES.id(), true)).isEqualTo(INES);
+  }
+
+  // ------------------------------------------------------------- a ride in progress (KAN-2397)
+
+  private static final User ANA =
+      User.account(
+          UUID.fromString("ad6b7c8a-9f0e-44b3-9fc0-4b5c6d7e8f90"),
+          "Ana Tester",
+          new EmailAddress("ana.tester@example.com"),
+          "ana-hash",
+          Role.END_USER,
+          false);
+
+  /** Lenient: a change that keeps her a tourist does not need to ask. */
+  private void anaIsRiding(User ana) {
+    when(users.findById(ANA.id())).thenReturn(Optional.of(ana));
+    lenient().when(activeRides.existFor(ANA.id())).thenReturn(true);
+  }
+
+  /** Only the tourist can end her ride, so she must still be able to log in. */
+  @Test
+  void setActive_falseOnATouristWithARideInProgress_isRefusedAndNothingIsSaved() {
+    anaIsRiding(ANA);
+
+    assertThatThrownBy(() -> useCase.setActive(ANA.id(), false))
+        .isInstanceOf(TouristHasRideInProgressException.class);
+    verify(users, never()).save(any());
+  }
+
+  /** Only an END_USER may end a ride (BR23), so any other role would strand it too. */
+  @ParameterizedTest
+  @EnumSource(names = {"OPERATOR", "CLIENT_MANAGER"})
+  void changeRole_touristWithARideInProgress_isRefusedAndNothingIsSaved(Role role) {
+    anaIsRiding(ANA);
+
+    assertThatThrownBy(() -> useCase.changeRole(ANA.id(), role, false))
+        .isInstanceOf(TouristHasRideInProgressException.class);
+    verify(users, never()).save(any());
+  }
+
+  @Test
+  void changeRole_stillATourist_isSavedWithARideInProgress() {
+    anaIsRiding(ANA);
+    saveReturnsWhatItGets();
+
+    assertThat(useCase.changeRole(ANA.id(), Role.END_USER, false)).isEqualTo(ANA);
+  }
+
+  /** The way back for an account deactivated during a ride before this rule (the bug's case). */
+  @Test
+  void setActive_trueOnATouristWithARideInProgress_savesTheAccountReactivated() {
+    anaIsRiding(ANA.deactivate());
+    saveReturnsWhatItGets();
+
+    assertThat(useCase.setActive(ANA.id(), true)).isEqualTo(ANA);
   }
 }
