@@ -45,6 +45,7 @@ import pt.ua.deti.tqs.p11.application.pass.UnknownPassTypeException;
 import pt.ua.deti.tqs.p11.application.pass.UnknownStayCodeException;
 import pt.ua.deti.tqs.p11.application.rules.RulesVersionConflictException;
 import pt.ua.deti.tqs.p11.application.user.TechnicianHasTicketsInProgressException;
+import pt.ua.deti.tqs.p11.application.user.TouristHasRideInProgressException;
 import pt.ua.deti.tqs.p11.application.user.UserNotFoundException;
 import pt.ua.deti.tqs.p11.domain.booking.BookingRefusedException;
 import pt.ua.deti.tqs.p11.domain.booking.BookingTransitionNotAllowedException;
@@ -267,6 +268,12 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(TechnicianHasTicketsInProgressException.class)
   ProblemDetail technicianHasTicketsInProgress(TechnicianHasTicketsInProgressException e) {
     return problem(HttpStatus.CONFLICT, e.getMessage(), Map.of("tickets", "are in progress"));
+  }
+
+  /** US06: nobody else could end the ride (KAN-2397). */
+  @ExceptionHandler(TouristHasRideInProgressException.class)
+  ProblemDetail touristHasRideInProgress(TouristHasRideInProgressException e) {
+    return problem(HttpStatus.CONFLICT, e.getMessage(), Map.of("ride", "is in progress"));
   }
 
   /** BR20, reported on the field like the other validation errors. */
