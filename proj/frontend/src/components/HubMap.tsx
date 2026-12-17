@@ -12,9 +12,9 @@ interface HubMapProps {
 }
 
 /**
- * The hubs on the streets of OpenStreetMap, with the vehicles each one holds. The map shows all hubs
- * at once and does not move, so it needs no map library. Without the tiles (offline) the hubs are
- * still in their places. The hub list next to it does the same.
+ * The hubs on the streets of OpenStreetMap, with the vehicles a tourist can book at each one. The
+ * map shows all hubs at once and does not move, so it needs no map library. Without the tiles
+ * (offline) the hubs are still in their places. The hub list next to it does the same.
  */
 export function HubMap({ hubs, selectedId, onSelect }: HubMapProps) {
   const { t } = useTranslation();
@@ -45,7 +45,7 @@ export function HubMap({ hubs, selectedId, onSelect }: HubMapProps) {
             type="button"
             className="hub-mark"
             style={{ left: `${points[index].left}%`, top: `${points[index].top}%` }}
-            aria-label={t("search.mapHub", { name: hub.name, count: hub.vehiclesHeld })}
+            aria-label={t("search.mapHub", { name: hub.name, count: hub.vehiclesAvailable })}
             aria-pressed={hub.id === selectedId}
             onClick={() => onSelect(hub.id)}
           >
@@ -53,7 +53,7 @@ export function HubMap({ hubs, selectedId, onSelect }: HubMapProps) {
             <span className={points[index].left > 50 ? "hub-name hub-name-left" : "hub-name"}>
               {hub.name}
             </span>{" "}
-            {hub.vehiclesHeld}
+            {hub.vehiclesAvailable}
           </button>
         ))}
       </div>

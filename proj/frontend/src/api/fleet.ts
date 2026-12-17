@@ -5,7 +5,10 @@ export type VehicleState =
   "DEACTIVATED" | "AVAILABLE" | "RESERVED" | "IN_USE" | "MAINTENANCE" | "IN_TRANSIT" | "RETIRED";
 export type VehicleAction = "ACTIVATE" | "DEACTIVATE" | "START_MOVE" | "CONFIRM_ARRIVAL" | "RETIRE";
 
-/** A hub and how many vehicles it holds now (BR14). */
+/**
+ * A hub, how many vehicles it holds now (BR14) and how many of them a tourist can book now, as the
+ * search of its vehicles says (KAN-2400).
+ */
 export interface Hub {
   id: string;
   code: string;
@@ -14,6 +17,7 @@ export interface Hub {
   longitude: number;
   capacity: number;
   vehiclesHeld: number;
+  vehiclesAvailable: number;
 }
 
 /** Numbers are null when the field was left empty, so the server reports it as missing. */

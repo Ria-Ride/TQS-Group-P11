@@ -31,6 +31,7 @@ const hub03: Hub = {
   longitude: -8.6538,
   capacity: 10,
   vehiclesHeld: 1,
+  vehiclesAvailable: 0,
 };
 
 const hub05: Hub = {
@@ -41,6 +42,7 @@ const hub05: Hub = {
   longitude: -8.6524,
   capacity: 10,
   vehiclesHeld: 0,
+  vehiclesAvailable: 0,
 };
 
 const bike: Vehicle = {

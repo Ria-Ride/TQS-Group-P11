@@ -56,6 +56,15 @@ class HubApiIT {
     }
   }
 
+  /** A bike a tourist can book: Available, its battery written as a telemetry update would. */
+  private void bookableBike(String code, UUID hubId) {
+    UUID bike = operator.bike(code, hubId);
+    assertThat(operator.transition(bike, "ACTIVATE").getStatusCode())
+        .as("setup: activate %s", code)
+        .isEqualTo(HttpStatus.OK);
+    jdbc.update("UPDATE vehicles SET battery_percent = 80 WHERE id = ?", bike);
+  }
+
   // ------------------------------------------------------------- register
 
   @Test
@@ -71,7 +80,8 @@ class HubApiIT {
         .containsEntry("latitude", 40.6405)
         .containsEntry("longitude", -8.6538)
         .containsEntry("capacity", 10)
-        .containsEntry("vehiclesHeld", 0);
+        .containsEntry("vehiclesHeld", 0)
+        .containsEntry("vehiclesAvailable", 0);
   }
 
   @Test
@@ -123,7 +133,10 @@ class HubApiIT {
     ResponseEntity<Map<String, Object>> response = operator.changeCapacity(hub, 9);
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-    assertThat(response.getBody()).containsEntry("capacity", 9).containsEntry("vehiclesHeld", 9);
+    assertThat(response.getBody())
+        .containsEntry("capacity", 9)
+        .containsEntry("vehiclesHeld", 9)
+        .containsEntry("vehiclesAvailable", 0);
   }
 
   @Test
@@ -160,22 +173,29 @@ class HubApiIT {
   // ------------------------------------------------------------- read
 
   @Test
-  void list_returnsEveryHubOrderedByCodeWithTheVehiclesItHolds() {
+  void list_returnsEveryHubOrderedByCodeWithTheVehiclesItHoldsAndThoseATouristCanBook() {
     UUID hub05 = operator.hub("hub-05", 12);
     operator.hub("hub-03", 10);
     fill(hub05, 2);
+    bookableBike("bike-0003", hub05);
 
     ResponseEntity<List<Map<String, Object>>> response = operator.getList("/hubs");
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+    // KAN-2400: the two Deactivated bikes are held but cannot be booked.
     assertThat(response.getBody())
-        .extracting(hub -> hub.get("code"), hub -> hub.get("vehiclesHeld"))
-        .containsExactly(tuple("hub-03", 0), tuple("hub-05", 2));
+        .extracting(
+            hub -> hub.get("code"),
+            hub -> hub.get("vehiclesHeld"),
+            hub -> hub.get("vehiclesAvailable"))
+        .containsExactly(tuple("hub-03", 0, 0), tuple("hub-05", 3, 1));
   }
 
   @Test
   void get_returnsTheHub() {
     UUID hub = id(operator.registerHub("hub-03", "Canal Central", 40.6405, -8.6538, 10));
+    fill(hub, 1);
+    bookableBike("bike-0002", hub);
 
     ResponseEntity<Map<String, Object>> response = operator.get("/hubs/" + hub);
 
@@ -183,7 +203,8 @@ class HubApiIT {
     assertThat(response.getBody())
         .containsEntry("code", "hub-03")
         .containsEntry("capacity", 10)
-        .containsEntry("vehiclesHeld", 0);
+        .containsEntry("vehiclesHeld", 2)
+        .containsEntry("vehiclesAvailable", 1);
   }
 
   @Test

@@ -49,6 +49,7 @@ const HUBS: Hub[] = [
     longitude: -8.6538,
     capacity: 20,
     vehiclesHeld: 3,
+    vehiclesAvailable: 2,
   },
   {
     id: "id-hub-02",
@@ -58,6 +59,7 @@ const HUBS: Hub[] = [
     longitude: -8.6577,
     capacity: 20,
     vehiclesHeld: 1,
+    vehiclesAvailable: 1,
   },
 ];
 
@@ -173,7 +175,7 @@ describe("home page of a tourist", () => {
 
   it.each([
     ["link", "Universidade"],
-    ["button", "Universidade, 1 vehicle"],
+    ["button", "Universidade, 1 vehicle available"],
   ])("opens the search at the hub chosen by its %s", async (role, name) => {
     renderApp("/");
 
@@ -181,6 +183,30 @@ describe("home page of a tourist", () => {
 
     expect(await screen.findByRole("heading", { name: "Find a vehicle" })).toBeInTheDocument();
     expect(await screen.findByLabelText("Hub")).toHaveValue("id-hub-02");
+  });
+
+  it("counts at each hub only the vehicles a tourist can book (KAN-2400)", async () => {
+    const laguna: Hub = {
+      ...HUBS[1],
+      id: "id-hub-03",
+      code: "hub-03",
+      name: "Hotel Laguna",
+      vehiclesHeld: 4,
+      vehiclesAvailable: 0,
+    };
+    vi.mocked(listHubs).mockResolvedValue([HUBS[0], laguna]);
+    renderApp("/");
+
+    const hubs = within(await screen.findByRole("region", { name: "Hubs" }));
+
+    expect(hubs.getByRole("link", { name: "Canal Central" }).parentElement).toHaveTextContent(
+      "Canal Central2 vehicles available",
+    );
+    expect(hubs.getByRole("link", { name: "Hotel Laguna" }).parentElement).toHaveTextContent(
+      "Hotel LagunaNo vehicle available",
+    );
+    const mark = hubs.getByRole("button", { name: "Hotel Laguna, no vehicle available" });
+    expect(mark).toHaveTextContent(/0$/);
   });
 
   it("still offers every task when the live data cannot be loaded", async () => {

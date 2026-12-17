@@ -75,8 +75,9 @@ export const en = {
   },
   home: {
     hubs: "Hubs",
-    vehicles_one: "{{count}} vehicle",
-    vehicles_other: "{{count}} vehicles",
+    vehicles_zero: "No vehicle available",
+    vehicles_one: "{{count}} vehicle available",
+    vehicles_other: "{{count}} vehicles available",
     assignedToYou: "Assigned to you",
     vehiclesAvailable: "Vehicles available",
     nearlyEmptyHubs: "Nearly empty hubs",
@@ -97,8 +98,9 @@ export const en = {
   },
   search: {
     map: "Map of the hubs",
-    mapHub_one: "{{name}}, {{count}} vehicle",
-    mapHub_other: "{{name}}, {{count}} vehicles",
+    mapHub_zero: "{{name}}, no vehicle available",
+    mapHub_one: "{{name}}, {{count}} vehicle available",
+    mapHub_other: "{{name}}, {{count}} vehicles available",
     noHubs: "There are no hubs yet.",
     nothingToBook: "No vehicle is available at this hub right now.",
     depositsUnknown: "The deposit cannot be shown right now. Please try again later.",
