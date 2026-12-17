@@ -1,4 +1,6 @@
 import { useState } from "react";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { ApiError } from "../api/client";
 import {
   transition,
@@ -8,16 +10,8 @@ import {
   type Vehicle,
   type VehicleAction,
 } from "../api/fleet";
-import {
-  ACTION_LABELS,
-  ACTIONS_BY_STATE,
-  HUB_FULL,
-  hubLabel,
-  STATE_LABELS,
-  TRANSITION_REFUSED,
-  TYPE_LABELS,
-} from "../pages/fleetLabels";
-import { GENERIC_ERROR } from "../pages/messages";
+import { formatWhen } from "../i18n/format";
+import { ACTIONS_BY_STATE, hubLabel } from "../pages/fleetLabels";
 import { Chip, VEHICLE_TONES } from "./Chip";
 
 interface VehicleRowProps {
@@ -27,9 +21,9 @@ interface VehicleRowProps {
   onChanged: () => void;
 }
 
-function describe(change: StateChange): string {
-  const from = change.from === null ? "New" : STATE_LABELS[change.from];
-  return `${from} → ${STATE_LABELS[change.to]}`;
+function describe(change: StateChange, t: TFunction): string {
+  const from = change.from === null ? t("fleet.newState") : t(`vehicleState.${change.from}`);
+  return `${from} → ${t(`vehicleState.${change.to}`)}`;
 }
 
 /**
@@ -37,6 +31,7 @@ function describe(change: StateChange): string {
  * first, because no transition leads out of Retired.
  */
 export function VehicleRow({ vehicle, hubs, token, onChanged }: VehicleRowProps) {
+  const { t, i18n } = useTranslation();
   const [chosenHub, setChosenHub] = useState("");
   const [confirmingRetire, setConfirmingRetire] = useState(false);
   const [history, setHistory] = useState<StateChange[] | null>(null);
@@ -59,11 +54,11 @@ export function VehicleRow({ vehicle, hubs, token, onChanged }: VehicleRowProps)
       onChanged();
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 409 && failure.fieldErrors.hubId) {
-        setError(HUB_FULL);
+        setError(t("staff.hubFull"));
       } else if (failure instanceof ApiError && failure.status === 409) {
-        setError(TRANSITION_REFUSED);
+        setError(t("fleet.transitionRefused"));
       } else {
-        setError(GENERIC_ERROR);
+        setError(t("common.genericError"));
       }
     } finally {
       setBusy(false);
@@ -79,7 +74,7 @@ export function VehicleRow({ vehicle, hubs, token, onChanged }: VehicleRowProps)
     try {
       setHistory(await vehicleHistory(vehicle.id, token));
     } catch {
-      setError(GENERIC_ERROR);
+      setError(t("common.genericError"));
     }
   }
 
@@ -93,7 +88,7 @@ export function VehicleRow({ vehicle, hubs, token, onChanged }: VehicleRowProps)
           disabled={busy}
           onClick={() => setConfirmingRetire(true)}
         >
-          {ACTION_LABELS.RETIRE}
+          {t("vehicleAction.RETIRE")}
         </button>
       );
     }
@@ -101,7 +96,7 @@ export function VehicleRow({ vehicle, hubs, token, onChanged }: VehicleRowProps)
       return (
         <span key={action} className="row-actions">
           <select
-            aria-label={`Destination of ${vehicle.code}`}
+            aria-label={t("fleet.destinationOf", { code: vehicle.code })}
             value={destination}
             onChange={(event) => setChosenHub(event.target.value)}
           >
@@ -117,7 +112,7 @@ export function VehicleRow({ vehicle, hubs, token, onChanged }: VehicleRowProps)
             disabled={busy || hubs.length === 0}
             onClick={() => void run(action)}
           >
-            {ACTION_LABELS.CONFIRM_ARRIVAL}
+            {t("vehicleAction.CONFIRM_ARRIVAL")}
           </button>
         </span>
       );
@@ -130,7 +125,7 @@ export function VehicleRow({ vehicle, hubs, token, onChanged }: VehicleRowProps)
         disabled={busy}
         onClick={() => void run(action)}
       >
-        {ACTION_LABELS[action]}
+        {t(`vehicleAction.${action}`)}
       </button>
     );
   }
@@ -138,29 +133,29 @@ export function VehicleRow({ vehicle, hubs, token, onChanged }: VehicleRowProps)
   return (
     <tr>
       <th scope="row">{vehicle.code}</th>
-      <td>{TYPE_LABELS[vehicle.type]}</td>
+      <td>{t(`vehicleType.${vehicle.type}`)}</td>
       <td>
-        <Chip tone={VEHICLE_TONES[vehicle.state]}>{STATE_LABELS[vehicle.state]}</Chip>
+        <Chip tone={VEHICLE_TONES[vehicle.state]}>{t(`vehicleState.${vehicle.state}`)}</Chip>
       </td>
       <td>{hub ? hub.code : "—"}</td>
       <td>
         {confirmingRetire ? (
           <div className="row-actions">
-            <span>Retire {vehicle.code} for good? Its open tickets are cancelled.</span>
+            <span>{t("fleet.retireConfirm", { code: vehicle.code })}</span>
             <button
               type="button"
               className="button button-small button-danger"
               disabled={busy}
               onClick={() => void run("RETIRE")}
             >
-              Yes, retire
+              {t("fleet.yesRetire")}
             </button>
             <button
               type="button"
               className="button button-secondary button-small"
               onClick={() => setConfirmingRetire(false)}
             >
-              Cancel
+              {t("staff.cancel")}
             </button>
           </div>
         ) : (
@@ -172,7 +167,7 @@ export function VehicleRow({ vehicle, hubs, token, onChanged }: VehicleRowProps)
               aria-expanded={history !== null}
               onClick={() => void toggleHistory()}
             >
-              History
+              {t("fleet.history")}
             </button>
           </div>
         )}
@@ -182,11 +177,11 @@ export function VehicleRow({ vehicle, hubs, token, onChanged }: VehicleRowProps)
           </p>
         )}
         {history !== null && (
-          <ol className="history" aria-label={`History of ${vehicle.code}`}>
+          <ol className="history" aria-label={t("fleet.historyOf", { code: vehicle.code })}>
             {history.map((change, index) => (
               <li key={index}>
-                {describe(change)}{" "}
-                <time dateTime={change.at}>{new Date(change.at).toLocaleString()}</time>
+                {describe(change, t)}{" "}
+                <time dateTime={change.at}>{formatWhen(change.at, i18n.language)}</time>
               </li>
             ))}
           </ol>

@@ -4,7 +4,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext } fro
 import { getProfile, type UserProfile } from "../api/auth";
 import { ApiError } from "../api/client";
 import { clearSession, loadSession } from "../auth/session";
-import { destinationsOf, isStaffPath } from "../navigation";
+import { destinationsOf, isEnglishOnlyPath, isStaffPath } from "../navigation";
 import { Icon } from "./Icon";
 import { LanguageSelector } from "./LanguageSelector";
 import { Logo } from "./Logo";
@@ -94,7 +94,7 @@ export function AppShell() {
           ))}
         </nav>
         <div className="shell-account">
-          {!isStaffPath(pathname) && <LanguageSelector />}
+          {!isEnglishOnlyPath(pathname) && <LanguageSelector />}
           <button type="button" className="log-out" onClick={logOut}>
             <Icon name="logout" />
             <span>{t("home.logOut")}</span>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router";
 import { getProfile } from "../api/auth";
 import { ApiError } from "../api/client";
@@ -21,6 +22,7 @@ const FLEET_ROLES = ["OPERATOR", "ADMIN"];
  * lists are reloaded, because one change can affect both (a move frees a slot in a hub).
  */
 export function FleetPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [session] = useState(loadSession);
   const [state, setState] = useState<PageState>("loading");
@@ -94,22 +96,22 @@ export function FleetPage() {
   const reload = () => void refresh();
 
   return (
-    <Page title="Fleet" live>
-      <PageStatus state={state} loading="Loading the fleet…" />
+    <Page title={t("fleet.title")} live>
+      <PageStatus state={state} loading={t("fleet.loading")} />
       {state === "ready" && (
         <>
           <div className="with-form">
             <div className="panel panel-table">
-              <h2 id="hubs-title">Hubs</h2>
-              {hubs.length === 0 && <p className="muted">No hubs yet.</p>}
-              <TableScroll label="Hubs">
+              <h2 id="hubs-title">{t("staff.hubs")}</h2>
+              {hubs.length === 0 && <p className="muted">{t("staff.noHubs")}</p>}
+              <TableScroll label={t("staff.hubs")}>
                 <table className="fleet-table" aria-labelledby="hubs-title">
                   <thead>
                     <tr>
-                      <th scope="col">Code</th>
-                      <th scope="col">Name</th>
-                      <th scope="col">Vehicles</th>
-                      <th scope="col">Capacity</th>
+                      <th scope="col">{t("staff.code")}</th>
+                      <th scope="col">{t("staff.name")}</th>
+                      <th scope="col">{t("staff.vehicles")}</th>
+                      <th scope="col">{t("staff.capacity")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -130,17 +132,17 @@ export function FleetPage() {
 
           <NewVehicleForm hubs={hubs} token={session.accessToken} onCreated={reload} />
           <div className="panel panel-table">
-            <h2 id="vehicles-title">Vehicles</h2>
-            {vehicles.length === 0 && <p className="muted">No vehicles yet.</p>}
-            <TableScroll label="Vehicles">
+            <h2 id="vehicles-title">{t("staff.vehicles")}</h2>
+            {vehicles.length === 0 && <p className="muted">{t("fleet.noVehicles")}</p>}
+            <TableScroll label={t("staff.vehicles")}>
               <table className="fleet-table vehicle-table" aria-labelledby="vehicles-title">
                 <thead>
                   <tr>
-                    <th scope="col">Code</th>
-                    <th scope="col">Type</th>
-                    <th scope="col">State</th>
-                    <th scope="col">Hub</th>
-                    <th scope="col">Actions</th>
+                    <th scope="col">{t("staff.code")}</th>
+                    <th scope="col">{t("staff.type")}</th>
+                    <th scope="col">{t("staff.state")}</th>
+                    <th scope="col">{t("staff.hub")}</th>
+                    <th scope="col">{t("staff.actions")}</th>
                   </tr>
                 </thead>
                 <tbody>

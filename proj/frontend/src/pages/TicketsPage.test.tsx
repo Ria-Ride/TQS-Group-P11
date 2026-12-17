@@ -13,6 +13,8 @@ import {
   type Ticket,
 } from "../api/maintenance";
 import { loadSession, saveSession } from "../auth/session";
+import i18n from "../i18n";
+import { formatWhen } from "../i18n/format";
 import { renderApp } from "../test/renderApp";
 
 vi.mock("../api/auth");
@@ -182,7 +184,7 @@ describe("tickets page", () => {
     // The name is also a choice of the technician select, so look for its cell.
     expect(assigned.getByRole("cell", { name: "Tiago Lopes" })).toBeInTheDocument();
     expect(
-      assigned.getByText(new Date(basket.slaDeadline).toLocaleString()),
+      assigned.getByText(formatWhen(basket.slaDeadline, "en")),
     ).toBeInTheDocument();
 
     const open = await ticketRow("BRAKE_WEAR");
@@ -345,5 +347,40 @@ describe("tickets page", () => {
     expect(await screen.findByText("No field technicians yet.")).toBeInTheDocument();
     const row = await ticketRow("BRAKE_WEAR");
     expect(row.getByRole("combobox", { name: "Technician" })).toBeDisabled();
+  });
+
+  // ------------------------------------------------------------- language (KAN-2432)
+
+  it("is all in the language of the user, dates and errors included", async () => {
+    const user = userEvent.setup();
+    vi.mocked(openTicket).mockRejectedValue(
+      new ApiError(400, { faultCode: "must be UPPER_SNAKE_CASE", description: "must not be blank" }),
+    );
+    await i18n.changeLanguage("pt");
+    openAs("OPERATOR");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Manutenção" }),
+    ).toBeInTheDocument();
+    const table = within(await screen.findByRole("table", { name: "Pedidos abertos" }));
+    const assigned = within(table.getByRole("row", { name: /BROKEN_BASKET/ }));
+    expect(assigned.getByText("Operador")).toBeInTheDocument();
+    expect(assigned.getByText("Atribuído")).toBeInTheDocument();
+    expect(assigned.getByText(formatWhen(basket.slaDeadline, "pt"))).toBeInTheDocument();
+    expect(assigned.getByRole("button", { name: "Atribuir" })).toBeInTheDocument();
+    const open = within(table.getByRole("row", { name: /BRAKE_WEAR/ }));
+    expect(open.getByText("Telemetria")).toBeInTheDocument();
+    expect(open.getByText("Aberto")).toBeInTheDocument();
+    expect(open.getByRole("cell", { name: "Não atribuído" })).toBeInTheDocument();
+    expect(open.getByRole("option", { name: "Escolha um técnico" })).toBeInTheDocument();
+
+    const form = within(screen.getByRole("form", { name: "Novo pedido" }));
+    await user.type(form.getByLabelText("Código da avaria"), "brake wear");
+    await user.click(form.getByRole("button", { name: "Abrir pedido" }));
+
+    expect(
+      await form.findByText("Use maiúsculas, algarismos e _, a começar por uma letra."),
+    ).toBeInTheDocument();
+    expect(form.getByText("Descreva o que viu.")).toBeInTheDocument();
   });
 });

@@ -117,7 +117,15 @@ export function destinationsOf(profile: UserProfile | null): Destination[] {
   return profile === null ? [] : DESTINATIONS.filter((destination) => destination.isFor(profile));
 }
 
-/** The staff pages are in English only, so they offer no language choice (US16 is for tourists). */
+/** The pages of the staff, whose look differs from the tourist pages. */
 export function isStaffPath(path: string): boolean {
   return /^\/(operator|technician|client|admin)(\/|$)/.test(path);
+}
+
+/**
+ * The client manager's and admin's pages are still in English only, so they offer no language
+ * choice. The operator and field technician pages are translated (KAN-2432).
+ */
+export function isEnglishOnlyPath(path: string): boolean {
+  return /^\/(client|admin)(\/|$)/.test(path);
 }

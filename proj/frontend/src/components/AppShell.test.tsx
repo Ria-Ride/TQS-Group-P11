@@ -108,7 +108,7 @@ describe("main menu", () => {
     expect(loadSession()).toBeNull();
   });
 
-  it("offers the language on translated pages, not on the English-only staff pages", async () => {
+  it("offers the language on translated pages, not on the English-only admin pages", async () => {
     vi.mocked(listAccounts).mockResolvedValue([]);
     openAs("ADMIN");
     const nav = await menu();

@@ -1,13 +1,9 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ApiError } from "../api/client";
 import { assignTicket, type Technician, type Ticket } from "../api/maintenance";
-import { GENERIC_ERROR } from "../pages/messages";
-import {
-  ASSIGNABLE_STATES,
-  NOT_A_TECHNICIAN,
-  TICKET_STATE_LABELS,
-  WORK_STARTED,
-} from "../pages/ticketLabels";
+import { formatWhen } from "../i18n/format";
+import { ASSIGNABLE_STATES } from "../pages/ticketLabels";
 import { Chip, TICKET_TONES } from "./Chip";
 
 interface TicketRowProps {
@@ -24,6 +20,7 @@ interface TicketRowProps {
  * work has not started (BR20). The server stays the authority: it refuses anyone else.
  */
 export function TicketRow({ ticket, vehicleCode, technicians, token, onChanged }: TicketRowProps) {
+  const { t, i18n } = useTranslation();
   const [chosen, setChosen] = useState(ticket.technicianId ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -38,11 +35,11 @@ export function TicketRow({ ticket, vehicleCode, technicians, token, onChanged }
       onChanged();
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 400) {
-        setError(NOT_A_TECHNICIAN);
+        setError(t("tickets.notATechnician"));
       } else if (failure instanceof ApiError && failure.status === 409) {
-        setError(WORK_STARTED);
+        setError(t("tickets.workStarted"));
       } else {
-        setError(GENERIC_ERROR);
+        setError(t("common.genericError"));
       }
     } finally {
       setBusy(false);
@@ -56,24 +53,24 @@ export function TicketRow({ ticket, vehicleCode, technicians, token, onChanged }
         <strong>{ticket.faultCode}</strong>
         {ticket.description && <p className="muted">{ticket.description}</p>}
       </td>
-      <td>{ticket.automatic ? "Telemetry" : "Operator"}</td>
+      <td>{ticket.automatic ? t("tickets.telemetry") : t("tickets.operator")}</td>
       <td>
-        <Chip tone={TICKET_TONES[ticket.state]}>{TICKET_STATE_LABELS[ticket.state]}</Chip>
+        <Chip tone={TICKET_TONES[ticket.state]}>{t(`ticketState.${ticket.state}`)}</Chip>
       </td>
       <td>
-        <time dateTime={ticket.slaDeadline}>{new Date(ticket.slaDeadline).toLocaleString()}</time>
+        <time dateTime={ticket.slaDeadline}>{formatWhen(ticket.slaDeadline, i18n.language)}</time>
       </td>
-      <td>{technician?.name ?? (ticket.technicianId === null ? "Not assigned" : "—")}</td>
+      <td>{technician?.name ?? (ticket.technicianId === null ? t("staff.notAssigned") : "—")}</td>
       <td>
         {assignable && (
           <span className="row-actions">
             <select
-              aria-label="Technician"
+              aria-label={t("staff.technician")}
               value={chosen}
               disabled={busy || technicians.length === 0}
               onChange={(event) => setChosen(event.target.value)}
             >
-              <option value="">Choose a technician</option>
+              <option value="">{t("tickets.chooseTechnician")}</option>
               {technicians.map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.name}
@@ -86,7 +83,7 @@ export function TicketRow({ ticket, vehicleCode, technicians, token, onChanged }
               disabled={busy || chosen === "" || chosen === ticket.technicianId}
               onClick={() => void assign()}
             >
-              Assign
+              {t("tickets.assign")}
             </button>
           </span>
         )}
