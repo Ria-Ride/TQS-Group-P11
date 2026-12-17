@@ -104,7 +104,8 @@ vulnerabilities:
       - "usr/share/grafana/data/plugins-bundled/*/*"
     statement: &observability-reason >-
       Denial of service through oversized hostnames, HTTP trailers or Content-Type and
-      Content-Disposition headers, and an HTTPS proxy flaw. Prometheus publishes no port: it is
+      Content-Disposition headers, an HTTPS proxy flaw, and JSON input built to make decoding
+      create very many errors (CPU and memory). Prometheus publishes no port: it is
       reached only inside the Compose network and scrapes only the backend, through no proxy.
       Grafana's port is published, but the VM is only reachable from the UA network or the UA VPN,
       and Grafana only shows our dashboards; its only data source is Prometheus, so the other
@@ -116,6 +117,7 @@ vulnerabilities:
   - {id: CVE-2026-97048, paths: *observability, statement: *observability-reason, expired_at: *observability-review}
   - {id: CVE-2026-97049, paths: *observability, statement: *observability-reason, expired_at: *observability-review}
   - {id: CVE-2026-97053, paths: *observability, statement: *observability-reason, expired_at: *observability-review}
+  - {id: CVE-2026-97050, paths: *observability, statement: *observability-reason, expired_at: *observability-review}
 
 misconfigurations:
   # LOW, reported for the three Dockerfiles. Docker Compose defines the health check of each

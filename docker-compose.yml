@@ -36,9 +36,9 @@ services:
   # Fleet telemetry simulator (separate repository, public image, pinned release). It publishes the
   # readings of the 20 vehicles of its default scenario (fleet-01) on the broker, as in contract 1.1.0.
   # 1.1.0: the repair command, so a vehicle whose last ticket is closed stops reporting its fault
-  # (KAN-2350, KAN-2351).
+  # (KAN-2350, KAN-2351). 1.1.1: the same, rebuilt with the Alpine security fixes (KAN-2530).
   simulator:
-    image: ghcr.io/o-reis/tqs-telemetry-simulator:${SIMULATOR_VERSION:-1.1.0}
+    image: ghcr.io/o-reis/tqs-telemetry-simulator:${SIMULATOR_VERSION:-1.1.1}
     environment:
       SIMULATOR_MQTT_HOST: broker
       SIMULATOR_SCENARIO_FILE: ${SIMULATOR_SCENARIO_FILE:-classpath:scenarios/ria-ride.yml}
