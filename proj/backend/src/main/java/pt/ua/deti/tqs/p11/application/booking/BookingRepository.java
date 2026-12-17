@@ -18,6 +18,12 @@ public interface BookingRepository {
   /** BR6: the account's Reserved and Active bookings, earliest planned start first. */
   List<Booking> findOngoingByAccount(UUID accountId);
 
+  /**
+   * KAN-2397: whether the account has a ride in progress (an Active booking), which only the
+   * tourist can end.
+   */
+  boolean existsActiveByAccount(UUID accountId);
+
   /** BR7: the Reserved bookings planned to start before this moment; some may still be in time. */
   List<Booking> findReservedStartingBefore(Instant at);
 

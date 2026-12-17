@@ -15,6 +15,8 @@ interface SpringDataBookingRepository extends JpaRepository<BookingJpaEntity, UU
   List<BookingJpaEntity> findByAccountIdAndStateInOrderByPlannedStartAsc(
       UUID accountId, Collection<BookingState> states);
 
+  boolean existsByAccountIdAndState(UUID accountId, BookingState state);
+
   List<BookingJpaEntity> findByStateAndPlannedStartBefore(BookingState state, Instant at);
 
   Optional<BookingJpaEntity> findByVehicleIdAndState(UUID vehicleId, BookingState state);
