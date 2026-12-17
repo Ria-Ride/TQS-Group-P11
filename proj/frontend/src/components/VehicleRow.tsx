@@ -146,7 +146,7 @@ export function VehicleRow({ vehicle, hubs, token, onChanged }: VehicleRowProps)
       <td>
         {confirmingRetire ? (
           <div className="row-actions">
-            <span>Retire {vehicle.code} for good?</span>
+            <span>Retire {vehicle.code} for good? Its open tickets are cancelled.</span>
             <button
               type="button"
               className="button button-small button-danger"

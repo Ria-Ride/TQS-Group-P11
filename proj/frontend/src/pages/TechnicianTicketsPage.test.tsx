@@ -246,17 +246,18 @@ describe("technician tickets page", () => {
     expect(await row.findByRole("alert")).toHaveTextContent("Describe the work done.");
   });
 
-  it("explains a ticket whose work has not started", async () => {
+  /** KAN-2398: for example, its vehicle was retired while the page was open. */
+  it("explains a ticket that can no longer be closed", async () => {
     const user = userEvent.setup();
     openAsTechnician([tyre]);
-    vi.mocked(closeTicket).mockRejectedValue(new ApiError(409, { state: "not started" }));
+    vi.mocked(closeTicket).mockRejectedValue(new ApiError(409, { state: "is CANCELLED" }));
     const row = await ticketRow("FLAT_TIRE");
 
     await user.type(row.getByLabelText("Work done"), "Replaced the inner tube");
     await user.click(row.getByRole("button", { name: "Close" }));
 
     expect(await row.findByRole("alert")).toHaveTextContent(
-      "Start the work before closing the ticket.",
+      "This ticket can no longer be closed. Reload the page to see your tickets.",
     );
   });
 });

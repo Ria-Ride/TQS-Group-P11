@@ -14,6 +14,7 @@ const hub03: Hub = {
   longitude: -8.6538,
   capacity: 10,
   vehiclesHeld: 2,
+  vehiclesAvailable: 0,
 };
 
 function row(hub: Hub) {

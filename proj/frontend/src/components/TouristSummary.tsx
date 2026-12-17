@@ -105,7 +105,7 @@ function Hubs({ hubs }: { hubs: Hub[] }) {
         {hubs.map((hub) => (
           <li key={hub.id}>
             <Link to={searchAt(hub.id)}>{hub.name}</Link>
-            <span>{t("home.vehicles", { count: hub.vehiclesHeld })}</span>
+            <span>{t("home.vehicles", { count: hub.vehiclesAvailable })}</span>
           </li>
         ))}
       </ul>

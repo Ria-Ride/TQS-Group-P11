@@ -23,6 +23,9 @@ public interface TicketRepository {
   /** BR20: the open ticket (Open, Assigned or InProgress) for this vehicle and fault, if any. */
   Optional<MaintenanceTicket> findOpenFor(UUID vehicleId, FaultCode faultCode);
 
+  /** BR16: the open tickets (Open, Assigned or InProgress) of the vehicle, in no special order. */
+  List<MaintenanceTicket> findOpenOf(UUID vehicleId);
+
   /** Every open ticket (Open, Assigned or InProgress), the nearest SLA deadline first (BR19). */
   List<MaintenanceTicket> findOpen();
 

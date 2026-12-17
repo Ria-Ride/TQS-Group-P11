@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import pt.ua.deti.tqs.p11.adapter.in.web.InvalidFieldException;
+import pt.ua.deti.tqs.p11.application.fleet.HubAvailabilityUseCase;
 import pt.ua.deti.tqs.p11.application.fleet.HubManagementUseCase;
 import pt.ua.deti.tqs.p11.application.fleet.SearchedVehicle;
 import pt.ua.deti.tqs.p11.application.fleet.VehicleSearchUseCase;
@@ -30,21 +31,25 @@ import pt.ua.deti.tqs.p11.domain.fleet.VehicleType;
 class HubController {
 
   private final HubManagementUseCase hubs;
+  private final HubAvailabilityUseCase availability;
   private final VehicleSearchUseCase search;
 
-  HubController(HubManagementUseCase hubs, VehicleSearchUseCase search) {
+  HubController(
+      HubManagementUseCase hubs, HubAvailabilityUseCase availability, VehicleSearchUseCase search) {
     this.hubs = hubs;
+    this.availability = availability;
     this.search = search;
   }
 
+  /** KAN-2400: with the vehicles a tourist can book, counted by the same rules as the search. */
   @GetMapping
   List<HubResponse> list() {
-    return hubs.list().stream().map(HubResponse::from).toList();
+    return availability.all().stream().map(HubResponse::from).toList();
   }
 
   @GetMapping("/{id}")
   HubResponse get(@PathVariable UUID id) {
-    return HubResponse.from(hubs.get(id));
+    return HubResponse.from(availability.of(id));
   }
 
   /**
@@ -68,12 +73,14 @@ class HubController {
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   HubResponse register(@Valid @RequestBody RegisterHubRequest request) {
-    return HubResponse.from(hubs.register(request.toCommand()));
+    // A new hub holds no vehicles, so none can be booked.
+    return HubResponse.from(hubs.register(request.toCommand()), 0);
   }
 
   @PatchMapping("/{id}")
   HubResponse changeCapacity(
       @PathVariable UUID id, @Valid @RequestBody ChangeCapacityRequest request) {
-    return HubResponse.from(hubs.changeCapacity(id, request.capacity()));
+    return HubResponse.from(
+        hubs.changeCapacity(id, request.capacity()), availability.of(id).vehiclesAvailable());
   }
 }
