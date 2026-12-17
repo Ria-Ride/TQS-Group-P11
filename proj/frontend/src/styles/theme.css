@@ -1328,6 +1328,38 @@ input:is([type="radio"], [type="checkbox"]) {
   height: 100%;
 }
 
+/*
+ * The moliceiro crosses the scene at a steady speed: first in front, from left to right; then,
+ * while out of sight, it turns round and sails back from right to left further away (smaller and
+ * higher, nearer the far bank). Units are the SVG's own (1px = 1 unit of the 1200-wide scene).
+ * The boat is at most 540 units wide, so -540 and 1200 are both just out of sight.
+ */
+.lagoon-boat {
+  animation: lagoon-sail 40s linear infinite;
+}
+
+@keyframes lagoon-sail {
+  0% {
+    transform: translate(-540px, 0) scale(1, 1);
+  }
+  50% {
+    transform: translate(1200px, 0) scale(1, 1);
+  }
+  /* Off-screen jump: turn round and move to the back. */
+  50.01% {
+    transform: translate(1500px, 200px) scale(-0.55, 0.55);
+  }
+  100% {
+    transform: translate(0, 200px) scale(-0.55, 0.55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lagoon-boat {
+    animation: none;
+  }
+}
+
 .tasks {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));

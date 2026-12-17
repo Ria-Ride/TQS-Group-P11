@@ -74,8 +74,15 @@ export function LagoonScene({ wide = false }: { wide?: boolean }) {
         strokeWidth="5"
         fill="none"
       />
-      <g transform={wide ? "translate(485 112) scale(0.78)" : undefined}>
-        <Moliceiro />
+      {/*
+       * The inner group puts the stern at x = 0, so the sailing animation (theme.css) moves the
+       * boat in scene units whatever its size. The outer transform attribute is where the boat
+       * rests when the animation is off (reduced motion): a running CSS animation overrides it.
+       */}
+      <g className="lagoon-boat" transform={wide ? "translate(760 0)" : "translate(352 0)"}>
+        <g transform={wide ? "translate(-275 112) scale(0.78)" : "translate(-352 0)"}>
+          <Moliceiro />
+        </g>
       </g>
       {/* The two waves of the logo */}
       <path
