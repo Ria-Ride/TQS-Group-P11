@@ -46,6 +46,24 @@ async function rowOf(name: string) {
   return within(await screen.findByRole("row", { name: new RegExp(name) }));
 }
 
+type Row = Awaited<ReturnType<typeof rowOf>>;
+type User = ReturnType<typeof userEvent.setup>;
+
+/** Deactivating asks first (KAN-2397), so it takes the button and then the confirmation. */
+async function deactivate(row: Row, user: User) {
+  await user.click(row.getByRole("button", { name: "Deactivate" }));
+  await user.click(row.getByRole("button", { name: "Yes, deactivate" }));
+}
+
+/** "Save" changes the role at once; "Deactivate" goes through the confirmation. */
+async function press(button: string, row: Row, user: User) {
+  if (button === "Deactivate") {
+    await deactivate(row, user);
+  } else {
+    await user.click(row.getByRole("button", { name: button }));
+  }
+}
+
 async function newAccountForm() {
   return within(await screen.findByRole("form", { name: "New account" }));
 }
@@ -148,16 +166,46 @@ describe("account management page", () => {
     expect(row.getByLabelText("Role for Rui Costa")).toHaveValue("CLIENT_MANAGER");
   });
 
-  it("deactivates an account and offers to activate it again", async () => {
+  it("deactivates an account once confirmed and offers to activate it again", async () => {
     vi.mocked(setActive).mockResolvedValue({ ...rui, active: false });
     openAs("ADMIN");
     const row = await rowOf("Rui Costa");
 
-    await userEvent.setup().click(row.getByRole("button", { name: "Deactivate" }));
+    await deactivate(row, userEvent.setup());
 
     expect(setActive).toHaveBeenCalledWith(rui.id, false, TOKEN);
     expect(await row.findByText("Inactive")).toBeInTheDocument();
     expect(row.getByRole("button", { name: "Activate" })).toBeInTheDocument();
+  });
+
+  /** KAN-2397: the bug was a tourist deactivated with one click, in the middle of a ride. */
+  it("asks before deactivating and changes nothing when cancelled", async () => {
+    openAs("ADMIN");
+    const row = await rowOf("Rui Costa");
+    const user = userEvent.setup();
+
+    await user.click(row.getByRole("button", { name: "Deactivate" }));
+
+    expect(
+      row.getByText("Deactivate Rui Costa? They will no longer be able to log in."),
+    ).toBeInTheDocument();
+    expect(setActive).not.toHaveBeenCalled();
+
+    await user.click(row.getByRole("button", { name: "Cancel" }));
+
+    expect(row.getByRole("button", { name: "Deactivate" })).toBeInTheDocument();
+    expect(setActive).not.toHaveBeenCalled();
+  });
+
+  it("activates an account without asking", async () => {
+    vi.mocked(setActive).mockResolvedValue(rui);
+    openAs("ADMIN", [marta, { ...rui, active: false }]);
+    const row = await rowOf("Rui Costa");
+
+    await userEvent.setup().click(row.getByRole("button", { name: "Activate" }));
+
+    expect(setActive).toHaveBeenCalledWith(rui.id, true, TOKEN);
+    expect(await row.findByText("Active")).toBeInTheDocument();
   });
 
   /** KAN-2396: nobody else could close those tickets (BR20). */
@@ -170,7 +218,7 @@ describe("account management page", () => {
       openAs("ADMIN", [marta, { ...rui, fieldTechnician: true }]);
       const row = await rowOf("Rui Costa");
 
-      await userEvent.setup().click(row.getByRole("button", { name: button }));
+      await press(button, row, userEvent.setup());
 
       expect(await row.findByRole("alert")).toHaveTextContent(
         "This technician has tickets in progress. They must close them first.",
@@ -191,7 +239,7 @@ describe("account management page", () => {
     openAs("ADMIN");
     const row = await rowOf("Rui Costa");
 
-    await userEvent.setup().click(row.getByRole("button", { name: "Deactivate" }));
+    await deactivate(row, userEvent.setup());
 
     expect(await row.findByRole("alert")).toHaveTextContent(
       "Something went wrong. Please try again.",
