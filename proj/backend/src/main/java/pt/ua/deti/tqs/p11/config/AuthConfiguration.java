@@ -11,6 +11,7 @@ import pt.ua.deti.tqs.p11.application.auth.AccessTokenService;
 import pt.ua.deti.tqs.p11.application.auth.LoginUseCase;
 import pt.ua.deti.tqs.p11.application.auth.RegisterGuestUseCase;
 import pt.ua.deti.tqs.p11.application.user.AccountAdministrationUseCase;
+import pt.ua.deti.tqs.p11.application.user.ActiveRides;
 import pt.ua.deti.tqs.p11.application.user.GetUserProfileUseCase;
 import pt.ua.deti.tqs.p11.application.user.PasswordHasher;
 import pt.ua.deti.tqs.p11.application.user.TicketsInProgress;
@@ -56,8 +57,11 @@ class AuthConfiguration {
 
   @Bean
   AccountAdministrationUseCase accountAdministrationUseCase(
-      UserRepository users, PasswordHasher passwordHasher, TicketsInProgress ticketsInProgress) {
+      UserRepository users,
+      PasswordHasher passwordHasher,
+      TicketsInProgress ticketsInProgress,
+      ActiveRides activeRides) {
     return new AccountAdministrationUseCase(
-        users, passwordHasher, ticketsInProgress, UUID::randomUUID);
+        users, passwordHasher, ticketsInProgress, activeRides, UUID::randomUUID);
   }
 }

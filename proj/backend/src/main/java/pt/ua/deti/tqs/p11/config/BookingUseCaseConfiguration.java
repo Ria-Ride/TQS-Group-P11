@@ -22,12 +22,19 @@ import pt.ua.deti.tqs.p11.application.fleet.VehicleLifecycleUseCase;
 import pt.ua.deti.tqs.p11.application.fleet.VehicleRepository;
 import pt.ua.deti.tqs.p11.application.maintenance.FaultBookingCancellation;
 import pt.ua.deti.tqs.p11.application.rules.RulesOfUseUseCase;
+import pt.ua.deti.tqs.p11.application.user.ActiveRides;
 import pt.ua.deti.tqs.p11.application.user.UserRepository;
 import pt.ua.deti.tqs.p11.domain.booking.BookingPolicy;
 
 /** Wires the booking use cases (US04 to US06) to their ports (ports and adapters). */
 @Configuration
 class BookingUseCaseConfiguration {
+
+  /** KAN-2397: the accounts ask whether a tourist can stop; booking answers. */
+  @Bean
+  ActiveRides activeRides(BookingRepository bookings) {
+    return bookings::existsActiveByAccount;
+  }
 
   /**
    * A policy per request, with the version of the rules of use in force now (US14), battery rule
