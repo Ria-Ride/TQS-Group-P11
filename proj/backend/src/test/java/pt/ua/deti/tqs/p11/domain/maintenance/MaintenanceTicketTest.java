@@ -378,6 +378,27 @@ class MaintenanceTicketTest {
         .isInstanceOf(IllegalArgumentException.class);
   }
 
+  // ------------------------------------------------------------- cancelling (KAN-2398)
+
+  @ParameterizedTest
+  @EnumSource(names = {"OPEN", "ASSIGNED", "IN_PROGRESS"})
+  void cancel_openTicket_isCancelledAndKeepsEverythingElse(TicketState state) {
+    UUID technician = state == TicketState.OPEN ? null : TIAGO;
+
+    assertThat(inState(state, technician).cancel())
+        .isEqualTo(inState(TicketState.CANCELLED, technician));
+  }
+
+  @ParameterizedTest
+  @EnumSource(names = {"CLOSED", "CANCELLED"})
+  void cancel_finishedTicket_isRefused(TicketState state) {
+    MaintenanceTicket ticket = inState(state, TIAGO);
+
+    assertThatThrownBy(ticket::cancel)
+        .isInstanceOfSatisfying(
+            ForbiddenTicketTransitionException.class, e -> assertThat(e.from()).isEqualTo(state));
+  }
+
   // ------------------------------------------------------------- SLA and time to repair (BR19)
 
   /** BR19: closed 24 h 00 min after opening is on time; 24 h 01 min is breached. */

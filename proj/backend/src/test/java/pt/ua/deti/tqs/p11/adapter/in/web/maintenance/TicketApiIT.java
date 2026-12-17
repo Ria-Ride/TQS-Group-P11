@@ -215,6 +215,39 @@ class TicketApiIT {
     assertThat(errors(response)).containsOnlyKeys("vehicleId");
   }
 
+  // ------------------------------------------------------------- the vehicle is retired (KAN-2398)
+
+  private String ticketState(UUID ticketId) {
+    return jdbc.queryForObject(
+        "SELECT state FROM maintenance_tickets WHERE id = ?", String.class, ticketId);
+  }
+
+  /** BR16: retirement is final, so there is nothing left to repair, also when work has started. */
+  @Test
+  void retire_vehicleWithOpenTickets_cancelsThemAndLeavesTheOthers() {
+    Registered tiago = account("Tiago Lopes", "tiago.lopes@example.com", "OPERATOR", true);
+    FleetApi technician = new FleetApi(http, tiago.token());
+    UUID bike = availableBike();
+    UUID open = openTicket(bike, "BRAKE_WEAR");
+    UUID assigned = openTicket(bike, "FLAT_TIRE");
+    assign(assigned, tiago.id());
+    UUID started = openTicket(bike, "BROKEN_BASKET");
+    assign(started, tiago.id());
+    technician.send(HttpMethod.POST, "/tickets/" + started + "/start", Map.of());
+    UUID ofAnotherBike = openTicket(bikeIn("bike-0010", "ACTIVATE"), "BRAKE_WEAR");
+
+    ResponseEntity<Map<String, Object>> response = operator.transition(bike, "RETIRE");
+
+    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+    assertThat(List.of(open, assigned, started))
+        .extracting(this::ticketState)
+        .containsOnly("CANCELLED");
+    assertThat(operator.getList("/tickets").getBody())
+        .extracting(ticket -> ticket.get("id"))
+        .containsExactly(ofAnotherBike.toString());
+    assertThat(technician.getList("/tickets/mine").getBody()).isEmpty();
+  }
+
   // ------------------------------------------------------------- list
 
   /** BR19: the most urgent ticket first. */

@@ -16,6 +16,7 @@ import pt.ua.deti.tqs.p11.application.maintenance.OpenFaultTicketUseCase;
 import pt.ua.deti.tqs.p11.application.maintenance.TechnicianTicketsUseCase;
 import pt.ua.deti.tqs.p11.application.maintenance.TicketManagementUseCase;
 import pt.ua.deti.tqs.p11.application.maintenance.TicketRepository;
+import pt.ua.deti.tqs.p11.application.maintenance.TicketsOfVehicle;
 import pt.ua.deti.tqs.p11.application.user.TicketsInProgress;
 import pt.ua.deti.tqs.p11.application.user.UserRepository;
 
@@ -24,10 +25,10 @@ import pt.ua.deti.tqs.p11.application.user.UserRepository;
 @EnableConfigurationProperties(MaintenanceProperties.class)
 class MaintenanceConfiguration {
 
-  /** BR16: fleet asks whether a vehicle may be activated; maintenance answers from its tickets. */
+  /** BR16: fleet activates and retires vehicles; maintenance answers for their open tickets. */
   @Bean
   OpenTickets openTickets(TicketRepository tickets) {
-    return tickets::existsOpenFor;
+    return new TicketsOfVehicle(tickets);
   }
 
   /** KAN-2396: the accounts ask whether a technician can stop; maintenance answers. */

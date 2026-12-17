@@ -236,6 +236,28 @@ public record MaintenanceTicket(
   }
 
   /**
+   * KAN-2398: the repair is no longer needed, whatever the state of the work. The technician, if
+   * any, stays on the ticket as a record.
+   *
+   * @throws ForbiddenTicketTransitionException if the ticket is already Closed or Cancelled
+   */
+  public MaintenanceTicket cancel() {
+    if (!state.isOpen()) {
+      throw new ForbiddenTicketTransitionException(state, "cancelled");
+    }
+    return new MaintenanceTicket(
+        id,
+        vehicleId,
+        faultCode,
+        description,
+        TicketState.CANCELLED,
+        openedAt,
+        slaDeadline,
+        openedBy,
+        technicianId);
+  }
+
+  /**
    * BR19: whether the SLA deadline was missed. An open ticket is late once now is after the
    * deadline; a closed one, if it was closed after the deadline. Exactly at the deadline is on
    * time.

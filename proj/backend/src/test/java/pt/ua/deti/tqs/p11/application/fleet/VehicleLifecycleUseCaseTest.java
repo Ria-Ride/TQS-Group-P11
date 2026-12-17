@@ -283,6 +283,26 @@ class VehicleLifecycleUseCaseTest {
                 BIKE_ID, VehicleState.AVAILABLE, VehicleState.RETIRED, T0, HUB_03_ID));
   }
 
+  /** KAN-2398: nobody should work on a vehicle that never comes back. */
+  @Test
+  void retire_vehicleInMaintenance_cancelsItsOpenTickets() {
+    lockedVehicleIs(bikeAtHub03(VehicleState.MAINTENANCE));
+    vehicleSaveReturnsWhatItGets();
+
+    assertThat(useCase.retire(BIKE_ID).state()).isEqualTo(VehicleState.RETIRED);
+    verify(openTickets).cancelFor(BIKE_ID);
+  }
+
+  @Test
+  void retire_reservedVehicle_isRefusedAndItsTicketsStayOpen() {
+    lockedVehicleIs(bikeAtHub03(VehicleState.RESERVED));
+
+    assertThatThrownBy(() -> useCase.retire(BIKE_ID))
+        .isInstanceOf(ForbiddenTransitionException.class);
+    verify(openTickets, never()).cancelFor(any());
+    nothingWasSavedOrRecorded();
+  }
+
   // ------------------------------------------------------------- queries
 
   @Test
