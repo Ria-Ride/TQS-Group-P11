@@ -1,6 +1,7 @@
 package pt.ua.deti.tqs.p11.adapter.in.web.booking;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -15,14 +16,19 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -578,5 +584,61 @@ class BookingApiIT {
     Object id = startBike(60).getBody().get("id");
 
     assertRefusedOn(end(ana, id, null), HttpStatus.BAD_REQUEST, "hubId");
+  }
+
+  // ------------------------------------------------------------- the tourist stops (KAN-2397)
+
+  /** Its email matches EMAILS, so the rows of this test remove it too. */
+  private FleetApi admin() {
+    Registered marta =
+        ApiClient.registerGuest(http, "Marta Admin", "marta.bookingapi@example.com", "Passw0rd!");
+    jdbc.update("UPDATE users SET role = 'ADMIN' WHERE id = ?", marta.id());
+    return new FleetApi(http, marta.token());
+  }
+
+  private ResponseEntity<Map<String, Object>> changeAna(
+      FleetApi admin, String property, Map<String, Object> change) {
+    return admin.send(HttpMethod.PATCH, "/admin/users/" + ana.id() + "/" + property, change);
+  }
+
+  /** Every change an admin can make that stops the account from ending a ride (BR23). */
+  static Stream<Arguments> changesThatStopATourist() {
+    return Stream.of(
+        arguments("role", Map.of("role", "OPERATOR")),
+        arguments("status", Map.of("active", false)));
+  }
+
+  /** Only the tourist can end the ride (US06), so they must be able to finish it. */
+  @ParameterizedTest(name = "{0} {1}")
+  @MethodSource("changesThatStopATourist")
+  void stopATourist_withARideInProgress_is409OnRideAndTheyCanStillEndIt(
+      String property, Map<String, Object> change) {
+    Object id = startBike(60).getBody().get("id");
+
+    ResponseEntity<Map<String, Object>> response = changeAna(admin(), property, change);
+
+    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    assertThat(FleetApi.errors(response)).containsOnlyKeys("ride");
+    assertThat(end(ana, id, hub).getStatusCode()).isEqualTo(HttpStatus.OK);
+  }
+
+  @Test
+  void stopATourist_onceTheRideIsOver_is200() {
+    Object id = startBike(60).getBody().get("id");
+    end(ana, id, hub);
+
+    assertThat(changeAna(admin(), "status", Map.of("active", false)).getStatusCode())
+        .isEqualTo(HttpStatus.OK);
+  }
+
+  /** A reservation does not stop it: it expires on its own and frees the vehicle (BR7). */
+  @Test
+  void stopATourist_withOnlyAReservation_is200() {
+    assertThat(reserveBike(ana, 60, 120).getStatusCode())
+        .as("setup: reserve")
+        .isEqualTo(HttpStatus.CREATED);
+
+    assertThat(changeAna(admin(), "status", Map.of("active", false)).getStatusCode())
+        .isEqualTo(HttpStatus.OK);
   }
 }
