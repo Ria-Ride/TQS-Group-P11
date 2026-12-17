@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -13,6 +14,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import pt.ua.deti.tqs.p11.application.auth.EmailAlreadyInUseException;
@@ -44,12 +47,14 @@ class AccountAdministrationUseCaseTest {
 
   @Mock private UserRepository users;
   @Mock private PasswordHasher passwordHasher;
+  @Mock private TicketsInProgress ticketsInProgress;
 
   private AccountAdministrationUseCase useCase;
 
   @BeforeEach
   void setUp() {
-    useCase = new AccountAdministrationUseCase(users, passwordHasher, () -> NEW_ID);
+    useCase =
+        new AccountAdministrationUseCase(users, passwordHasher, ticketsInProgress, () -> NEW_ID);
   }
 
   /** The repository stores what it gets and hands it back, like the real one. */
@@ -150,5 +155,59 @@ class AccountAdministrationUseCaseTest {
     assertThatThrownBy(() -> useCase.setActive(MARTA_ID, false))
         .isInstanceOf(ProtectedAccountException.class);
     verify(users, never()).save(any());
+  }
+
+  // ------------------------------------------------------------- tickets in progress (KAN-2396)
+
+  private static final User INES =
+      User.account(
+          UUID.fromString("9c5a6b7f-8e9d-43a2-8ebf-3a4b5c6d7e8f"),
+          "Ines Duarte",
+          new EmailAddress("ines.duarte@example.com"),
+          "ines-hash",
+          Role.OPERATOR,
+          true);
+
+  /** Lenient: a change that keeps her a technician does not need to ask. */
+  private void inesHasATicketInProgress(User ines) {
+    when(users.findById(INES.id())).thenReturn(Optional.of(ines));
+    lenient().when(ticketsInProgress.existFor(INES.id())).thenReturn(true);
+  }
+
+  /** Another role, or an operator who is no longer a technician. */
+  @ParameterizedTest
+  @EnumSource(names = {"END_USER", "OPERATOR", "CLIENT_MANAGER"})
+  void changeRole_technicianWithATicketInProgress_isRefusedAndNothingIsSaved(Role role) {
+    inesHasATicketInProgress(INES);
+
+    assertThatThrownBy(() -> useCase.changeRole(INES.id(), role, false))
+        .isInstanceOf(TechnicianHasTicketsInProgressException.class);
+    verify(users, never()).save(any());
+  }
+
+  @Test
+  void changeRole_stillATechnician_isSavedWithATicketInProgress() {
+    inesHasATicketInProgress(INES);
+    saveReturnsWhatItGets();
+
+    assertThat(useCase.changeRole(INES.id(), Role.OPERATOR, true)).isEqualTo(INES);
+  }
+
+  @Test
+  void setActive_falseOnATechnicianWithATicketInProgress_isRefusedAndNothingIsSaved() {
+    inesHasATicketInProgress(INES);
+
+    assertThatThrownBy(() -> useCase.setActive(INES.id(), false))
+        .isInstanceOf(TechnicianHasTicketsInProgressException.class);
+    verify(users, never()).save(any());
+  }
+
+  /** The way back for an account deactivated with tickets in progress before this rule. */
+  @Test
+  void setActive_trueOnATechnicianWithATicketInProgress_savesTheAccountReactivated() {
+    inesHasATicketInProgress(INES.deactivate());
+    saveReturnsWhatItGets();
+
+    assertThat(useCase.setActive(INES.id(), true)).isEqualTo(INES);
   }
 }

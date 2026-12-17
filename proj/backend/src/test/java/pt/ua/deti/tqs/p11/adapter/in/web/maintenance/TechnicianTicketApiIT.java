@@ -1,6 +1,7 @@
 package pt.ua.deti.tqs.p11.adapter.in.web.maintenance;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static pt.ua.deti.tqs.p11.support.FleetApi.errors;
 import static pt.ua.deti.tqs.p11.support.FleetApi.id;
 
@@ -10,9 +11,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -321,5 +326,54 @@ class TechnicianTicketApiIT {
   void close_unknownTicket_returns404() {
     assertThat(close(tiago, UUID.randomUUID(), "Replaced brake pads").getStatusCode())
         .isEqualTo(HttpStatus.NOT_FOUND);
+  }
+
+  // ------------------------------------------------------------- the technician leaves (KAN-2396)
+
+  private FleetApi admin() {
+    Registered marta = account("Marta Reis", "marta.reis@example.com", false);
+    jdbc.update("UPDATE users SET role = 'ADMIN' WHERE id = ?", marta.id());
+    return new FleetApi(http, marta.token());
+  }
+
+  /** Every change an admin can make that stops the account from working on tickets. */
+  static Stream<Arguments> changesThatStopATechnician() {
+    return Stream.of(
+        arguments("role", Map.of("role", "END_USER")),
+        arguments("role", Map.of("role", "OPERATOR", "fieldTechnician", false)),
+        arguments("status", Map.of("active", false)));
+  }
+
+  /** BR20: only the assigned technician can close the ticket, so they must be able to finish it. */
+  @ParameterizedTest(name = "{0} {1}")
+  @MethodSource("changesThatStopATechnician")
+  void stopATechnician_withATicketInProgress_returns409AndTheyCanStillCloseIt(
+      String property, Map<String, Object> change) {
+    UUID ticket = ticketAssignedTo(availableBike("bike-0009"), "BRAKE_WEAR", tiagoId);
+    start(tiago, ticket);
+
+    ResponseEntity<Map<String, Object>> response =
+        admin().send(HttpMethod.PATCH, "/admin/users/" + tiagoId + "/" + property, change);
+
+    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    assertThat(errors(response)).containsOnlyKeys("tickets");
+    assertThat(close(tiago, ticket, "Replaced brake pads").getStatusCode())
+        .isEqualTo(HttpStatus.OK);
+  }
+
+  @Test
+  void stopATechnician_onceTheirTicketIsClosed_returns200() {
+    UUID ticket = ticketAssignedTo(availableBike("bike-0009"), "BRAKE_WEAR", tiagoId);
+    start(tiago, ticket);
+    close(tiago, ticket, "Replaced brake pads");
+
+    assertThat(
+            admin()
+                .send(
+                    HttpMethod.PATCH,
+                    "/admin/users/" + tiagoId + "/role",
+                    Map.of("role", "END_USER"))
+                .getStatusCode())
+        .isEqualTo(HttpStatus.OK);
   }
 }

@@ -38,6 +38,9 @@ public interface TicketRepository {
   /** BR16, BR20: whether the vehicle has any open ticket, whatever its fault. */
   boolean existsOpenFor(UUID vehicleId);
 
+  /** BR20: whether the technician has started work on a ticket that is not closed yet. */
+  boolean existsInProgressAssignedTo(UUID technicianId);
+
   /** US15: the tickets closed in [from, to). */
   List<MaintenanceTicket> findClosedBetween(Instant from, Instant to);
 }

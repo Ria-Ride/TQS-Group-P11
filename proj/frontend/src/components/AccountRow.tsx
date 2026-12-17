@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { changeRole, setActive, type Account, type Role } from "../api/admin";
+import { ApiError } from "../api/client";
 import { ASSIGNABLE_ROLES, ROLE_LABELS } from "../pages/roles";
 import { GENERIC_ERROR } from "../pages/messages";
 import { Chip } from "./Chip";
+
+const TICKETS_IN_PROGRESS = "This technician has tickets in progress. They must close them first.";
 
 interface AccountRowProps {
   account: Account;
@@ -27,8 +30,9 @@ export function AccountRow({ account, token, onChanged }: AccountRowProps) {
     setError(null);
     try {
       onChanged(await change());
-    } catch {
-      setError(GENERIC_ERROR);
+    } catch (failure: unknown) {
+      const ticketsInProgress = failure instanceof ApiError && "tickets" in failure.fieldErrors;
+      setError(ticketsInProgress ? TICKETS_IN_PROGRESS : GENERIC_ERROR);
     } finally {
       setBusy(false);
     }
