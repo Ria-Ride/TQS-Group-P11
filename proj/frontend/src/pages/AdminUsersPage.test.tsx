@@ -160,6 +160,24 @@ describe("account management page", () => {
     expect(row.getByRole("button", { name: "Activate" })).toBeInTheDocument();
   });
 
+  /** KAN-2396: nobody else could close those tickets (BR20). */
+  it.each(["Save", "Deactivate"])(
+    "explains why a technician with tickets in progress cannot be changed (%s)",
+    async (button) => {
+      const refusal = new ApiError(409, { tickets: "are in progress" });
+      vi.mocked(changeRole).mockRejectedValue(refusal);
+      vi.mocked(setActive).mockRejectedValue(refusal);
+      openAs("ADMIN", [marta, { ...rui, fieldTechnician: true }]);
+      const row = await rowOf("Rui Costa");
+
+      await userEvent.setup().click(row.getByRole("button", { name: button }));
+
+      expect(await row.findByRole("alert")).toHaveTextContent(
+        "This technician has tickets in progress. They must close them first.",
+      );
+    },
+  );
+
   it("offers no changes on admin accounts, which are managed in the database", async () => {
     openAs("ADMIN");
     const row = await rowOf("Marta Reis");

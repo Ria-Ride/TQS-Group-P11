@@ -78,6 +78,11 @@ class TicketPersistenceAdapter implements TicketRepository {
   }
 
   @Override
+  public boolean existsInProgressAssignedTo(UUID technicianId) {
+    return repository.existsByTechnicianIdAndState(technicianId, TicketState.IN_PROGRESS);
+  }
+
+  @Override
   public List<MaintenanceTicket> findClosedBetween(Instant from, Instant to) {
     return repository.findByClosedAtGreaterThanEqualAndClosedAtLessThan(from, to).stream()
         .map(TicketJpaEntity::toDomain)

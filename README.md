@@ -247,8 +247,8 @@ Only for `ADMIN`. Responses never include the password.
 | --- | --- | --- | --- |
 | `GET /admin/users` | — | `200`, ordered by name | — |
 | `POST /admin/users` | `name`, `email`, `password`, `role`, `fieldTechnician` (optional, default `false`) | `201` | `400` invalid field, `409` e-mail in use or role `ADMIN` |
-| `PATCH /admin/users/{id}/role` | `role`, `fieldTechnician` (optional, default `false`) | `200` | `400` invalid field, `404` unknown account, `409` admin account or role `ADMIN` |
-| `PATCH /admin/users/{id}/status` | `active` | `200` | `400` missing `active`, `404` unknown account, `409` admin account |
+| `PATCH /admin/users/{id}/role` | `role`, `fieldTechnician` (optional, default `false`) | `200` | `400` invalid field, `404` unknown account, `409` admin account, role `ADMIN`, or (on `tickets`) a technician with tickets in progress who would stop being one |
+| `PATCH /admin/users/{id}/status` | `active` | `200` | `400` missing `active`, `404` unknown account, `409` admin account, or (on `tickets`) deactivating a technician with tickets in progress |
 
 Each returns `{ "id", "name", "email", "role", "fieldTechnician", "active" }`. Only an `OPERATOR`
 can be a field technician (BR20, also enforced by a database constraint). Admin accounts cannot be

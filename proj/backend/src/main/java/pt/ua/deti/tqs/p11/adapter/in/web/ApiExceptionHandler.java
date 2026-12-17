@@ -44,6 +44,7 @@ import pt.ua.deti.tqs.p11.application.pass.UnknownAccommodationException;
 import pt.ua.deti.tqs.p11.application.pass.UnknownPassTypeException;
 import pt.ua.deti.tqs.p11.application.pass.UnknownStayCodeException;
 import pt.ua.deti.tqs.p11.application.rules.RulesVersionConflictException;
+import pt.ua.deti.tqs.p11.application.user.TechnicianHasTicketsInProgressException;
 import pt.ua.deti.tqs.p11.application.user.UserNotFoundException;
 import pt.ua.deti.tqs.p11.domain.booking.BookingRefusedException;
 import pt.ua.deti.tqs.p11.domain.booking.BookingTransitionNotAllowedException;
@@ -260,6 +261,12 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(ProtectedAccountException.class)
   ProblemDetail protectedAccount(ProtectedAccountException e) {
     return problem(HttpStatus.CONFLICT, e.getMessage(), Map.of());
+  }
+
+  /** BR20: nobody else could close the tickets (KAN-2396). */
+  @ExceptionHandler(TechnicianHasTicketsInProgressException.class)
+  ProblemDetail technicianHasTicketsInProgress(TechnicianHasTicketsInProgressException e) {
+    return problem(HttpStatus.CONFLICT, e.getMessage(), Map.of("tickets", "are in progress"));
   }
 
   /** BR20, reported on the field like the other validation errors. */
