@@ -220,6 +220,36 @@ class BookingPersistenceAdapterIT {
     assertThat(bookings.findOngoingByAccount(UUID.randomUUID())).isEmpty();
   }
 
+  // ------------------------------------------------------------- KAN-2397: a ride in progress
+
+  /** Only an Active booking is a ride; a reservation expires on its own (BR7). */
+  @Test
+  void existsActiveByAccount_onlyAnActiveBookingIsARideInProgress() {
+    Booking completed = active(NOW, "au_1");
+    bookings.save(completed);
+    bookings.save(completed.complete(otherHub, NOW.plus(Duration.ofMinutes(70))));
+    UUID scooter = UUID.randomUUID();
+    jdbc.update(
+        "INSERT INTO vehicles (id, code, type, state, hub_id, battery_percent)"
+            + " VALUES (?, 'bk-it-scooter-1', 'E_SCOOTER', 'AVAILABLE', ?, 100)",
+        scooter,
+        hub);
+    Instant later = NOW.plus(Duration.ofHours(4));
+    bookings.save(
+        Booking.reserve(
+            UUID.randomUUID(),
+            new BookingTerms(ana, scooter, pass, hub, later, later.plus(Duration.ofMinutes(60))),
+            RULES,
+            "au_2"));
+
+    assertThat(bookings.existsActiveByAccount(ana)).isFalse();
+
+    bookings.save(active(NOW.plus(Duration.ofHours(2)), "au_3"));
+
+    assertThat(bookings.existsActiveByAccount(ana)).isTrue();
+    assertThat(bookings.existsActiveByAccount(UUID.randomUUID())).isFalse();
+  }
+
   // ------------------------------------------------------------- US05 queries
 
   private Booking reserved(Instant start, String depositReference) {
