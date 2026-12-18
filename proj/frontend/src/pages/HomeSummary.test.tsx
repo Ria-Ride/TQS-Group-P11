@@ -205,7 +205,7 @@ describe("home page of a tourist", () => {
     expect(hubs.getByRole("link", { name: "Hotel Laguna" }).parentElement).toHaveTextContent(
       "Hotel LagunaNo vehicle available",
     );
-    const mark = hubs.getByRole("button", { name: "Hotel Laguna, no vehicle available" });
+    const mark = hubs.getByRole("button", { name: "Hotel Laguna, 0 vehicles available" });
     expect(mark).toHaveTextContent(/0$/);
   });
 

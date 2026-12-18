@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Hub } from "../api/fleet";
+import i18n from "../i18n";
 import { HubMap } from "./HubMap";
 import { hubPositions } from "./hubPositions";
 
@@ -72,4 +73,22 @@ describe("hub map", () => {
     const mark = placeOf(screen.getByRole("button", { name: /hub-02/ }));
     expect(mark.top).toBeCloseTo(square.points[1].top, 2);
   });
+});
+
+/** What is seen on a mark must be in its name, so voice control can say it (WCAG 2.5.3). */
+describe("name of a hub mark", () => {
+  const wordsOf = (text: string | null) => (text ?? "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+  it.each(["en", "pt", "de"].flatMap((language) => [0, 1, 2].map((count) => [language, count])))(
+    "contains the text of the mark (%s, %i available)",
+    async (language, count) => {
+      await i18n.changeLanguage(String(language));
+      const hubs = [{ ...HUBS[0], vehiclesAvailable: Number(count) }];
+
+      render(<HubMap hubs={hubs} selectedId="" onSelect={() => {}} />);
+
+      const mark = screen.getByRole("button");
+      expect(wordsOf(mark.getAttribute("aria-label"))).toContain(wordsOf(mark.textContent));
+    },
+  );
 });

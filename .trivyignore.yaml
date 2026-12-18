@@ -119,6 +119,20 @@ vulnerabilities:
   - {id: CVE-2026-97053, paths: *observability, statement: *observability-reason, expired_at: *observability-review}
   - {id: CVE-2026-97050, paths: *observability, statement: *observability-reason, expired_at: *observability-review}
 
+  # postgres:18-alpine: busybox 1.38.0-r12 fixes it, but the image was built before. Our own images
+  # and the simulator (1.1.2) already have the fix (apk upgrade).
+  - id: CVE-2026-124747
+    purls:
+      - "pkg:apk/alpine/busybox@1.38.0-r9"
+      - "pkg:apk/alpine/busybox-binsh@1.38.0-r9"
+      - "pkg:apk/alpine/ssl_client@1.38.0-r9"
+    statement: >-
+      Heap overflow in the busybox wget client when it resumes an FTP download from a malicious
+      server. The database container downloads nothing: it runs PostgreSQL, its health check is
+      pg_isready, and it is internal to the Compose network. Remove when postgres:18-alpine is
+      rebuilt with the fixed busybox.
+    expired_at: 2027-01-15
+
 misconfigurations:
   # LOW, reported for the three Dockerfiles. Docker Compose defines the health check of each
   # service (docker-compose.yml), where the start-up order of the stack depends on it; a second one
