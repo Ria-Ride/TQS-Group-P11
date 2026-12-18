@@ -99,7 +99,8 @@ export const en = {
   },
   search: {
     map: "Map of the hubs",
-    mapHub_zero: "{{name}}, no vehicle available",
+    // With the number, as the mark shows it: what is seen must be in the name (WCAG 2.5.3).
+    mapHub_zero: "{{name}}, 0 vehicles available",
     mapHub_one: "{{name}}, {{count}} vehicle available",
     mapHub_other: "{{name}}, {{count}} vehicles available",
     noHubs: "There are no hubs yet.",

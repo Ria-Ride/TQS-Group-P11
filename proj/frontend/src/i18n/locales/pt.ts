@@ -99,7 +99,7 @@ export const pt: Messages = {
   },
   search: {
     map: "Mapa dos pontos",
-    mapHub_zero: "{{name}}, nenhum veículo disponível",
+    mapHub_zero: "{{name}}, 0 veículos disponíveis",
     mapHub_one: "{{name}}, {{count}} veículo disponível",
     mapHub_other: "{{name}}, {{count}} veículos disponíveis",
     noHubs: "Ainda não há pontos.",

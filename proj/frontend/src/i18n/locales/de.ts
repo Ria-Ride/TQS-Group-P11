@@ -99,7 +99,7 @@ export const de: Messages = {
   },
   search: {
     map: "Karte der Stationen",
-    mapHub_zero: "{{name}}, kein Fahrzeug verfügbar",
+    mapHub_zero: "{{name}}, 0 Fahrzeuge verfügbar",
     mapHub_one: "{{name}}, {{count}} Fahrzeug verfügbar",
     mapHub_other: "{{name}}, {{count}} Fahrzeuge verfügbar",
     noHubs: "Es gibt noch keine Stationen.",
