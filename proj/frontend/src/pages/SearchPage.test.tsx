@@ -371,7 +371,7 @@ describe("vehicle search page", () => {
 
     await userEvent
       .setup()
-      .click(map.getByRole("button", { name: "Hotel Ria Azul, no vehicle available" }));
+      .click(map.getByRole("button", { name: "Hotel Ria Azul, 0 vehicles available" }));
 
     await waitFor(() =>
       expect(searchHubVehicles).toHaveBeenLastCalledWith(
