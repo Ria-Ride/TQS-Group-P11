@@ -79,6 +79,11 @@ class BookingPersistenceAdapter implements BookingRepository {
   }
 
   @Override
+  public boolean existsActiveByAccount(UUID accountId) {
+    return repository.existsByAccountIdAndState(accountId, BookingState.ACTIVE);
+  }
+
+  @Override
   public List<Booking> findReservedStartingBefore(Instant at) {
     return repository.findByStateAndPlannedStartBefore(BookingState.RESERVED, at).stream()
         .map(BookingJpaEntity::toDomain)

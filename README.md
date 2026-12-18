@@ -247,8 +247,8 @@ Only for `ADMIN`. Responses never include the password.
 | --- | --- | --- | --- |
 | `GET /admin/users` | — | `200`, ordered by name | — |
 | `POST /admin/users` | `name`, `email`, `password`, `role`, `fieldTechnician` (optional, default `false`) | `201` | `400` invalid field, `409` e-mail in use or role `ADMIN` |
-| `PATCH /admin/users/{id}/role` | `role`, `fieldTechnician` (optional, default `false`) | `200` | `400` invalid field, `404` unknown account, `409` admin account, role `ADMIN`, or (on `tickets`) a technician with tickets in progress who would stop being one |
-| `PATCH /admin/users/{id}/status` | `active` | `200` | `400` missing `active`, `404` unknown account, `409` admin account, or (on `tickets`) deactivating a technician with tickets in progress |
+| `PATCH /admin/users/{id}/role` | `role`, `fieldTechnician` (optional, default `false`) | `200` | `400` invalid field, `404` unknown account, `409` admin account, role `ADMIN`, (on `tickets`) a technician with tickets in progress who would stop being one, or (on `ride`) a tourist with a ride in progress who would stop being one |
+| `PATCH /admin/users/{id}/status` | `active` | `200` | `400` missing `active`, `404` unknown account, `409` admin account, or deactivating (on `tickets`) a technician with tickets in progress or (on `ride`) a tourist with a ride in progress; a reservation does not block it, it expires on its own |
 
 Each returns `{ "id", "name", "email", "role", "fieldTechnician", "active" }`. Only an `OPERATOR`
 can be a field technician (BR20, also enforced by a database constraint). Admin accounts cannot be
@@ -343,7 +343,8 @@ Tests:
 
 React + Vite + TypeScript with React Router. Pages: guest registration (`/register`), login
 (`/login`), home (`/`, requires a session), account management (`/admin/users`, for admins only:
-list, create, change role, activate or deactivate; the home page links to it for admins), pass
+list, create, change role, activate or deactivate, which asks for confirmation first; the home
+page links to it for admins), pass
 purchase (`/passes/buy`), vehicle search (`/vehicles/search`) and the tourist's rides (`/bookings`,
 US07): the active ride with its elapsed time going on live, the reservations to start or cancel, and
 the history with each ride's hubs, overtime, deposit and total, loading more on request. On the

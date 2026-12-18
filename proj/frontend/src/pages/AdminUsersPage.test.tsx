@@ -30,6 +30,15 @@ const rui: Account = {
   active: true,
 };
 
+const ana: Account = {
+  id: "c2e4a6b8-1d3f-4a5c-8e7f-9a0b1c2d3e4f",
+  name: "Ana Matos",
+  email: "ana.matos@example.com",
+  role: "END_USER",
+  fieldTechnician: false,
+  active: true,
+};
+
 function openAs(role: Account["role"], accounts: Account[] = [marta, rui]) {
   saveSession({ userId: marta.id, accessToken: TOKEN });
   vi.mocked(getProfile).mockResolvedValue({
@@ -44,6 +53,24 @@ function openAs(role: Account["role"], accounts: Account[] = [marta, rui]) {
 
 async function rowOf(name: string) {
   return within(await screen.findByRole("row", { name: new RegExp(name) }));
+}
+
+type Row = Awaited<ReturnType<typeof rowOf>>;
+type User = ReturnType<typeof userEvent.setup>;
+
+/** Deactivating asks first (KAN-2397), so it takes the button and then the confirmation. */
+async function deactivate(row: Row, user: User) {
+  await user.click(row.getByRole("button", { name: "Deactivate" }));
+  await user.click(row.getByRole("button", { name: "Yes, deactivate" }));
+}
+
+/** "Save" changes the role at once; "Deactivate" goes through the confirmation. */
+async function press(button: string, row: Row, user: User) {
+  if (button === "Deactivate") {
+    await deactivate(row, user);
+  } else {
+    await user.click(row.getByRole("button", { name: button }));
+  }
 }
 
 async function newAccountForm() {
@@ -148,16 +175,46 @@ describe("account management page", () => {
     expect(row.getByLabelText("Role for Rui Costa")).toHaveValue("CLIENT_MANAGER");
   });
 
-  it("deactivates an account and offers to activate it again", async () => {
+  it("deactivates an account once confirmed and offers to activate it again", async () => {
     vi.mocked(setActive).mockResolvedValue({ ...rui, active: false });
     openAs("ADMIN");
     const row = await rowOf("Rui Costa");
 
-    await userEvent.setup().click(row.getByRole("button", { name: "Deactivate" }));
+    await deactivate(row, userEvent.setup());
 
     expect(setActive).toHaveBeenCalledWith(rui.id, false, TOKEN);
     expect(await row.findByText("Inactive")).toBeInTheDocument();
     expect(row.getByRole("button", { name: "Activate" })).toBeInTheDocument();
+  });
+
+  /** KAN-2397: the bug was a tourist deactivated with one click, in the middle of a ride. */
+  it("asks before deactivating and changes nothing when cancelled", async () => {
+    openAs("ADMIN");
+    const row = await rowOf("Rui Costa");
+    const user = userEvent.setup();
+
+    await user.click(row.getByRole("button", { name: "Deactivate" }));
+
+    expect(
+      row.getByText("Deactivate Rui Costa? They will no longer be able to log in."),
+    ).toBeInTheDocument();
+    expect(setActive).not.toHaveBeenCalled();
+
+    await user.click(row.getByRole("button", { name: "Cancel" }));
+
+    expect(row.getByRole("button", { name: "Deactivate" })).toBeInTheDocument();
+    expect(setActive).not.toHaveBeenCalled();
+  });
+
+  it("activates an account without asking", async () => {
+    vi.mocked(setActive).mockResolvedValue(rui);
+    openAs("ADMIN", [marta, { ...rui, active: false }]);
+    const row = await rowOf("Rui Costa");
+
+    await userEvent.setup().click(row.getByRole("button", { name: "Activate" }));
+
+    expect(setActive).toHaveBeenCalledWith(rui.id, true, TOKEN);
+    expect(await row.findByText("Active")).toBeInTheDocument();
   });
 
   /** KAN-2396: nobody else could close those tickets (BR20). */
@@ -170,11 +227,30 @@ describe("account management page", () => {
       openAs("ADMIN", [marta, { ...rui, fieldTechnician: true }]);
       const row = await rowOf("Rui Costa");
 
-      await userEvent.setup().click(row.getByRole("button", { name: button }));
+      await press(button, row, userEvent.setup());
 
       expect(await row.findByRole("alert")).toHaveTextContent(
         "This technician has tickets in progress. They must close them first.",
       );
+    },
+  );
+
+  /** KAN-2397: only the tourist can end the ride (US06). */
+  it.each(["Save", "Deactivate"])(
+    "explains why a tourist with a ride in progress cannot be changed (%s)",
+    async (button) => {
+      const refusal = new ApiError(409, { ride: "is in progress" });
+      vi.mocked(changeRole).mockRejectedValue(refusal);
+      vi.mocked(setActive).mockRejectedValue(refusal);
+      openAs("ADMIN", [marta, ana]);
+      const row = await rowOf("Ana Matos");
+
+      await press(button, row, userEvent.setup());
+
+      expect(await row.findByRole("alert")).toHaveTextContent(
+        "This tourist has a ride in progress. They must end it first.",
+      );
+      expect(row.getByText("Active")).toBeInTheDocument();
     },
   );
 
@@ -191,7 +267,7 @@ describe("account management page", () => {
     openAs("ADMIN");
     const row = await rowOf("Rui Costa");
 
-    await userEvent.setup().click(row.getByRole("button", { name: "Deactivate" }));
+    await deactivate(row, userEvent.setup());
 
     expect(await row.findByRole("alert")).toHaveTextContent(
       "Something went wrong. Please try again.",
