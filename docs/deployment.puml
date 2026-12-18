@@ -1,8 +1,8 @@
 @startuml deployment
 ' Deployment view (section 4.4 of the Product Specification report).
-' Planned configuration: the containers match the Docker Compose file (KAN-20).
+' The containers match the Docker Compose file (KAN-20).
 ' Production and staging (KAN-2277, D5) are two Compose projects on the same VM.
-' Dashed arrows are not in place yet.
+' Dashed arrows are steps run by GitHub Actions.
 
 title Deployment view
 
@@ -27,8 +27,8 @@ node "Department VM deti-tqs-01 (provided by the teaching staff)\nLinux, Docker 
   node "backend\n<<container>>\nJava 21, Spring Boot 4" as backend
   database "db\n<<container>>\nPostgreSQL" as db
   storage "db-data\n<<named volume>>" as dbdata
-  node "broker\n<<container>>\nMQTT broker [TBD]" as broker
-  node "simulator\n<<container>>\nfleet telemetry simulator\n[stack TBD]" as simulator
+  node "broker\n<<container>>\nEclipse Mosquitto (MQTT)" as broker
+  node "simulator\n<<container>>\nfleet telemetry simulator\nJava 21, Spring Boot" as simulator
   node "payment-gateway\n<<container>>\nsimulated payment gateway\nSpring Boot 4" as payment
   node "prometheus\n<<container>>\nPrometheus, SLO alert rules" as prometheus
   node "grafana\n<<container>>\nSLO and service dashboards" as grafana
@@ -51,13 +51,13 @@ actor "Teaching staff\n(viewer)" as staff
 staff --> grafana : HTTP :3000\n(staging :3001)
 
 ci ..> sonar : analysis on PRs and main
-ci --> cd : CI passed on main
-cd --> ghcr : push images
-runner --> cd : takes deploy jobs\n(connects out)
-runner --> staging : deploy, smoke check
-runner --> prod : same tag,\nafter approval
-staging --> ghcr : pull images
-prod --> ghcr : pull images
+ci ..> cd : CI passed on main
+cd ..> ghcr : push images
+runner ..> cd : takes deploy jobs\n(connects out)
+runner ..> staging : deploy, smoke check
+runner ..> prod : same tag,\nafter approval
+staging ..> ghcr : pull images
+prod ..> ghcr : pull images
 user --> staging : HTTP :8081
 
 legend right
@@ -65,8 +65,7 @@ legend right
   that project's private network. Only the frontends
   (80 production, 8081 staging) and Grafana (3000
   production, 3001 staging) publish a port on the VM.
-  Dashed arrows: not in place yet.
-  [TBD]: decided when the related story starts.
+  Dashed arrows: steps run by GitHub Actions.
 endlegend
 
 @enduml

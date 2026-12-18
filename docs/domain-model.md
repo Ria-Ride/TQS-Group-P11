@@ -72,7 +72,6 @@ classDiagram
   class Account {
     name
     email
-    language
     guest
     roles : Role
     fieldTechnician
@@ -114,7 +113,6 @@ classDiagram
   class Account {
     name
     email
-    language
     guest
     roles : Role
     fieldTechnician
@@ -177,9 +175,11 @@ classDiagram
     state : PaymentState
   }
   class Route {
+    <<not built>>
     name
   }
   class Notification {
+    <<not built>>
     kind
     sentAt
   }
@@ -206,7 +206,7 @@ classDiagram
 
 | Concept | Module | Description |
 |---------|--------|-------------|
-| Account | Accounts and Access | A person using the platform. A guest is an account created with name and email only, with no institutional identity. Roles define what the person may do. A field technician is an OPERATOR account with `fieldTechnician` set |
+| Account | Accounts and Access | A person using the platform. A guest is an account created with a name, an email and a password, with no institutional identity. Roles define what the person may do. A field technician is an OPERATOR account with `fieldTechnician` set |
 | Role | Accounts and Access | END_USER, OPERATOR, CLIENT_MANAGER, ADMIN |
 | Client | Client Rules and KPIs | The institution that contracts the service (the hotel group). Owns the hubs, sets the rules and issues the stay codes of its partner accommodations |
 | RulesOfUse | Client Rules and KPIs | Configuration the client manager edits (US14). It is kept as versions: a change makes the next version and never edits an old one, so a booking keeps the version it was created with (BR21). The first version is seeded. Values: longest booking (more than 0, at most 24 hours), minimum battery (0 to 100%), the battery a ride uses per started 30 minutes of each vehicle type, start window, repositioning window, overtime parameters, and the deposit of each vehicle type. Configuration the client edits: maximum booking duration, minimum battery to book and the battery a ride uses per started 30 minutes (one rate for each vehicle type), start window of a reservation, repositioning window after a refused return, and the overtime parameters (grace period, block length, rate per block) |
@@ -224,8 +224,8 @@ classDiagram
 | Pass | Passes and Booking | A pass bought by an account and paid through Billing: validity period and the price after any stay discount |
 | Booking | Passes and Booking | The right to use one vehicle, for a planned period or starting immediately: start and end hub, planned and actual times, state. Records the time of the first refused return at a full hub and the reason when cancelled |
 | Payment | Billing | A money movement: the payment of a pass, or the deposit of a booking. A deposit is authorized, then captured up to the overtime charge and released for the rest |
-| Route | Routes (low priority) | A suggested route through an ordered sequence of hubs |
-| Notification | Notifications (low priority) | A message sent to an account (confirmation, reminder, SLA alert, cancellation) |
+| Route | Routes (not built) | A suggested route through an ordered sequence of hubs |
+| Notification | Notifications (not built) | A message sent to an account (confirmation, reminder, SLA alert, cancellation) |
 
 Hub and vehicle codes follow the identifier format of the telemetry contract (letters, digits, `-` and `_`, 1 to 64 characters), so they are also the hub and vehicle ids of the fleet simulator. Each code is unique and stays taken after a vehicle is retired.
 
@@ -270,12 +270,12 @@ A vehicle is **bookable** only in Available (BR2), and then only if its battery 
 | Available | Reserved | User creates a booking starting later | Battery at or above the minimum, checked in the atomic state change |
 | Available | InUse | User starts an immediate booking | Battery at or above the minimum, checked in the atomic state change; rules of use satisfied |
 | Reserved | InUse | User starts the booking | Within the booking's start window; only the booking that reserved the vehicle |
-| Reserved | Available | User or operator cancels, or the start window passes | Deposit released |
+| Reserved | Available | The tourist (or an admin) cancels, or the start window passes | Deposit released |
 | InUse | Available | User ends the booking at a hub | No open maintenance ticket; hub has a free slot, vehicle locked. If the hub is full the end is refused, the vehicle stays InUse and the time of the first refusal is recorded on the booking |
 | Available | Maintenance | A fault reading arrives, or an operator opens a manual ticket and sends the vehicle to maintenance | A ticket is opened |
 | Reserved | Maintenance | A fault reading arrives | The booking is cancelled (reason "vehicle fault") and its deposit released |
 | InUse | Maintenance | User ends the booking at a hub | A maintenance ticket is open (a fault reported during the ride does not interrupt it); hub has a free slot, vehicle locked. The vehicle stays at that hub, and the ticket is not changed |
-| Maintenance | Available | A technician closes a ticket, or a ticket is cancelled | No other ticket is open for the vehicle |
+| Maintenance | Available | A technician closes a ticket | No other ticket is open for the vehicle |
 | Available | InTransit | Operator starts moving the vehicle to another hub | No active booking |
 | InTransit | Available | Operator confirms arrival | Destination hub has a free slot |
 | Deactivated, Available, Maintenance | Retired | Operator retires the vehicle | No active booking; retirement is final, so the open tickets of the vehicle are cancelled |
@@ -290,7 +290,7 @@ stateDiagram-v2
   [*] --> Reserved : booking for a later start
   [*] --> Active : immediate start
   Reserved --> Active : user starts
-  Reserved --> Cancelled : user or operator cancels, or vehicle fault
+  Reserved --> Cancelled : tourist or admin cancels, or vehicle fault
   Reserved --> Expired : start window passes
   Active --> Completed : ended at a hub with a free slot
   Completed --> [*]
@@ -310,8 +310,8 @@ stateDiagram-v2
   Assigned --> Assigned : operator assigns another field technician
   Assigned --> InProgress : technician starts the job
   InProgress --> Closed : technician records the work and closes
-  Open --> Cancelled : false alarm, duplicate or vehicle retired
-  Assigned --> Cancelled : false alarm, duplicate or vehicle retired
+  Open --> Cancelled : vehicle retired
+  Assigned --> Cancelled : vehicle retired
   InProgress --> Cancelled : vehicle retired
   Closed --> [*]
   Cancelled --> [*]
@@ -319,7 +319,7 @@ stateDiagram-v2
 
 A ticket is **open** while it is Open, Assigned or InProgress. A vehicle has at most one open ticket per fault code (BR20): the simulator repeats the current fault in every reading, and only the first reading opens a ticket; a manual ticket for a fault already covered is refused, with the id of the open ticket. A different fault opens a ticket of its own. A Retired vehicle gets no ticket. The SLA deadline is the opening time plus the contracted repair time, 24 hours by default (BR19). Only an active OPERATOR with `fieldTechnician` set can be assigned, and a ticket can be reassigned until the job starts (BR20). Once it has started, the technician must close it: until then their account cannot be deactivated or stop being a field technician.
 
-Only the assigned technician starts the job and closes the ticket. Closing needs a non-empty record of the work done, and keeps it with the closing time; the time to repair is from opening to closing (BR19). Missing the SLA deadline does not change the state; it marks the ticket as breached for the KPIs and alerts: an open ticket once now is past its deadline, a closed one if it was closed after it (closed exactly at the deadline is on time). When a ticket is closed or cancelled, the vehicle leaves Maintenance only if no other ticket is open for it (BR20); a vehicle that is InUse or Deactivated keeps its state.
+Only the assigned technician starts the job and closes the ticket. Closing needs a non-empty record of the work done, and keeps it with the closing time; the time to repair is from opening to closing (BR19). Missing the SLA deadline does not change the state; it marks the ticket as breached for the KPIs and alerts: an open ticket once now is past its deadline, a closed one if it was closed after it (closed exactly at the deadline is on time). A ticket is cancelled only when its vehicle is retired (BR16). When a ticket is closed, the vehicle leaves Maintenance only if no other ticket is open for it (BR20); a vehicle that is InUse or Deactivated keeps its state.
 
 ### Payment lifecycle
 

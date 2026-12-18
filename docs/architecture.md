@@ -1,6 +1,6 @@
 # Architecture notebook (draft)
 
-Sections 4.1, 4.3 and 4.4 of the Product Specification report. Diagrams are Mermaid, versioned in this file, except the deployment diagram, which is PlantUML in [diagrams/deployment.puml](diagrams/deployment.puml).
+Sections 4.1, 4.3 and 4.4 of the Product Specification report. Diagrams are Mermaid, versioned in this file, except the deployment diagram, which is PlantUML in [deployment.puml](deployment.puml).
 
 ## 4.1 Key requirements and constraints
 
@@ -15,9 +15,9 @@ The characteristics below drive the structure of the system. SLO values live in 
 | K5 | **Testability**: TDD, unit tests without a database or broker, time-dependent rules (pass validity, overtime, windows) | Business logic is free of Spring, JPA and MQTT. Time comes from an injected `Clock` |
 | K6 | **Security**: four roles (end user or guest, operator, client manager, admin), guest personal data, payments. A field technician is an operator account with a `fieldTechnician` flag | Role-based access enforced in the API layer; payment data never stored beyond what the gateway returns |
 | K7 | **Usability**: tourists use phones, several languages | One web UI over one REST API; texts are translated in the UI |
-| K8 | **Modifiability**: optional later features (notifications, suggested routes, GBFS feed, identity provider) | They plug into existing ports and events without changing the core |
+| K8 | **Modifiability**: optional later features (notifications, suggested routes, GBFS feed, identity provider) | They plug into existing ports without changing the core |
 | K9 | **Deployability**: containers, CI/CD, staging and production | One backend container plus broker, database, telemetry simulator and payment gateway containers |
-| K10 | **Measurability**: availability against the SLA and utilization are computed from how long vehicles stay in each state | Fleet records every state change and announces it as an event |
+| K10 | **Measurability**: availability against the SLA and utilization are computed from how long vehicles stay in each state | Fleet records every state change in the state history that the KPIs read |
 
 Constraints: Java 21, Spring Boot, PostgreSQL, React web UI, Docker; a team of four and five one-week iterations, so the structure favours the simplest option that satisfies K1–K10.
 
@@ -25,76 +25,87 @@ Constraints: Java 21, Spring Boot, PostgreSQL, React web UI, Docker; a team of f
 
 ### System architecture
 
-**Style: hexagonal architecture (ports and adapters), as a modular monolith.** The application is one deployable unit. Its core (domain and use cases) defines **ports**: Java interfaces that say what the core offers (inbound ports) or needs (outbound ports). **Adapters** connect the outside world to those ports: REST, MQTT, database, payment gateway. Dependencies point inwards only: adapters know the core, the core knows no adapter. The core is split into **feature modules**, each owning its data and rules.
+**Style: hexagonal architecture (ports and adapters), as a modular monolith.** The application is one deployable unit. Its core (domain and use cases) defines **ports**: Java interfaces that say what the core offers (inbound ports) or needs (outbound ports). **Adapters** connect the outside world to those ports: REST, MQTT, database, payment gateway, scheduled jobs and metrics. Dependencies point inwards only: adapters know the core, the core knows no adapter. The core is split into **feature modules**, each owning its data and rules.
 
 ```mermaid
-%%{init: {'flowchart': {'curve': 'step'}}}%%
 flowchart LR
   UI["Web UI"]
+  TP["Trip planners"]
   SIM["Fleet simulator"]
-  GW["Simulated payment gateway"]
+  GW["Simulated<br/>payment gateway"]
+  DB[("PostgreSQL")]
+  PROM["Prometheus"]
 
   subgraph IN["Inbound adapters"]
     REST["REST API"]
-    MQTTIN["MQTT telemetry adapter"]
-    GBFSAD["GBFS feed adapter (low priority)"]
+    GBFSAD["GBFS feed"]
+    JOBS["Scheduled jobs"]
+    MQTTIN["MQTT telemetry<br/>subscriber"]
   end
 
-  subgraph CORE["Core: domain and use cases"]
+  subgraph CORE["Core: domain and application"]
+    TPORT(["TelemetryIngestionPort"])
     ACC["Accounts and Access"]
+    RULES["Client Rules and KPIs"]
     BOOK["Passes and Booking"]
+    MAINT["Maintenance"]
     FLEET["Fleet"]
     BILL["Billing"]
-    MAINT["Maintenance"]
-    RULES["Client Rules and KPIs"]
-    ROUTES["Routes (low priority)"]
-    NOTIF["Notifications (low priority)"]
-    TPORT(["TelemetryIngestionPort"])
     PPORT(["PaymentPort"])
-    RPORT(["Repository ports"])
+    CPORT(["VehicleCommandPort"])
+    MPORT(["TechnicalMetricsPort"])
+    RPORT(["Repository ports<br/>(every module)"])
   end
 
   subgraph OUT["Outbound adapters"]
-    PAYAD["Payment adapter"]
-    DBAD["Persistence adapter"]
-    NOTAD["Notification adapter (low priority)"]
+    PAYAD["Payment gateway<br/>adapter"]
+    CMDAD["MQTT command<br/>publisher"]
+    METAD["Micrometer<br/>metrics"]
+    DBAD["JPA persistence"]
   end
 
-  UI --> REST
-  SIM -. MQTT .-> MQTTIN
-  PAYAD -. HTTP .-> GW
+  UI -- HTTP --> REST
+  TP -- HTTP --> GBFSAD
+  SIM -. "MQTT, through the broker" .-> MQTTIN
 
-  REST --> BOOK
   REST --> ACC
-  REST --> FLEET
-  REST --> MAINT
   REST --> RULES
-  REST --> ROUTES
+  REST --> BOOK
+  REST --> MAINT
+  REST --> FLEET
   GBFSAD --> FLEET
+  JOBS --> BOOK
   MQTTIN --> TPORT --> FLEET
 
   BOOK --> FLEET
   BOOK --> BILL
   BOOK --> RULES
-  BOOK --> ACC
-  FLEET --> RULES
   MAINT --> FLEET
-  BILL --> PPORT --> PAYAD
-  FLEET --> RPORT
-  BOOK --> RPORT
-  RPORT --> DBAD
-  NOTIF --> NOTAD
+  MAINT --> ACC
+  RULES -- KPIs read --> FLEET
+
+  BILL --> PPORT --> PAYAD -- HTTP --> GW
+  BOOK --> CPORT
+  MAINT --> CPORT
+  CPORT --> CMDAD -. "MQTT, through the broker" .-> SIM
+  RULES --> MPORT --> METAD
+  PROM -- scrapes --> METAD
+  CORE ~~~ DBAD
+  RPORT --> DBAD -- JDBC --> DB
 ```
 
-Solid arrows are calls (dependency direction). Dependencies between modules form no cycles. Modules react to each other through **domain events** where a call would create a cycle or couple them needlessly:
+Solid arrows are calls; dotted arrows are MQTT messages. For readability, the diagram leaves out the demo job and the ports between modules, listed below.
 
-| Event | Published by | Reacted to by | Why an event |
-|-------|--------------|---------------|--------------|
-| `VehicleFaultReported` | Fleet | Maintenance (opens a ticket); Passes and Booking (cancels the affected Reserved bookings, with reason "vehicle fault", and asks Billing to release their deposits) | Fleet must not depend on Maintenance or Booking, which both call Fleet. Built (US10) as the port `FaultReportListener`, owned by Fleet and implemented by Maintenance, called in the transaction that applied the reading, with the vehicle still locked; Maintenance asks Booking through the port `FaultBookingCancellation` (implemented with bookings, US05) |
-| `VehicleStateChanged` | Fleet | Client Rules and KPIs (availability against the SLA, utilization) | The KPIs need how long each vehicle stayed in each state; Fleet must not know about KPIs |
-| `BookingStarted`, `BookingEnded` | Passes and Booking | Client Rules and KPIs (utilization), Notifications | Read-side and side effects must not slow or break booking |
-| `BookingCancelled` | Passes and Booking | Notifications | In the MVP the user sees the cancellation and its reason in the dashboard. Active notification arrives with the Notifications module |
-| `TicketClosed` | Maintenance | Client Rules and KPIs (time to repair) | KPI feed only. Until the KPIs exist (US15), a closed ticket keeps its closing time and work done, so the time to repair can be read from it |
+When one module must react to another without depending on it, the module that needs the reaction owns a small **port**, and the other module implements it. Dependencies between modules therefore form no cycles. Reactions happen in the same transaction as the change that causes them, so there is no domain event bus. Read-only views (the KPIs, the dashboards, the GBFS feed) read the repositories of the modules they report on and change nothing.
+
+| Interaction | Port, owned by | Implemented by | Why a port |
+|-------------|----------------|----------------|------------|
+| A telemetry reading reports a fault | `FaultReportListener`, Telemetry (Fleet) | Maintenance (`OpenFaultTicketUseCase`): opens the ticket (BR20) and sends the vehicle to Maintenance (BR18) | Telemetry must not depend on Maintenance. The listener is called inside the transaction that applied the reading, with the vehicle locked |
+| A fault hits a Reserved booking | `FaultBookingCancellation`, Maintenance | Passes and Booking (`FaultReservationCancellation`): cancels the booking with reason "vehicle fault" and releases its deposit through Billing | Maintenance must not depend on Booking, which already depends on Fleet |
+| A vehicle is activated or retired | `OpenTickets`, Fleet | Maintenance (`TicketsOfVehicle`): tells whether the vehicle has open tickets, and cancels them on retirement (BR16) | Fleet must not depend on Maintenance, which already depends on Fleet |
+| A vehicle must unlock, lock or forget a fault | `VehicleCommandPort`, Fleet | Simulator adapter (`MqttVehicleCommandPublisher`) | Booking (start and end) and Maintenance (ticket closed) command the vehicle without knowing MQTT (K1) |
+| KPIs and dashboards | Repositories of Fleet (state history), Booking and Maintenance | Client Rules and KPIs (`ClientKpiUseCase`), operator dashboard | Read side only. Fleet records every state change and needs to know nothing about KPIs |
+| Technical metrics | `TechnicalMetricsPort`, Client Rules and KPIs | Metrics adapter (`MicrometerTechnicalMetrics`) | The core compares the values with the SLOs and knows nothing about Micrometer |
 
 | Module | Responsibility |
 |--------|----------------|
@@ -104,16 +115,16 @@ Solid arrows are calls (dependency direction). Dependencies between modules form
 | Billing | Pass price and stay discount, pass payment, deposit authorization, overtime charge, capture and release of the deposit; talks to the payment gateway through `PaymentPort` |
 | Maintenance | Maintenance tickets with SLA deadlines, assignment to field technicians, closing. Two entry points: `FaultReportListener` (a reading with a fault) and a REST endpoint for operators (faults the simulator cannot detect). A vehicle cannot have two open tickets for the same fault (also checked by a partial unique index): a repeated fault reading opens nothing, and a manual ticket on a covered fault is refused with the id of the open ticket. On a new ticket it applies Fleet's own fault transition (Available or Reserved to Maintenance) to the vehicle, which the caller has locked. Retiring a vehicle cancels its open tickets (Fleet asks through `OpenTickets`), and faults of a Retired vehicle open no ticket. Field technicians see their open tickets, nearest deadline first, and start and close only their own; closing records the work done, and the last open ticket of a vehicle in Maintenance closed returns it to Available |
 | Client Rules and KPIs | Configuration set by the client: maximum booking duration, minimum battery and battery used per 30 minutes of riding (per vehicle type), vehicle types per pass type, deposit amounts, overtime and window parameters, SLA targets. Also the business and technical KPIs |
-| Routes (low priority) | Suggested routes between hubs |
-| Notifications (low priority) | Booking confirmation, end-of-use reminder, SLA breach alert, booking cancellation |
+| Routes (not built) | Suggested routes between hubs. Planned as low priority and not delivered |
+| Notifications (not built) | Booking confirmation, end-of-use reminder, SLA breach alert, booking cancellation. Not delivered: the user sees a cancellation and its reason in the dashboard |
 
-The GBFS feed (low priority) is an inbound adapter over Fleet, not a module. Rules are enforced by architecture tests (ArchUnit): the core imports no adapter or framework type, and modules call each other only through their public interfaces.
+The GBFS feed is an inbound adapter over Fleet, not a module. Rules are enforced by architecture tests (ArchUnit): the core imports no adapter or framework type, and modules call each other only through their public interfaces.
 
 ### Modules interaction
 
-Core flow, scenario S1: a guest buys a day pass, books an e-bike, rides while telemetry arrives, ends the booking at another hub and is charged. It is shown in two diagrams, followed by a third for the fault case. The guest account already exists (`POST /guests` with name and email) and the guest holds an access token.
+Core flow, scenario S1: a guest buys a day pass, books an e-bike, rides while telemetry arrives, ends the booking at another hub and is charged. It is shown in two diagrams, followed by a third for the fault case. The guest account already exists (`POST /auth/guest` with name, email and password) and the guest holds an access token.
 
-**Buying a pass and starting a booking.** The guest enters a stay code issued by the hotel. The deposit is authorized before any vehicle state change. If the vehicle can no longer be reserved, the authorization is released.
+**Buying a pass and starting a booking.** The guest enters a stay code issued by the hotel. The deposit is authorized before any vehicle state change. If the vehicle can no longer be booked, the authorization is released. The vehicle is told to unlock once the booking is stored, without waiting for its answer.
 
 ```mermaid
 sequenceDiagram
@@ -125,55 +136,52 @@ sequenceDiagram
   participant FL as Fleet
   participant BL as Billing
   participant GW as Simulated payment gateway
+  participant SIM as Fleet simulator
 
-  G->>API: POST /passes (type DAY, stay code)
-  API->>BK: buyPass
-  BK->>BL: priceFor(pass type, stay code)
-  BL-->>BK: price (stay discount applied)
+  G->>API: POST /passes (day pass, stay code)
+  API->>BK: buy
+  Note over BK: stay discount<br/>applied (BR9)
   BK->>BL: charge(price)
   BL->>GW: charge
   alt payment declined or timed out
-    GW-->>BL: declined or timeout
-    BL-->>BK: failed
-    BK-->>G: no pass issued
+    GW-->>BL: declined or no answer
+    BK-->>G: no pass issued (BR10)
   else payment approved
     GW-->>BL: approved
-    BL-->>BK: paid
     BK-->>G: pass issued
   end
 
   G->>API: GET /hubs/{id}/vehicles?type=E_BIKE
-  API->>FL: searchAvailable(hub, type)
-  FL-->>G: available vehicles (battery at or above the minimum, and enough for the ride if its duration is given)
+  API->>FL: search(hub, type)
+  FL-->>G: vehicles of the hub, each bookable or with the reason why not
 
-  G->>API: POST /bookings (vehicle, immediate)
-  API->>BK: startBooking
-  BK->>RL: check(pass, vehicle type, duration)
-  RL-->>BK: allowed
-  BK->>BL: authorizeDeposit(vehicle type)
+  G->>API: POST /bookings (vehicle, planned end)
+  API->>BK: start
+  BK->>RL: rules of use in force
+  Note over BK: booking rules<br/>checked, no locks
+  BK->>BL: authorize the deposit (BR11)
   BL->>GW: authorize
   alt deposit declined or timed out
-    GW-->>BL: declined or timeout
-    BL-->>BK: refused
+    GW-->>BL: declined or no answer
     BK-->>G: no booking created
   else deposit authorized
     GW-->>BL: authorized
-    BL-->>BK: deposit authorized
-    BK->>FL: reserveAndStart(vehicle)
-    Note over FL: one atomic change: state is available, battery at or above minimum, then in use
-    alt vehicle no longer available or battery below minimum
+    BK->>FL: startUse(vehicle)
+    Note over BK,FL: one transaction: account and vehicle<br/>locked, rules checked again, then InUse
+    alt vehicle can no longer be booked
       FL-->>BK: refused
-      BK->>BL: releaseDeposit
+      BK->>BL: release the deposit
       BL->>GW: release
       BK-->>G: booking refused
     else started
       FL-->>BK: started
-      BK-->>G: booking started
+      BK-)SIM: unlock (MQTT, answer not waited for)
+      BK-->>G: booking Active
     end
   end
 ```
 
-**Telemetry during the ride, ending the booking and charging.** A hub with no free capacity refuses the end, and the user is shown nearby hubs with room.
+**Telemetry during the ride, ending the booking and charging.** A hub with no free slot refuses the end, and the user is shown nearby hubs with room. The vehicle must confirm that it is locked (up to 10 s); if it refuses or does not answer, the ride stays Active.
 
 ```mermaid
 sequenceDiagram
@@ -184,30 +192,35 @@ sequenceDiagram
   participant FL as Fleet
   participant BL as Billing
   participant GW as Simulated payment gateway
-  participant MQ as MQTT telemetry adapter
   participant SIM as Fleet simulator
 
-  SIM-)MQ: reading (battery, position, lock state)
-  MQ->>FL: TelemetryIngestionPort.report(VehicleReading)
-  Note over FL: reading applied; every state change publishes VehicleStateChanged, a fault code publishes VehicleFaultReported
+  loop every reading during the ride
+    SIM-)FL: battery, position, lock state (MQTT, TelemetryIngestionPort)
+    Note over FL: reading applied (BR17)
+  end
 
   G->>API: POST /bookings/{id}/end (hub)
-  API->>BK: endBooking
-  BK->>FL: end(vehicle, hub)
-  alt hub has no free capacity
-    FL-->>BK: refused (hub full)
+  API->>BK: end
+  alt hub has no free slot
+    Note over BK: first refusal<br/>recorded (BR15)
     BK-->>G: refused, nearby hubs with room listed
-  else accepted
-    FL-->>BK: vehicle available at the hub
-    BK->>BL: settle(booking)
-    BL->>GW: capture (overtime charge, at most the deposit)
-    BL->>GW: release (remainder of the deposit)
-    GW-->>BL: done
-    BK-->>G: booking summary and charges
+  else hub has a free slot
+    BK->>SIM: lock (MQTT, VehicleCommandPort)
+    alt vehicle refuses or gives no answer in 10 s
+      SIM-->>BK: refused or no answer
+      BK-->>G: not ended, the ride stays Active
+    else locked
+      SIM-->>BK: locked
+      BK->>FL: endUse(vehicle, hub)
+      Note over BK,FL: one transaction: free slot<br/>checked again, vehicle at<br/>the hub, booking Completed
+      BK->>BL: settle the deposit (BR12, BR13)
+      BL->>GW: capture the overtime charge, release the rest
+      BK-->>G: booking summary and charges
+    end
   end
 ```
 
-**Fault reported while a booking is reserved.** Fleet tells Maintenance through a port it owns; Maintenance opens the ticket and asks Booking to cancel the reservation, and the user sees the cancellation in the dashboard. Everything up to the cancellation happens in the transaction of the reading, with the vehicle locked, so two readings of the same fault cannot both open a ticket.
+**Fault reported while a booking is reserved.** Fleet (its telemetry package) tells Maintenance through a port it owns; Maintenance opens the ticket and asks Booking to cancel the reservation, and the user sees the cancellation in the dashboard. Everything up to the cancellation happens in the transaction of the reading, with the vehicle locked, so two readings of the same fault cannot both open a ticket.
 
 ```mermaid
 sequenceDiagram
@@ -222,10 +235,10 @@ sequenceDiagram
 
   SIM-)MQ: reading with fault code
   MQ->>FL: TelemetryIngestionPort.report(VehicleReading)
-  Note over FL: reading applied, vehicle locked
+  Note over FL: reading applied,<br/>vehicle locked
   FL->>MT: FaultReportListener.faultReported(vehicle, fault)
-  MT->>MT: open ticket (none if the fault already has an open one)
-  Note over MT: Fleet's transition: available or reserved to maintenance
+  MT->>MT: open ticket, if the fault has none open
+  Note over MT: vehicle goes from Available<br/>or Reserved to Maintenance
   MT->>BK: FaultBookingCancellation.cancelReservedBookingOf(vehicle)
   BK->>BK: cancel the Reserved booking (reason: vehicle fault)
   BK->>BL: releaseDeposit
@@ -282,17 +295,17 @@ through Cucumber.
 | Simulated payment gateway (separate service) | `PaymentPort` (charge, authorize deposit, capture, release), owned by the core | HTTP, REST | `PaymentGatewayAdapter` calls the gateway service; `FakePaymentAdapter` (in memory) for core tests | Fake adapter in unit tests; integration tests of the adapter against the gateway service in Testcontainers with configurable outcomes (approved, declined, timeout); no external network in the default build |
 | PostgreSQL | Repository ports, one set per module | JDBC | JPA persistence adapter | Integration tests against real PostgreSQL in Testcontainers |
 | Identity provider (optional, not in the MVP) | Would sit behind the Accounts module's authentication port | OpenID Connect | Not built; local authentication is used | n/a |
-| GBFS feed (low priority) | Reads Fleet through a query port | HTTPS, GBFS v3.0 JSON | Inbound `GbfsFeedAdapter` | Contract test against the official GBFS JSON schema |
+| GBFS feed | Reads Fleet through a query port | HTTPS, GBFS v3.0 JSON | Inbound `GbfsFeedAdapter` | Contract test against the official GBFS JSON schema |
 
 **Replacing the simulator.** The core owns the shape of the data (`VehicleReading`) and the port. The adapter is the only code that knows the wire format. To use another simulator, write one adapter that produces `VehicleReading`s; nothing in Fleet or Booking changes, and the core test-suite already runs against a fake adapter that proves this.
 
 ## 4.4 Deployment view
 
-**Status: planned.** This section records the configuration the team agreed on before deployment exists. The parts marked **[TBD]** are completed when deployment is in place (iteration I3, continuous delivery).
+This section describes the deployed system (D3 to D6); the setup guide is [deployment.md](deployment.md).
 
-**Target environment.** Production runs on a **virtual machine provided by the teaching staff** (department VM), reachable by the teaching staff. The whole stack runs there with Docker Compose, from the same `docker-compose.yml` used in development (KAN-20), so the environment is described as code (D3).
+**Target environment.** Production and staging run on a **virtual machine provided by the teaching staff** (department VM `deti-tqs-01.ua.pt`), reachable only from the UA network or the UA VPN. The whole stack runs there with Docker Compose, from the same `docker-compose.yml` used in development (KAN-20), so the environment is described as code (D3).
 
-The diagram is in [diagrams/deployment.puml](diagrams/deployment.puml). GitHub does not render PlantUML; open it with the PlantUML extension of VS Code or IntelliJ, or export it to SVG.
+The diagram is in [deployment.puml](deployment.puml). GitHub does not render PlantUML; open it with the PlantUML extension of VS Code or IntelliJ, or export it to SVG.
 
 ### Containers
 
@@ -307,7 +320,7 @@ All containers join one private Compose network and reach each other by service 
 | `simulator` | Fleet telemetry simulator (Java 21, Spring Boot; image `ghcr.io/o-reis/tqs-telemetry-simulator`, release pinned in Compose) | Publishes vehicle readings (battery, position, lock state, faults) | none | `broker` (MQTT) |
 | `prometheus` | Prometheus 3.17, official image plus our configuration and SLO alert rules (`proj/prometheus`) | Scrapes the backend's metrics every 15 s, keeps them 15 days (volume `prometheus-data`) and evaluates one alert rule per SLO (D6) | 9090, internal | `backend` (HTTP :8081) |
 | `grafana` | Grafana 13.4, official image plus the data source and dashboards as code, without the bundled Tempo plugin (`proj/grafana`) | SLO and service dashboards, read only for anonymous viewers (D6); volume `grafana-data` | 3000, published on the host as `GRAFANA_PORT` (3000 production, 3001 staging) | `prometheus` (HTTP) |
-| `payment-gateway` | Simulated payment gateway: Java 21, Spring Boot 4 (`proj/payment-gateway`) | Charges passes now (US03); authorize, capture and release of deposits come with US04-US06. A test card in each charge decides the answer (`tok_approve`, `tok_decline`, `tok_timeout`) | 8080, internal | none |
+| `payment-gateway` | Simulated payment gateway: Java 21, Spring Boot 4 (`proj/payment-gateway`) | Charges passes (US03) and authorizes, captures and releases deposits (US04 to US06). A test card in each charge decides the answer (`tok_approve`, `tok_decline`, `tok_timeout`) | 8080, internal | none |
 
 The database keeps its data in the named volume `db-data` (Prometheus and Grafana in `prometheus-data` and `grafana-data`), so data survives a restart or a rebuild of the containers. Credentials come from a git-ignored `.env` file on each machine; the repository holds only `.env.example` with placeholder values.
 
@@ -317,11 +330,10 @@ The database keeps its data in the named volume `db-data` (Prometheus and Grafan
 - The core and its adapters are one deployable unit, the `backend` container, as the modular monolith style requires.
 - Container names, ports and the volume must match `docker-compose.yml` (KAN-20). When one changes, the other changes in the same pull request.
 
-### To be completed when deployment is in place
+### Environments and delivery
 
-- [TBD] VM host name or IP address, and whether the frontend is served over HTTPS.
-- [TBD] How `main` reaches the VM (continuous delivery, D4): the deployment job in GitHub Actions and how it connects to the VM.
-- [TBD] Representative data loaded on deployment (D4).
+- Host: `deti-tqs-01.ua.pt`. The web UI is served over HTTP, not HTTPS.
+- Continuous delivery (D4): when CI passes on `main`, the Deploy workflow pushes the images to GHCR, tagged with the commit SHA. GitHub cannot reach the VM, so a self-hosted runner on the VM connects out and starts them with `docker-compose.deploy.yml`.
+- Representative data (D4): pass types, a partner hotel and its stay codes, the 20 vehicles and the hubs of the simulator's scenario, 14 days of past activity and one demo account per role. All of it is synthetic.
 - Staging next to production (D5, KAN-2277): two Compose projects on the same VM, `riaride-staging` (port 8081, database emptied on every deploy) and `riaride-prod` (port 80). A merge to `main` reaches staging automatically; production gets the same image tag after an approved promotion. See [docs/deployment.md](deployment.md).
-- [TBD] MQTT broker product, simulator stack, and image versions.
 - Observability (D6, KAN-2269): Prometheus and Grafana in every Compose project, see the table above and [docs/deployment.md](deployment.md#observability-d6).
