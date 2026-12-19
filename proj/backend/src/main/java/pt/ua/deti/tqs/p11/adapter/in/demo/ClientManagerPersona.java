@@ -10,7 +10,7 @@ import pt.ua.deti.tqs.p11.application.kpi.ClientKpiUseCase;
 
 /**
  * Helena Sousa, the institutional client manager of the demo (KAN-2351). She follows the service
- * without depending on the operator (US13): every so often she reads the business KPIs of the last
+ * without depending on the operator (US15): every so often she reads the business KPIs of the last
  * seven days, for every hub, and they are logged. She changes nothing.
  */
 public class ClientManagerPersona {
