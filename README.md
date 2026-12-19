@@ -10,9 +10,9 @@
 *Teste e Qualidade de Software* (TQS) course at Universidade de Aveiro, 2026.
 
 **Concretization — tourist mobility.** A specialized operator provides a fleet of e-bikes and
-e-scooters to [fictional hotel group] in [fictional city]. Visitors buy day or multi-day passes
-(discounted when staying at a partner hotel), find available vehicles at hubs near points of
-interest and follow suggested routes between hubs, without an institutional account. The operator
+e-scooters to a hotel group in Aveiro. Visitors buy day or multi-day passes (discounted when
+staying at a partner hotel), find available vehicles at hubs near points of interest and return
+them at any hub with room, without an institutional account. The operator
 manages the fleet, its maintenance and the rebalancing of vehicles between hubs, while the client
 defines the rules of use and follows SLAs and usage KPIs. Tourism-specific challenges include pass
 pricing and validity, guest users, seasonal demand peaks and a multilingual interface.
@@ -34,7 +34,7 @@ Roles: Team Coordinator, Product Owner, QA Engineer, DevOps Master. Every member
 |---------------------------------------|------|
 | Jira backlog                          | [Click here](https://tqs-group11.atlassian.net/jira/software/projects/KAN/boards/1/backlog) |
 | Related repositories                  | [Fleet telemetry simulator](https://github.com/o-reis/tqs-telemetry-simulator) (own CI, image on GHCR) |
-| API documentation (OpenAPI/Swagger)   | [TBD] |
+| API documentation (OpenAPI/Swagger)   | [Swagger UI](http://deti-tqs-01.ua.pt/api/swagger-ui.html) (UA network or VPN only) |
 | Static analysis dashboard (SonarQube) | [Click here](https://sonarcloud.io/project/overview?id=Ad-Qualquer-Coisa_TQS-Group-P11) |
 | Observability dashboard (Grafana)     | Production: http://deti-tqs-01.ua.pt:3000, staging: http://deti-tqs-01.ua.pt:3001 (UA network or VPN only, no account needed to view), see [docs/deployment.md](docs/deployment.md#observability-d6) |
 | Open data feed (GBFS v3.0)            | `<deployed application>/api/gbfs/v3/gbfs.json`, see [Open data feed](#open-data-feed-gbfs-t9) |
