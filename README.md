@@ -49,10 +49,19 @@ README.md
 AGENTS.md            agent instructions (AI2)
 .github/             workflows, pull request template
 docs/                reports (PDF), presentation, testing notes (docs/testing/)
-docker-compose.yml   whole stack as code: backend, frontend, PostgreSQL
+docker-compose.yml   whole stack as code: the eight services
+docker-compose.deploy.yml   overlay for staging and production (images from GHCR)
 .env.example         variable names for .env (copy, then set the values)
+deploy/              deploy, smoke check and demo account scripts
+scripts/             CI helpers (throwaway .env, Xray import)
 proj/backend/        Spring Boot (Java 21) backend
 proj/frontend/       web UI (React, Vite, TypeScript; nginx in the container)
+proj/payment-gateway/  simulated payment gateway (Spring Boot)
+proj/broker/         MQTT broker image (Eclipse Mosquitto)
+proj/prometheus/     metrics and SLO alert rules
+proj/grafana/        dashboards as code
+proj/e2e/            Playwright end-to-end and accessibility tests
+proj/load/           k6 load, stress and soak tests
 proj/simulator/      fleet telemetry simulator: separate repository, cloned here, git-ignored
 ```
 
@@ -63,7 +72,7 @@ Requires Docker with Docker Compose. Nothing else (no local Java, Maven or Node)
 ```bash
 cp .env.example .env          # then edit .env: set your own database password and APP_JWT_SECRET
 openssl rand -base64 48       # generates a value for APP_JWT_SECRET (at least 32 bytes)
-docker compose up --build     # backend, frontend, PostgreSQL, MQTT broker and simulator
+docker compose up --build     # the whole stack, with simulator, Prometheus and Grafana
 ```
 
 Never commit `.env`. Compose refuses to start when `APP_JWT_SECRET` is not set.
@@ -149,7 +158,9 @@ Backend integration tests and Cucumber scenarios need Docker running. Gherkin fe
 The end-to-end tests need the whole stack running (`docker compose up --build --detach --wait`)
 and the admin account of `.env` in the environment (`set -a; . ./.env; set +a` at the repository
 root). They are not part of the default build: the *Extended tests* workflow runs them on every push
-to `main` and on request.
+to `main`, every night and on request. The k6 load test of the SLOs (T5) runs every night and on
+request, and the stress and soak tests (T10) on request; see
+[`proj/load/README.md`](proj/load/README.md).
 
 `AccessMatrixApiIT` checks every (endpoint, caller) pair of the access matrix over HTTP and fails
 when an endpoint of the API has no row in it. The pairwise-testing (T7) evaluation for that matrix
@@ -272,14 +283,18 @@ simultaneous requests for one vehicle exactly one succeeds (BR3); see "Concurren
 The returned booking has `id`, `state`, `vehicleId`, `passId`, `startHubId`, `plannedStart`,
 `plannedEnd`, `startedAt`, `deposit` and `currency`.
 
-**Rules of use** (until the client edits them in US14) are set in `application.properties`:
+**Rules of use** are kept in the database as versions (BR21). Version 1 is created by the Flyway
+migration `V10__create_rules_of_use.sql` with the values below; the client manager changes them in
+the web UI (US14), and a booking keeps the version in force when it was made.
 
-| Property | Default | Rule |
+| Rule of use | Initial value | Business rule |
 | --- | --- | --- |
-| `app.booking.max-duration` | `PT4H` | BR5: the longest booking (above 0, at most 24 h) |
-| `app.booking.deposit.e-bike`, `app.booking.deposit.e-scooter` | `30.00`, `50.00` | BR11: deposit per vehicle type, in euros |
-| `app.booking.start-window` | `PT15M` | BR7 (US05): how long after its planned start a reservation can be started |
-| `app.booking.overtime-grace`, `app.booking.overtime-block`, `app.booking.overtime-price-per-block` | `PT10M`, `PT15M`, `2.00` | BR12 (US06): overtime charge |
+| Minimum battery, and battery per started 30 minutes | 20 %, 5 % | BR1 |
+| Longest booking | 8 h | BR5 |
+| Start window of a reservation | 15 min | BR7 (US05) |
+| Deposit: e-bike, e-scooter | 20.00 €, 30.00 € | BR11 |
+| Overtime: grace period, block, price per block | 5 min, 15 min, 1.50 € | BR12 (US06) |
+| Repositioning window after a refused return at a full hub | 10 min | BR15 (US06) |
 
 The payment gateway simulates deposits too: `POST /authorizations` holds an amount,
 `/authorizations/{key}/capture` takes part of it and gives the rest back, and
@@ -373,7 +388,7 @@ Dependencies are checked for known vulnerabilities (Q3) in two ways:
   It is a required check, so such a PR cannot be merged.
 - **On `main`**, Dependabot alerts report vulnerabilities already in the code, in the
   repository's *Security* tab. Dependabot also opens security-fix PRs, and, every Monday,
-  grouped version-update PRs for Maven, npm and GitHub Actions
+  grouped version-update PRs for Maven, npm, GitHub Actions, Dockerfile base images and Compose images
   ([configuration](.github/dependabot.yml)).
 
 Limitation: inside a pull request, the review sees changes to direct Maven dependencies
@@ -387,9 +402,10 @@ Images, Dockerfiles and the running application are scanned for security problem
 
 - **Container images** ([Container scan](.github/workflows/container-scan.yml)), with
   [Trivy](https://trivy.dev/), on every pull request, on `main` and every Monday:
-  - our images (backend, frontend, payment gateway) are built without being pushed and scanned;
-  - the third-party images of `docker-compose.yml` (database, broker, simulator) are scanned at
-    the versions pinned there;
+  - our images (backend, frontend, payment gateway, broker, Prometheus, Grafana) are built without
+    being pushed and scanned;
+  - the third-party images of `docker-compose.yml` (database, simulator) are scanned at the
+    versions pinned there;
   - every Dockerfile is checked for misconfigurations (for example, running as root).
 
   A **fixable CRITICAL or HIGH** vulnerability, or a CRITICAL/HIGH misconfiguration, fails the
